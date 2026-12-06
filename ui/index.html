@@ -2477,7 +2477,7 @@ body.light-theme .youtube-account-row {
       <!-- Update Header Button -->
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="فحص التحديثات" style="display:none;">
         <i class="fas fa-cog" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.65</span>
+        <span id="updateHeaderTxt">v1.0.66</span>
       </button>
     </div>
   </header>
@@ -3583,7 +3583,16 @@ function extractVideoIdFromMix(playlistId) {
 }
 
 function normalizeMediaSourceUrl(value) {
-  const source = String(value || '').trim();
+  let source = String(value || '').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\u2066-\u2069]/g, '').trim();
+  if (!source) return '';
+  const embedded = source.match(/https?:\/\/[^\s<>"'`]+/i);
+  if (embedded) {
+    source = embedded[0].replace(/[.,;!?'")>\]]+$/, '');
+  } else if (source.startsWith('//')) {
+    source = 'https:' + source;
+  } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(source) && /^(?:localhost|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(?:[/?#].*)?$/.test(source)) {
+    source = 'https://' + source;
+  }
   try {
     const parsed = new URL(source);
     const host = parsed.hostname.toLowerCase();
@@ -4765,6 +4774,31 @@ function buildClientDownloadOptions() {
 }
 
 function normalizeAndroidMediaInfo(raw, sourceUrl) {
+  if (raw?._sdn_is_file && raw?._sdn_direct_url) {
+    const extClean = String(raw._sdn_ext || 'bin').toLowerCase().replace(/^\./, '');
+    return {
+      is_playlist: false,
+      title: raw?.title || 'ملف مباشر',
+      uploader: raw?.uploader || 'رابط مباشر',
+      thumbnail: raw?.thumbnail || '',
+      duration: 'ملف مباشر',
+      entry_count: 0,
+      items: [],
+      video_options: [{
+        label: `📦 تنزيل الملف مباشرة (${extClean.toUpperCase()})`,
+        format_id: 'direct',
+        ext: extClean,
+        type: 'file',
+        quality_tag: extClean.toUpperCase(),
+        size_str: raw._sdn_size_str || extClean.toUpperCase(),
+        direct_url: raw._sdn_direct_url,
+        referer: raw._sdn_referer || sourceUrl,
+      }],
+      audio_options: [],
+      source_url: sourceUrl,
+      cleaned_url: sourceUrl,
+    };
+  }
   const options = buildClientDownloadOptions();
   const entries = Array.isArray(raw?.entries) ? raw.entries.filter(Boolean) : [];
   const isPlaylist = raw?._type === 'playlist' || entries.length > 0;
@@ -5390,6 +5424,7 @@ function applyDefaultQuality() {
   const pref = String(getPref('defaultQuality', '720'));
   if (pref === 'best') return;
   if (pref === 'mp3') {
+    if (!currentAudioOpts.length) return;
     const index = currentAudioOpts.findIndex(o => String(o.quality_tag || '').toUpperCase().startsWith('MP3'));
     selectQualityRow(index >= 0 ? index : 0);
     return;
@@ -6065,7 +6100,7 @@ function incrementDlCounter() {
   num.style.animation = 'dlBadgeBump 0.35s ease';
 }
 
-let CURRENT_VERSION = '1.0.65';
+let CURRENT_VERSION = '1.0.66';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

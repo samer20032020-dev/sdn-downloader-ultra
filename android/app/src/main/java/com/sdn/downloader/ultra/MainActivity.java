@@ -45,6 +45,7 @@ import com.yausername.youtubedl_android.YoutubeDLRequest;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -52,15 +53,20 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -79,6 +85,10 @@ public class MainActivity extends BridgeActivity {
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static final String PREFS_TREE_URI = "sdn_tree_uri";
     private static final String PUBLIC_FOLDER_NAME = "SDN Downloader";
+    private static final String ANDROID_CHROME_UA =
+        "Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36";
+
+    private final Map<String, JSONObject> resolvedSourceCache = new ConcurrentHashMap<>();
 
     private final ExecutorService mediaExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService updateExecutor = Executors.newSingleThreadExecutor();
@@ -398,9 +408,36 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private String normalizeInputUrl(String rawUrl) {
+        if (rawUrl == null) return "";
+        String cleaned = rawUrl.replaceAll("[\\u200b-\\u200f\\u202a-\\u202e\\ufeff\\u2066-\\u2069]", "").trim();
+        if (cleaned.isEmpty()) return "";
+        Matcher m = URL_PATTERN.matcher(cleaned);
+        if (m.find()) {
+            return m.group().replaceAll("[.,;!?'\")>\\]]+$", "");
+        }
+        if (cleaned.startsWith("//")) return "https:" + cleaned;
+        if (!cleaned.matches("^[a-zA-Z][a-zA-Z0-9+.-]*://.*")
+            && cleaned.matches("^(?:localhost|(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}|\\d{1,3}(?:\\.\\d{1,3}){3})(?::\\d+)?(?:[/?#].*)?$")) {
+            return "https://" + cleaned;
+        }
+        return cleaned;
+    }
+
+    private boolean isYouTubeUrl(String url) {
+        if (url == null) return false;
+        try {
+            Uri uri = Uri.parse(url);
+            String host = uri.getHost() != null ? uri.getHost().toLowerCase(Locale.ROOT) : "";
+            return "youtu.be".equals(host) || "www.youtu.be".equals(host) || host.endsWith("youtube.com");
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private String cleanMediaUrl(String rawUrl) {
-        if (rawUrl == null || rawUrl.trim().isEmpty()) return "";
-        String url = rawUrl.trim();
+        String url = normalizeInputUrl(rawUrl);
+        if (url.isEmpty()) return "";
         try {
             Uri uri = Uri.parse(url);
             String host = uri.getHost() != null ? uri.getHost().toLowerCase(Locale.ROOT) : "";
@@ -451,23 +488,33 @@ public class MainActivity extends BridgeActivity {
         String targetUrl = cleanMediaUrl(url);
         try {
             if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
-            YoutubeDLRequest request = new YoutubeDLRequest(targetUrl);
-            request.addOption("--dump-single-json");
-            request.addOption("--flat-playlist");
-            request.addOption("--skip-download");
-            request.addOption("--no-warnings");
-            if (targetUrl.matches("(?i).*([?&]list=(?:RD|UL|PU)[^&]*).*")) {
-                request.addOption("--playlist-end", 50);
-            }
             JSONObject probeOptions = new JSONObject();
             probeOptions.put("cookies", cookies == null ? "none" : cookies);
             probeOptions.put("proxy", proxy == null ? "" : proxy);
-            applyAccessOptions(request, probeOptions);
 
-            String output = YoutubeDL.getInstance().execute(request).getOut();
-            String jsonText = extractJsonObject(output);
-            if (jsonText.isEmpty()) throw new Exception("لم تُرجع المنصة معلومات قابلة للقراءة.");
-            response.put("data", new JSONObject(jsonText));
+            JSONObject resolvedData = null;
+            Exception primaryFailure = null;
+            try {
+                resolvedData = runYtdlpInfo(targetUrl, probeOptions, null, null);
+            } catch (Exception firstErr) {
+                primaryFailure = firstErr;
+            }
+
+            if (resolvedData == null && !isYouTubeUrl(targetUrl)) {
+                try {
+                    resolvedData = runYtdlpInfo(targetUrl, probeOptions, targetUrl, null);
+                } catch (Exception ignored) {
+                }
+                if (resolvedData == null) {
+                    resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
+                }
+            }
+
+            if (resolvedData == null) {
+                if (primaryFailure != null) throw primaryFailure;
+                throw new Exception("لم تُرجع المنصة معلومات قابلة للقراءة.");
+            }
+            response.put("data", resolvedData);
             response.put("source_url", targetUrl);
         } catch (Exception exception) {
             Log.e(TAG, "Android media info failed", exception);
@@ -480,12 +527,411 @@ public class MainActivity extends BridgeActivity {
         dispatchJsonStringCallback("onAndroidMediaInfo", response);
     }
 
+    private JSONObject runYtdlpInfo(
+        String url,
+        JSONObject probeOptions,
+        String referer,
+        String cookieHeader
+    ) throws Exception {
+        YoutubeDLRequest request = new YoutubeDLRequest(url);
+        request.addOption("--dump-single-json");
+        request.addOption("--flat-playlist");
+        request.addOption("--skip-download");
+        request.addOption("--no-warnings");
+        if (url.matches("(?i).*([?&]list=(?:RD|UL|PU)[^&]*).*")) {
+            request.addOption("--playlist-end", 50);
+        }
+        if (referer != null && !referer.isEmpty()) {
+            request.addOption("--user-agent", ANDROID_CHROME_UA);
+            request.addOption("--referer", referer);
+        }
+        if (cookieHeader != null && !cookieHeader.isEmpty()) {
+            request.addOption("--add-header", "Cookie:" + cookieHeader);
+        }
+        applyAccessOptions(request, probeOptions);
+        String output = YoutubeDL.getInstance().execute(request).getOut();
+        String jsonText = extractJsonObject(output);
+        if (jsonText.isEmpty()) return null;
+        return new JSONObject(jsonText);
+    }
+
+    private Proxy buildJavaProxy(String proxyStr) {
+        if (proxyStr == null || proxyStr.trim().isEmpty()) return Proxy.NO_PROXY;
+        try {
+            Uri uri = Uri.parse(proxyStr.trim());
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (host != null && port > 0) {
+                Proxy.Type type = "socks".equalsIgnoreCase(uri.getScheme())
+                    || "socks5".equalsIgnoreCase(uri.getScheme())
+                    ? Proxy.Type.SOCKS : Proxy.Type.HTTP;
+                return new Proxy(type, new InetSocketAddress(host, port));
+            }
+        } catch (Exception ignored) {
+        }
+        return Proxy.NO_PROXY;
+    }
+
+    private JSONObject fetchHttpResilientAndroid(String startUrl, String proxyStr, String referer) {
+        Proxy javaProxy = buildJavaProxy(proxyStr);
+        List<String> candidates = new ArrayList<>();
+        candidates.add(startUrl);
+        try {
+            Uri u = Uri.parse(startUrl);
+            String host = u.getHost() == null ? "" : u.getHost();
+            String altHost = host.toLowerCase(Locale.ROOT).startsWith("www.") ? host.substring(4) : "www." + host;
+            String scheme = u.getScheme() == null ? "https" : u.getScheme();
+            String altScheme = "https".equalsIgnoreCase(scheme) ? "http" : "https";
+            String path = u.getPath() == null || u.getPath().isEmpty() ? "/" : u.getPath();
+            String altPath = path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path + "/";
+            if (!host.isEmpty()) {
+                String q = u.getQuery() != null ? "?" + u.getQuery() : "";
+                candidates.add(scheme + "://" + altHost + path + q);
+                candidates.add(scheme + "://" + host + altPath + q);
+                candidates.add(altScheme + "://" + host + path + q);
+            }
+        } catch (Exception ignored) {
+        }
+
+        for (String initial : candidates) {
+            String current = initial;
+            String curRef = referer;
+            Set<String> visited = new HashSet<>();
+            Map<String, String> cookiesMap = new HashMap<>();
+            boolean looped = false;
+
+            for (int hop = 0; hop < 12; hop++) {
+                if (visited.contains(current)) {
+                    looped = true;
+                    break;
+                }
+                visited.add(current);
+                HttpURLConnection conn = null;
+                try {
+                    URL urlObj = new URL(current);
+                    conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
+                        ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(14000);
+                    conn.setReadTimeout(14000);
+                    conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
+                    conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,video/*,audio/*,*/*;q=0.8");
+                    conn.setRequestProperty("Accept-Language", "ar,en-US;q=0.9,en;q=0.8");
+                    if (curRef != null && !curRef.isEmpty()) conn.setRequestProperty("Referer", curRef);
+                    if (!cookiesMap.isEmpty()) {
+                        StringBuilder cb = new StringBuilder();
+                        for (Map.Entry<String, String> e : cookiesMap.entrySet()) {
+                            if (cb.length() > 0) cb.append("; ");
+                            cb.append(e.getKey()).append("=").append(e.getValue());
+                        }
+                        conn.setRequestProperty("Cookie", cb.toString());
+                    }
+
+                    int code = conn.getResponseCode();
+                    List<String> setCookies = conn.getHeaderFields().get("Set-Cookie");
+                    if (setCookies != null) {
+                        for (String sc : setCookies) {
+                            if (sc == null) continue;
+                            String first = sc.split(";", 2)[0];
+                            int eq = first.indexOf('=');
+                            if (eq > 0) {
+                                cookiesMap.put(first.substring(0, eq).trim(), first.substring(eq + 1).trim());
+                            }
+                        }
+                    }
+
+                    if (code >= 300 && code < 400) {
+                        String loc = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (loc == null || loc.trim().isEmpty()) break;
+                        String next = new URL(urlObj, loc.trim()).toString();
+                        if (visited.contains(next)) {
+                            looped = true;
+                            break;
+                        }
+                        curRef = current;
+                        current = next;
+                        continue;
+                    }
+
+                    if (code >= 200 && code < 300) {
+                        String ct = conn.getContentType() != null ? conn.getContentType() : "";
+                        String cd = conn.getHeaderField("Content-Disposition");
+                        long cl = conn.getContentLengthLong();
+                        String lowerCt = ct.toLowerCase(Locale.ROOT);
+                        boolean looksHtml = lowerCt.contains("html") || lowerCt.contains("text/plain") || lowerCt.isEmpty();
+                        String pathLower = urlObj.getPath() != null ? urlObj.getPath().toLowerCase(Locale.ROOT) : "";
+                        boolean hasMediaExt = pathLower.matches(".*\\.(mp4|mkv|webm|mov|avi|mp3|m4a|aac|flac|ogg|opus|wav|m3u8|mpd|zip|rar|7z|pdf|apk|jpg|jpeg|png)$");
+
+                        String html = "";
+                        if (looksHtml && !hasMediaExt && (cd == null || !cd.toLowerCase(Locale.ROOT).contains("attachment"))) {
+                            try (InputStream is = conn.getInputStream();
+                                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                                byte[] buf = new byte[16384];
+                                int read;
+                                int total = 0;
+                                while ((read = is.read(buf)) != -1 && total < 1536 * 1024) {
+                                    baos.write(buf, 0, read);
+                                    total += read;
+                                }
+                                html = baos.toString("UTF-8");
+                            }
+                        }
+                        StringBuilder cookieHdr = new StringBuilder();
+                        for (Map.Entry<String, String> e : cookiesMap.entrySet()) {
+                            if (cookieHdr.length() > 0) cookieHdr.append("; ");
+                            cookieHdr.append(e.getKey()).append("=").append(e.getValue());
+                        }
+                        JSONObject out = new JSONObject();
+                        out.put("final_url", current);
+                        out.put("content_type", ct);
+                        out.put("content_disposition", cd == null ? "" : cd);
+                        out.put("content_length", cl);
+                        out.put("html", html);
+                        out.put("cookies", cookieHdr.toString());
+                        conn.disconnect();
+                        return out;
+                    }
+                    conn.disconnect();
+                    break;
+                } catch (Exception ignored) {
+                    if (conn != null) conn.disconnect();
+                    break;
+                }
+            }
+            if (!looped && initial.equals(startUrl)) {
+                // Continue trying canonical variants even on non-loop error
+            }
+        }
+        return null;
+    }
+
+    private JSONObject probeUniversalAndroid(
+        String sourceUrl,
+        JSONObject probeOptions,
+        String proxy,
+        String referer,
+        int depth
+    ) {
+        try {
+            JSONObject fetched = fetchHttpResilientAndroid(sourceUrl, proxy, referer);
+            if (fetched == null) return null;
+
+            String finalUrl = fetched.optString("final_url", sourceUrl);
+            String ct = fetched.optString("content_type", "").toLowerCase(Locale.ROOT);
+            String cd = fetched.optString("content_disposition", "").toLowerCase(Locale.ROOT);
+            long cl = fetched.optLong("content_length", -1);
+            String cookies = fetched.optString("cookies", "");
+            String html = fetched.optString("html", "");
+
+            Uri uri = Uri.parse(finalUrl);
+            String host = uri.getHost() != null ? uri.getHost() : "Web";
+            String lastSeg = uri.getLastPathSegment();
+            String ext = "";
+            if (lastSeg != null && lastSeg.contains(".")) {
+                ext = lastSeg.substring(lastSeg.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+            }
+            boolean isStream = "m3u8".equals(ext) || "mpd".equals(ext)
+                || ct.contains("mpegurl") || ct.contains("dash+xml");
+            boolean isMedia = isStream || ct.startsWith("video/") || ct.startsWith("audio/")
+                || ext.matches("^(mp4|mkv|webm|mov|avi|m4v|flv|mp3|m4a|aac|ogg|opus|wav|flac)$");
+            boolean isDirectFile = !isMedia && (cd.contains("attachment")
+                || (!ct.isEmpty() && !ct.contains("html") && !ct.contains("text/") && !ct.contains("json"))
+                || ext.matches("^(zip|rar|7z|pdf|apk|exe|jpg|jpeg|png|webp|gif)$"));
+
+            String baseTitle = (lastSeg != null && !lastSeg.isEmpty())
+                ? lastSeg.replaceFirst("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim()
+                : host;
+            if (baseTitle.isEmpty()) baseTitle = host;
+
+            if (isMedia || isDirectFile) {
+                JSONObject cacheMeta = new JSONObject();
+                cacheMeta.put("target_url", finalUrl);
+                cacheMeta.put("referer", referer != null ? referer : finalUrl);
+                cacheMeta.put("cookies", cookies);
+                cacheMeta.put("is_direct_file", isDirectFile);
+                cacheMeta.put("ext", ext.isEmpty() ? "mp4" : ext);
+                cacheMeta.put("title", baseTitle);
+                resolvedSourceCache.put(sourceUrl, cacheMeta);
+
+                JSONObject card = new JSONObject();
+                card.put("title", baseTitle);
+                card.put("uploader", host);
+                card.put("_sdn_direct_url", finalUrl);
+                card.put("_sdn_referer", referer != null ? referer : finalUrl);
+                card.put("_sdn_ext", ext.isEmpty() ? (ct.startsWith("audio/") ? "mp3" : "mp4") : ext);
+                card.put("_sdn_is_file", isDirectFile);
+                if (cl > 0) card.put("_sdn_size_str", Math.max(1, cl / 1024) + " KB");
+                return card;
+            }
+
+            if (!finalUrl.equals(sourceUrl)) {
+                try {
+                    JSONObject redirectedInfo = runYtdlpInfo(finalUrl, probeOptions, sourceUrl, cookies);
+                    if (redirectedInfo != null) {
+                        JSONObject cacheMeta = new JSONObject();
+                        cacheMeta.put("target_url", finalUrl);
+                        cacheMeta.put("referer", sourceUrl);
+                        cacheMeta.put("cookies", cookies);
+                        resolvedSourceCache.put(sourceUrl, cacheMeta);
+                        return redirectedInfo;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            if (html.isEmpty()) return null;
+
+            String title = baseTitle;
+            Matcher tm = Pattern.compile("(?is)<meta[^>]+(?:property|name)=[\"'](?:og:title|twitter:title)[\"'][^>]+content=[\"']([^\"']+)[\"']").matcher(html);
+            if (tm.find()) title = tm.group(1).trim();
+            else {
+                Matcher t2 = Pattern.compile("(?is)<title[^>]*>(.*?)</title>").matcher(html);
+                if (t2.find()) title = t2.group(1).replaceAll("\\s+", " ").trim();
+            }
+            String thumb = "";
+            Matcher th = Pattern.compile("(?is)<meta[^>]+(?:property|name)=[\"'](?:og:image|twitter:image)[\"'][^>]+content=[\"']([^\"']+)[\"']").matcher(html);
+            if (th.find()) {
+                try { thumb = new URL(new URL(finalUrl), th.group(1).trim()).toString(); } catch (Exception ignored) {}
+            }
+
+            List<String> mediaCands = new ArrayList<>();
+            List<String> iframeCands = new ArrayList<>();
+            String unescaped = html.replace("\\/", "/").replace("\\u002F", "/").replace("&amp;", "&");
+            Pattern[] mediaPats = new Pattern[]{
+                Pattern.compile("(?i)<meta[^>]+(?:property|name)=[\"'](?:og:video(?::secure_url|:url)?|twitter:player:stream)[\"'][^>]+content=[\"']([^\"']+)[\"']"),
+                Pattern.compile("(?i)<(?:video|audio|source)\\b[^>]*?\\b(?:src|data-src|data-url|data-hd|data-sd)=[\"']([^\"']+)[\"']"),
+                Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:m3u8|mpd)(?:\\?[^\\s\"'<>\\\\]*)?)"),
+                Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:mp4|webm|mkv|mov|mp3|m4a|aac|ogg|wav|flac)(?:\\?[^\\s\"'<>\\\\]*)?)"),
+            };
+            for (Pattern p : mediaPats) {
+                Matcher pm = p.matcher(unescaped);
+                while (pm.find() && mediaCands.size() < 8) {
+                    try {
+                        String u = new URL(new URL(finalUrl), pm.group(1).trim()).toString();
+                        if (!mediaCands.contains(u) && !u.matches("(?i).*\\.(css|js|svg|png|jpg|jpeg|gif)(?:\\?.*)?$")) {
+                            mediaCands.add(u);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+            Matcher im = Pattern.compile("(?i)<(?:iframe|embed)\\b[^>]*?\\b(?:src|data-src)=[\"']([^\"']+)[\"']").matcher(unescaped);
+            while (im.find() && iframeCands.size() < 3) {
+                try {
+                    String u = new URL(new URL(finalUrl), im.group(1).trim()).toString();
+                    if (!u.contains("doubleclick") && !u.contains("googlesyndication") && !iframeCands.contains(u)) {
+                        iframeCands.add(u);
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            for (String cand : mediaCands) {
+                try {
+                    JSONObject yInfo = runYtdlpInfo(cand, probeOptions, finalUrl, cookies);
+                    if (yInfo != null) {
+                        JSONObject cacheMeta = new JSONObject();
+                        cacheMeta.put("target_url", cand);
+                        cacheMeta.put("referer", finalUrl);
+                        cacheMeta.put("cookies", cookies);
+                        resolvedSourceCache.put(sourceUrl, cacheMeta);
+                        if (!yInfo.has("title") || yInfo.optString("title").isEmpty()) yInfo.put("title", title);
+                        if ((!yInfo.has("thumbnail") || yInfo.optString("thumbnail").isEmpty()) && !thumb.isEmpty()) yInfo.put("thumbnail", thumb);
+                        return yInfo;
+                    }
+                } catch (Exception ignored) {
+                    JSONObject cacheMeta = new JSONObject();
+                    cacheMeta.put("target_url", cand);
+                    cacheMeta.put("referer", finalUrl);
+                    cacheMeta.put("cookies", cookies);
+                    cacheMeta.put("is_direct_file", false);
+                    cacheMeta.put("title", title);
+                    resolvedSourceCache.put(sourceUrl, cacheMeta);
+                    JSONObject card = new JSONObject();
+                    card.put("title", title);
+                    card.put("uploader", host);
+                    if (!thumb.isEmpty()) card.put("thumbnail", thumb);
+                    card.put("_sdn_direct_url", cand);
+                    card.put("_sdn_referer", finalUrl);
+                    return card;
+                }
+            }
+
+            if (depth == 0) {
+                for (String ifr : iframeCands) {
+                    JSONObject sub = probeUniversalAndroid(ifr, probeOptions, proxy, finalUrl, 1);
+                    if (sub != null) {
+                        JSONObject subCache = resolvedSourceCache.get(ifr);
+                        if (subCache != null) resolvedSourceCache.put(sourceUrl, subCache);
+                        if (!sub.has("title") || sub.optString("title").isEmpty()) sub.put("title", title);
+                        if ((!sub.has("thumbnail") || sub.optString("thumbnail").isEmpty()) && !thumb.isEmpty()) sub.put("thumbnail", thumb);
+                        return sub;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "probeUniversalAndroid error", e);
+        }
+        return null;
+    }
+
+    private File downloadDirectHttpAndroid(
+        String targetUrl,
+        File downloadRoot,
+        String title,
+        String ext,
+        String referer,
+        String cookies,
+        String proxyStr,
+        String runToken
+    ) throws Exception {
+        Proxy javaProxy = buildJavaProxy(proxyStr);
+        String safeTitle = sanitizeFileName(title == null || title.isEmpty() ? "SDN_Media" : title);
+        String safeExt = (ext == null || ext.isEmpty()) ? "mp4" : ext.replaceFirst("^\\.", "");
+        File outFile = new File(downloadRoot, safeTitle + " [" + runToken + "]." + safeExt);
+
+        URL urlObj = new URL(targetUrl);
+        HttpURLConnection conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
+            ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
+        conn.setInstanceFollowRedirects(true);
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(30000);
+        conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
+        if (referer != null && !referer.isEmpty()) conn.setRequestProperty("Referer", referer);
+        if (cookies != null && !cookies.isEmpty()) conn.setRequestProperty("Cookie", cookies);
+
+        int code = conn.getResponseCode();
+        if (code < 200 || code >= 400) {
+            conn.disconnect();
+            throw new Exception("HTTP " + code);
+        }
+        long total = conn.getContentLengthLong();
+        try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(outFile)) {
+            byte[] buf = new byte[32768];
+            long downloaded = 0;
+            int read;
+            while ((read = is.read(buf)) != -1) {
+                if (cancellationRequested.get()) {
+                    throw new Exception("cancelled");
+                }
+                fos.write(buf, 0, read);
+                downloaded += read;
+                float pct = total > 0 ? Math.min(99.5f, (downloaded * 100f) / total) : 50f;
+                sendProgress("downloading", pct, "جاري التنزيل", null, 0);
+                updateDownloadService("جاري التنزيل", Math.round(pct) + "%", Math.round(pct));
+            }
+        } finally {
+            conn.disconnect();
+        }
+        return outFile;
+    }
+
     private void downloadMediaInternal(String url, String optionJson) {
         long startedAt = System.currentTimeMillis();
         try {
             if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
             JSONObject option = new JSONObject(optionJson == null ? "{}" : optionJson);
             boolean isAudio = "audio".equals(option.optString("type"));
+            boolean isFile = "file".equals(option.optString("type"));
             boolean isPlaylist = option.optBoolean("is_playlist", false);
             String extension = option.optString("ext", isAudio ? "mp3" : "mp4").toLowerCase(Locale.ROOT);
             String qualityTag = sanitizeFileName(
@@ -499,7 +945,43 @@ public class MainActivity extends BridgeActivity {
             }
 
             String targetUrl = cleanMediaUrl(url);
-            YoutubeDLRequest request = new YoutubeDLRequest(targetUrl);
+            JSONObject cached = resolvedSourceCache.get(targetUrl);
+            String activeUrl = option.optString("direct_url", "").trim();
+            if (activeUrl.isEmpty() && cached != null) activeUrl = cached.optString("target_url", "");
+            if (activeUrl.isEmpty()) activeUrl = targetUrl;
+            String activeReferer = option.optString("referer", cached != null ? cached.optString("referer", targetUrl) : "");
+            String activeCookies = cached != null ? cached.optString("cookies", "") : "";
+
+            startDownloadService(isPlaylist ? "تنزيل القائمة" : "تنزيل الوسائط");
+
+            if (isFile || (cached != null && cached.optBoolean("is_direct_file", false))) {
+                File directOut = downloadDirectHttpAndroid(
+                    activeUrl, downloadRoot,
+                    option.optString("media_title", cached != null ? cached.optString("title", "SDN_File") : "SDN_File"),
+                    extension, activeReferer, activeCookies, option.optString("proxy", ""), runToken
+                );
+                List<File> singleList = Collections.singletonList(directOut);
+                List<String> exportedPaths = exportFinishedFiles(singleList);
+                JSONObject completed = new JSONObject();
+                completed.put("status", "complete");
+                completed.put("count", exportedPaths.size());
+                completed.put("is_playlist", false);
+                completed.put("media_type", "video");
+                completed.put("directory", publicDirectoryLabel());
+                completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+                completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
+                JSONArray filesJson = new JSONArray();
+                JSONObject fj = new JSONObject();
+                fj.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+                fj.put("title", stripExtension(directOut.getName()));
+                fj.put("playable_url", "");
+                filesJson.put(fj);
+                completed.put("files", filesJson);
+                dispatchJsonObjectCallback("updateProgress", completed);
+                return;
+            }
+
+            YoutubeDLRequest request = new YoutubeDLRequest(activeUrl);
             request.addOption("--no-mtime");
             request.addOption("--continue");
             request.addOption("--retries", 15);
@@ -509,6 +991,11 @@ public class MainActivity extends BridgeActivity {
             request.addOption("--http-chunk-size", "10M");
             request.addOption("--no-overwrites");
             request.addOption("--windows-filenames");
+            if (!isYouTubeUrl(activeUrl)) {
+                request.addOption("--user-agent", ANDROID_CHROME_UA);
+                if (!activeReferer.isEmpty()) request.addOption("--referer", activeReferer);
+                if (!activeCookies.isEmpty()) request.addOption("--add-header", "Cookie:" + activeCookies);
+            }
 
             long rateLimit = option.optLong("ratelimit", 0);
             if (rateLimit > 0) request.addOption("--limit-rate", String.valueOf(rateLimit));
@@ -565,7 +1052,6 @@ public class MainActivity extends BridgeActivity {
             request.addOption("-o", buildOutputTemplate(downloadRoot, isPlaylist, qualityTag, runToken));
             applyAccessOptions(request, option);
 
-            startDownloadService(isPlaylist ? "تنزيل القائمة" : "تنزيل الوسائط");
             activeProcessId = "sdn-" + runToken;
             Function3<Float, Long, String, Unit> callback = (progress, eta, line) -> {
                 JSONObject extra = new JSONObject();
@@ -580,7 +1066,45 @@ public class MainActivity extends BridgeActivity {
                 return Unit.INSTANCE;
             };
 
-            YoutubeDL.getInstance().execute(request, activeProcessId, callback);
+            try {
+                YoutubeDL.getInstance().execute(request, activeProcessId, callback);
+            } catch (Exception ytdlpErr) {
+                if (cancellationRequested.get() || isYouTubeUrl(targetUrl) || isPlaylist) {
+                    throw ytdlpErr;
+                }
+                if (cached == null) {
+                    probeUniversalAndroid(targetUrl, option, option.optString("proxy", ""), null, 0);
+                    cached = resolvedSourceCache.get(targetUrl);
+                }
+                String fallbackDirect = cached != null ? cached.optString("target_url", activeUrl) : activeUrl;
+                String fallbackRef = cached != null ? cached.optString("referer", targetUrl) : activeReferer;
+                String fallbackCookie = cached != null ? cached.optString("cookies", "") : activeCookies;
+                File directOut = downloadDirectHttpAndroid(
+                    fallbackDirect, downloadRoot,
+                    option.optString("media_title", cached != null ? cached.optString("title", "SDN_Media") : "SDN_Media"),
+                    isAudio ? extension : (cached != null ? cached.optString("ext", extension) : extension),
+                    fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken
+                );
+                List<File> singleList = Collections.singletonList(directOut);
+                List<String> exportedPaths = exportFinishedFiles(singleList);
+                JSONObject completed = new JSONObject();
+                completed.put("status", "complete");
+                completed.put("count", exportedPaths.size());
+                completed.put("is_playlist", false);
+                completed.put("media_type", isAudio ? "audio" : "video");
+                completed.put("directory", publicDirectoryLabel());
+                completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+                completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
+                JSONArray filesJson = new JSONArray();
+                JSONObject fj = new JSONObject();
+                fj.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+                fj.put("title", stripExtension(directOut.getName()));
+                fj.put("playable_url", "");
+                filesJson.put(fj);
+                completed.put("files", filesJson);
+                dispatchJsonObjectCallback("updateProgress", completed);
+                return;
+            }
             List<File> outputFiles = findRunFiles(downloadRoot, runToken, startedAt);
             if (outputFiles.isEmpty()) throw new Exception("اكتمل الأمر لكن لم يتم العثور على الملف النهائي.");
 
@@ -1651,7 +2175,10 @@ public class MainActivity extends BridgeActivity {
             return "هذا المحتوى خاص أو يتطلب تسجيل الدخول. أضف ملف كوكيز من الإعدادات.";
         }
         if (lower.contains("unavailable")) return "هذا المحتوى غير متاح أو محذوف.";
-        if (lower.contains("unsupported url")) return "الرابط غير مدعوم حاليًا.";
+        if (lower.contains("unsupported url")) return "لم يتم العثور على ملف أو فيديو قابل للتنزيل في هذا الرابط.";
+        if (lower.contains("redirect loop") || lower.contains("too many redirects")) {
+            return "الموقع يعيد توجيه الرابط بشكل دائري مستمر (Redirect Loop) أو يحجب الطلبات الآلية.";
+        }
         if (lower.contains("match filter") || lower.contains("does not pass filter")) {
             return "تم رفض البث المباشر حسب الإعدادات. فعّل خيار البث المباشر أولًا.";
         }

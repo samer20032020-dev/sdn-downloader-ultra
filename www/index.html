@@ -1549,7 +1549,7 @@
           <div class="settings-row" onclick="checkForAndroidUpdate()">
             <div class="settings-label-box">
               <span class="settings-label">فحص التحديثات الجديدة</span>
-              <span class="settings-value" id="appVersionTxt">SDN Ultra v1.0.65 (Android Native)</span>
+              <span class="settings-value" id="appVersionTxt">SDN Ultra v1.0.66 (Android Native)</span>
             </div>
             <div class="settings-arrow">
               <i class="fas fa-rotate"></i>
@@ -1616,7 +1616,7 @@
   <!-- JavaScript Logic for 100% Android Native Mobile UI -->
   <script>
     // App Version Reference
-    let CURRENT_VERSION = '1.0.65';
+    let CURRENT_VERSION = '1.0.66';
 
     // State Variables
     let currentFormatType = 'video'; // 'video' or 'audio'
@@ -1738,9 +1738,23 @@
       }
     });
 
+    function normalizeAnyUrl(raw) {
+      let source = String(raw || '').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\u2066-\u2069]/g, '').trim();
+      if (!source) return '';
+      const embedded = source.match(/https?:\/\/[^\s<>"'`]+/i);
+      if (embedded) return embedded[0].replace(/[.,;!?'")>\]]+$/, '');
+      if (source.startsWith('//')) return 'https:' + source;
+      if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(source) && /^(?:localhost|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(?:[/?#].*)?$/.test(source)) {
+        return 'https://' + source;
+      }
+      return source;
+    }
+
     // Probe URL Metadata
-    function probeUrlInfo(url) {
-      if (!url || !url.startsWith('http')) return;
+    function probeUrlInfo(rawUrl) {
+      const url = normalizeAnyUrl(rawUrl);
+      if (!url || !/^https?:\/\//i.test(url)) return;
+      if (urlInput && urlInput.value.trim() !== url) urlInput.value = url;
       if (window.androidInterface && window.androidInterface.fetchMediaInfoEx) {
         window.androidInterface.fetchMediaInfoEx(url, 'none', '');
       } else if (window.androidInterface && window.androidInterface.fetchMediaInfo) {
@@ -1750,12 +1764,13 @@
 
     // Start Download Action
     function startDownloadAction() {
-      const url = urlInput.value.trim();
+      const url = normalizeAnyUrl(urlInput.value);
       if (!url) {
         toast('يرجى إدخال أو لصق رابط أولاً', 'fas fa-exclamation-triangle');
         urlInput.focus();
         return;
       }
+      urlInput.value = url;
 
       if (!window.androidInterface || !window.androidInterface.downloadMedia) {
         toast('محرك أندرويد قيد التهيئة، يرجى الانتظار لحظة...', 'fas fa-clock');

@@ -1,0 +1,159 @@
+import http.server
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import downloader
+
+
+class _UniversalHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return
+
+    def do_GET(self):
+        if self.path == "/loop":
+            self.send_response(301)
+            self.send_header("Location", "/loop")
+            self.end_headers()
+        elif self.path == "/loop/":
+            html = (
+                "<html><head>"
+                "<title>Loop Broken Video</title>"
+                '<meta property="og:image" content="/thumb.jpg">'
+                "</head><body>"
+                '<video><source src="/media/clip.mp4" type="video/mp4"></video>'
+                "</body></html>"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+        elif self.path == "/media/clip.mp4":
+            payload = b"FAKE_MP4_DATA_1234567890"
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/files/sample.pdf":
+            payload = b"%PDF-1.4\n%test\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+
+class UniversalLinksTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _UniversalHandler)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_clean_url_normalizes_bare_domains_and_embedded_text(self):
+        self.assertEqual(downloader.clean_url("example.com/watch/123"), "https://example.com/watch/123")
+        self.assertEqual(downloader.clean_url("//cdn.example.com/video.mp4"), "https://cdn.example.com/video.mp4")
+        self.assertEqual(
+            downloader.clean_url("شاهد المقطع \u200fhttps://site.org/v/99! رائع"),
+            "https://site.org/v/99",
+        )
+
+    def test_extract_media_from_html_parses_streams_videos_and_iframes(self):
+        html = r'''
+        <html>
+          <head>
+            <meta property="og:title" content="Test &amp; Video">
+            <meta property="og:video" content="https:\/\/cdn.example.com\/v1.mp4">
+          </head>
+          <body>
+            <script>var hls = "https:\/\/stream.example.com\/live\/master.m3u8?token=abc";</script>
+            <iframe src="/embed/player1"></iframe>
+          </body>
+        </html>
+        '''
+        res = downloader._extract_media_from_html(html, "https://example.com/page")
+        self.assertEqual(res["title"], "Test & Video")
+        urls = [c["url"] for c in res["candidates"]]
+        self.assertIn("https://cdn.example.com/v1.mp4", urls)
+        self.assertIn("https://stream.example.com/live/master.m3u8?token=abc", urls)
+        self.assertIn("https://example.com/embed/player1", urls)
+
+    def test_fetch_info_and_download_recover_from_301_redirect_loop(self):
+        loop_url = f"http://127.0.0.1:{self.port}/loop"
+        dl = downloader.MediaDownloader()
+
+        class FailingLoopYDL:
+            def __init__(self, opts):
+                self.opts = opts
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError(
+                    "Unable to download webpage: HTTP Error 301: Moved Permanently (redirect loop detected)"
+                )
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", FailingLoopYDL):
+            info = dl.fetch_info(loop_url)
+            self.assertEqual(info["title"], "Loop Broken Video")
+            self.assertEqual(info["cleaned_url"], loop_url)
+            self.assertTrue(len(info["video_options"]) > 0)
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                result = dl.download(loop_url, info["video_options"][0], tmp_dir)
+                self.assertEqual(result["count"], 1)
+                self.assertTrue(os.path.isfile(result["filepath"]))
+                self.assertEqual(Path(result["filepath"]).read_bytes(), b"FAKE_MP4_DATA_1234567890")
+
+    def test_fetch_info_and_download_handle_direct_non_media_file(self):
+        pdf_url = f"http://127.0.0.1:{self.port}/files/sample.pdf"
+        dl = downloader.MediaDownloader()
+
+        class UnsupportedYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("ERROR: Unsupported URL")
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", UnsupportedYDL):
+            info = dl.fetch_info(pdf_url)
+            self.assertEqual(info["extractor"], "DirectFile")
+            self.assertEqual(info["video_options"][0]["type"], "file")
+            self.assertEqual(info["video_options"][0]["ext"], "pdf")
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                result = dl.download(pdf_url, info["video_options"][0], tmp_dir)
+                self.assertTrue(os.path.isfile(result["filepath"]))
+                self.assertTrue(result["filepath"].endswith(".pdf"))
+                self.assertEqual(Path(result["filepath"]).read_bytes(), b"%PDF-1.4\n%test\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
