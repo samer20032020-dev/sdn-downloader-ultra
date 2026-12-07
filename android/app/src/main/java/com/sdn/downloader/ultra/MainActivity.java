@@ -25,9 +25,13 @@ import android.util.Log;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -67,9 +71,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -502,6 +509,9 @@ public class MainActivity extends BridgeActivity {
 
             if (resolvedData == null && !isYouTubeUrl(targetUrl)) {
                 resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
+                if (resolvedData == null) {
+                    resolvedData = sniffMediaViaAndroidWebView(targetUrl);
+                }
             }
 
             if (resolvedData == null) {
@@ -793,19 +803,27 @@ public class MainActivity extends BridgeActivity {
 
             List<String> mediaCands = new ArrayList<>();
             List<String> iframeCands = new ArrayList<>();
-            String unescaped = html.replace("\\/", "/").replace("\\u002F", "/").replace("&amp;", "&");
+            String unescaped = html
+                .replace("\\/", "/")
+                .replace("\\u002F", "/")
+                .replace("\\u002f", "/")
+                .replace("\\u0026", "&")
+                .replace("&amp;", "&");
             Pattern[] mediaPats = new Pattern[]{
                 Pattern.compile("(?i)<meta[^>]+(?:property|name)=[\"'](?:og:video(?::secure_url|:url)?|twitter:player:stream)[\"'][^>]+content=[\"']([^\"']+)[\"']"),
-                Pattern.compile("(?i)<(?:video|audio|source)\\b[^>]*?\\b(?:src|data-src|data-url|data-hd|data-sd)=[\"']([^\"']+)[\"']"),
-                Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:m3u8|mpd)(?:\\?[^\\s\"'<>\\\\]*)?)"),
-                Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:mp4|webm|mkv|mov|mp3|m4a|aac|ogg|wav|flac)(?:\\?[^\\s\"'<>\\\\]*)?)"),
+                Pattern.compile("(?i)<(?:video|audio|source)\\b[^>]*?\\b(?:src|data-src|data-url|data-hd|data-sd|data-video)=[\"']([^\"']+)[\"']"),
+                Pattern.compile("(?i)(?:video_alt_url\\d*|video_url_hd|video_url|hls_url|hls|stream_url|videoUrl|mp4|file|src)\\s*[\"']?\\s*[:=]\\s*[\"']((?:function/\\d+/)?(?:https?:|//|/)[^\"'\\s<>]+?\\.(?:m3u8|mpd|mp4|webm|mkv|mov|mp3|m4a)(?:[/?#&][^\"'\\s<>]*)?)[\"']"),
+                Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:m3u8|mpd)(?:[/?#&][^\\s\"'<>\\\\]*)?)"),
+                Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:mp4|webm|mkv|mov|m4v|mp3|m4a|aac|ogg|wav|flac)(?:[/?#&][^\\s\"'<>\\\\]*)?)"),
             };
             for (Pattern p : mediaPats) {
                 Matcher pm = p.matcher(unescaped);
-                while (pm.find() && mediaCands.size() < 8) {
+                while (pm.find() && mediaCands.size() < 10) {
                     try {
-                        String u = new URL(new URL(finalUrl), pm.group(1).trim()).toString();
-                        if (!mediaCands.contains(u) && !u.matches("(?i).*\\.(css|js|svg|png|jpg|jpeg|gif)(?:\\?.*)?$")) {
+                        String rawCand = pm.group(1).trim().replaceFirst("(?i)^function/\\d+/", "");
+                        String u = new URL(new URL(finalUrl), rawCand).toString();
+                        if (!mediaCands.contains(u) && !u.matches("(?i).*\\.(css|js|svg|png|jpg|jpeg|gif|webp)(?:\\?.*)?$")
+                            && !u.toLowerCase(Locale.ROOT).contains("preview_sprite")) {
                             mediaCands.add(u);
                         }
                     } catch (Exception ignored) {}
@@ -869,6 +887,137 @@ public class MainActivity extends BridgeActivity {
             Log.w(TAG, "probeUniversalAndroid error", e);
         }
         return null;
+    }
+
+    private JSONObject sniffMediaViaAndroidWebView(String targetUrl) {
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicReference<String> capturedUrl = new AtomicReference<>("");
+        final AtomicReference<String> pageTitle = new AtomicReference<>("");
+        final AtomicReference<String> pageThumb = new AtomicReference<>("");
+        final AtomicReference<WebView> webViewRef = new AtomicReference<>();
+
+        runOnUiThread(() -> {
+            try {
+                WebView wv = new WebView(this);
+                webViewRef.set(wv);
+                wv.setVisibility(View.INVISIBLE);
+                ViewGroup root = findViewById(android.R.id.content);
+                if (root != null) {
+                    root.addView(wv, new ViewGroup.LayoutParams(1, 1));
+                }
+                WebSettings ws = wv.getSettings();
+                ws.setJavaScriptEnabled(true);
+                ws.setDomStorageEnabled(true);
+                ws.setMediaPlaybackRequiresUserGesture(false);
+                ws.setUserAgentString(ANDROID_CHROME_UA);
+                CookieManager.getInstance().setAcceptCookie(true);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
+                }
+
+                wv.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                        try {
+                            String u = request.getUrl() != null ? request.getUrl().toString() : "";
+                            String low = u.toLowerCase(Locale.ROOT);
+                            if (!low.contains("doubleclick") && !low.contains("googlesyndication")
+                                && !low.contains("exoclick") && !low.contains("juicyads")
+                                && (low.matches(".*\\.(m3u8|mpd|mp4|webm|mov|m4v)([/?#&].*)?$") || low.contains("/get_file/"))
+                                && !low.contains("preview") && !low.contains("trailer")) {
+                                if (capturedUrl.compareAndSet("", u) || low.contains(".m3u8") || low.contains(".mpd")) {
+                                    capturedUrl.set(u);
+                                    if (low.contains(".m3u8") || low.contains(".mpd")) {
+                                        latch.countDown();
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                        return super.shouldInterceptRequest(view, request);
+                    }
+
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        String js = "(function(){"
+                            + "try{document.querySelectorAll('video,audio').forEach(function(e){e.muted=true;});"
+                            + "var btns=document.querySelectorAll('button,a,[role=button]');"
+                            + "for(var i=0;i<btns.length;i++){var t=(btns[i].innerText||'').trim().toLowerCase();"
+                            + "if(/^(yes|enter|continue|agree|18\\+|نعم|دخول)$/.test(t)||btns[i].matches('.vjs-big-play-button,.fp-playbtn,[class*=play-btn]')){try{btns[i].click();}catch(_){}}}"
+                            + "var m=[];document.querySelectorAll('video,source').forEach(function(e){var s=e.currentSrc||e.src||'';if(s.indexOf('http')===0)m.push(s);});"
+                            + "if(window.flashvars){['video_alt_url2','video_alt_url','video_url_hd','video_url'].forEach(function(k){var v=window.flashvars[k];if(typeof v==='string'){v=v.replace(/^function\\/\\d+\\//i,'');if(v.indexOf('http')===0)m.push(v);}});}"
+                            + "var og=document.querySelector('meta[property=\"og:image\"]');"
+                            + "return JSON.stringify({title:document.title||'',thumb:og?(og.content||''):'',media:m});"
+                            + "}catch(e){return '{}';}})();";
+                        view.evaluateJavascript(js, val -> {
+                            try {
+                                String clean = val;
+                                if (clean != null && clean.startsWith("\"") && clean.endsWith("\"")) {
+                                    clean = new org.json.JSONTokener(clean).nextValue().toString();
+                                }
+                                if (clean != null && clean.startsWith("{")) {
+                                    JSONObject obj = new JSONObject(clean);
+                                    if (!obj.optString("title").isEmpty()) pageTitle.set(obj.optString("title"));
+                                    if (!obj.optString("thumb").isEmpty()) pageThumb.set(obj.optString("thumb"));
+                                    JSONArray arr = obj.optJSONArray("media");
+                                    if (arr != null && arr.length() > 0 && capturedUrl.get().isEmpty()) {
+                                        capturedUrl.set(arr.optString(0));
+                                    }
+                                    if (!capturedUrl.get().isEmpty()) latch.countDown();
+                                }
+                            } catch (Exception ignored) {
+                            }
+                        });
+                    }
+                });
+                wv.loadUrl(targetUrl);
+            } catch (Exception e) {
+                latch.countDown();
+            }
+        });
+
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+
+        final String found = capturedUrl.get();
+        runOnUiThread(() -> {
+            WebView wv = webViewRef.get();
+            if (wv != null) {
+                try {
+                    wv.stopLoading();
+                    wv.loadUrl("about:blank");
+                    ViewGroup parent = (ViewGroup) wv.getParent();
+                    if (parent != null) parent.removeView(wv);
+                    wv.destroy();
+                } catch (Exception ignored) {
+                }
+            }
+        });
+
+        if (found == null || found.isEmpty()) return null;
+        try {
+            String host = Uri.parse(targetUrl).getHost();
+            String cookieStr = CookieManager.getInstance().getCookie(targetUrl);
+            JSONObject cacheMeta = new JSONObject();
+            cacheMeta.put("target_url", found);
+            cacheMeta.put("referer", targetUrl);
+            cacheMeta.put("cookies", cookieStr == null ? "" : cookieStr);
+            cacheMeta.put("is_direct_file", false);
+            cacheMeta.put("title", pageTitle.get().isEmpty() ? (host != null ? host : "Video") : pageTitle.get());
+            resolvedSourceCache.put(targetUrl, cacheMeta);
+
+            JSONObject card = new JSONObject();
+            card.put("title", pageTitle.get().isEmpty() ? (host != null ? host : "Video") : pageTitle.get());
+            card.put("uploader", host != null ? host : "Web");
+            if (!pageThumb.get().isEmpty()) card.put("thumbnail", pageThumb.get());
+            card.put("_sdn_direct_url", found);
+            card.put("_sdn_referer", targetUrl);
+            return card;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private File downloadDirectHttpAndroid(

@@ -160,6 +160,60 @@ class UniversalLinksTests(unittest.TestCase):
             self.assertEqual(cached["target_url"], "https://cdn.example.com/full_hd.m3u8")
             self.assertIn("https://cdn.example.com/preview_clip.mp4", cached.get("backup_urls", []))
 
+    def test_extract_media_from_html_decodes_kvs_trailing_slash_and_atob(self):
+        import base64
+        encoded = base64.b64encode(b"https://cdn.example.com/secret/hd_video.m3u8?k=1").decode()
+        html = (
+            "<html><head><title>Tube Video</title></head><body><script>"
+            "var flashvars = {video_url: 'function/0/https:\\/\\/cdn.example.com\\/get_file\\/1\\/999.mp4\\/?br=1500\\u0026rnd=12'};"
+            f"var u = atob('{encoded}');"
+            "</script></body></html>"
+        )
+        res = downloader._extract_media_from_html(html, "https://tube.example.com/videos/1/slug")
+        urls = [c["url"] for c in res["candidates"]]
+        self.assertIn("https://cdn.example.com/get_file/1/999.mp4/?br=1500&rnd=12", urls)
+        self.assertIn("https://cdn.example.com/secret/hd_video.m3u8?k=1", urls)
+
+    def test_fetch_info_falls_back_to_browser_sniffer_on_cloudflare_page(self):
+        called = []
+
+        def fake_sniffer(target_url):
+            called.append(target_url)
+            return {
+                "target_url": "https://cdn.example.com/live/stream.m3u8",
+                "title": "Sniffed Stream",
+                "thumbnail": "https://cdn.example.com/poster.jpg",
+                "referer": target_url,
+                "cookie_header": "cf_clearance=abc123",
+                "user_agent": "Mozilla/5.0 Edge",
+                "ext": "m3u8",
+            }
+
+        dl = downloader.MediaDownloader(browser_sniffer=fake_sniffer)
+
+        class BlockedYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("HTTP Error 403: Forbidden")
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", BlockedYDL), patch.object(
+            downloader, "_fetch_url_resilient", return_value=None
+        ):
+            info = dl.fetch_info("https://protected.example.com/video/123")
+            self.assertEqual(called, ["https://protected.example.com/video/123"])
+            self.assertEqual(info["title"], "Sniffed Stream")
+            cached = downloader._get_cached_source("https://protected.example.com/video/123")
+            self.assertEqual(cached["target_url"], "https://cdn.example.com/live/stream.m3u8")
+            self.assertEqual(cached["cookie_header"], "cf_clearance=abc123")
+
     def test_fetch_info_and_download_handle_direct_non_media_file(self):
         pdf_url = f"http://127.0.0.1:{self.port}/files/sample.pdf"
         dl = downloader.MediaDownloader()

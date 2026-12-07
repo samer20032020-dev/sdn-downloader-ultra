@@ -912,7 +912,9 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
 
 def _clean_candidate_url(raw: str, base_url: str) -> str:
     val = _html.unescape(str(raw or "").strip().strip("'\""))
-    val = val.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/")
+    val = val.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/").replace("\\u0026", "&")
+    # KVS (kt_player) obfuscated URLs often look like "function/0/https://..."
+    val = re.sub(r"^function/\d+/", "", val, flags=re.IGNORECASE)
     if not val or val.startswith(("data:", "blob:", "javascript:", "mailto:", "#")):
         return ""
     resolved = urllib.parse.urljoin(base_url, val)
@@ -950,7 +952,7 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
     candidates: list[dict[str, str]] = []
     ignore_re = re.compile(
         r"(doubleclick|googlesyndication|googletagmanager|google-analytics|facebook\.com/plugins|"
-        r"recaptcha|favicon|sprite|thumb|preview_sprite|1x1|\.svg(?:$|\?)|\.css(?:$|\?)|\.js(?:$|\?))",
+        r"recaptcha|favicon|sprite|preview_sprite|1x1|\.svg(?:$|\?)|\.css(?:$|\?)|\.js(?:$|\?))",
         re.IGNORECASE,
     )
 
@@ -961,7 +963,8 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
         if kind != "file" and ignore_re.search(cleaned):
             return
         seen.add(cleaned)
-        ext = Path(urllib.parse.urlsplit(cleaned).path).suffix.lower().lstrip(".")
+        path_lower = urllib.parse.urlsplit(cleaned).path.lower().rstrip("/")
+        ext = Path(path_lower).suffix.lower().lstrip(".")
         candidates.append({"url": cleaned, "kind": kind, "ext": ext})
 
     # 1. Meta tags & JSON-LD
@@ -976,28 +979,53 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
 
     # 2. <video>, <audio>, <source> tags
     for m in re.finditer(
-        r'<(?:video|audio|source)\b[^>]*?\b(?:src|data-src|data-url|data-hd|data-sd|data-file)=["\']([^"\']+)["\']',
+        r'<(?:video|audio|source)\b[^>]*?\b(?:src|data-src|data-url|data-hd|data-sd|data-file|data-video)=["\']([^"\']+)["\']',
         html_text,
         re.IGNORECASE,
     ):
         _add(m.group(1), "video")
 
-    # 3. Inline HLS / DASH / MP4 / Audio URLs in scripts or HTML
-    unescaped_html = html_text.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/")
-    for m in re.finditer(r'(?:https?:)?//[^\s"\'<>\\]+\.(?:m3u8|mpd)(?:\?[^\s"\'<>\\]*)?', unescaped_html, re.IGNORECASE):
+    # 3. Tube/player config keys (KVS flashvars, VideoJS, JWPlayer, FluidPlayer)
+    unescaped_html = (
+        html_text.replace("\\/", "/")
+        .replace("\\u002F", "/")
+        .replace("\\u002f", "/")
+        .replace("\\u0026", "&")
+    )
+    for m in re.finditer(
+        r'(?:video_alt_url\d*|video_url_hd|video_url|hls_url|hls|stream_url|videoUrl|contentUrl|mp4|file|src)\s*["\']?\s*[:=]\s*["\']((?:function/\d+/)?(?:https?:|//|/)[^"\'\s<>]+?)["\']',
+        unescaped_html,
+        re.IGNORECASE,
+    ):
+        val = m.group(1)
+        if re.search(r"\.(?:m3u8|mpd|mp4|webm|mkv|mov|m4v|mp3|m4a)(?:[/?#&]|$)|/get_file/", val, re.IGNORECASE):
+            _add(val, "stream" if ".m3u8" in val.lower() or ".mpd" in val.lower() else "video")
+
+    # 4. Inline HLS / DASH / MP4 / Audio URLs in scripts or HTML (supports trailing / before ?)
+    for m in re.finditer(r'(?:https?:)?//[^\s"\'<>\\]+\.(?:m3u8|mpd)(?:[/?#&][^\s"\'<>\\]*)?', unescaped_html, re.IGNORECASE):
         _add(m.group(0), "stream")
     for m in re.finditer(
-        r'(?:https?:)?//[^\s"\'<>\\]+\.(?:mp4|webm|mkv|mov|m4v|mp3|m4a|aac|ogg|opus|flac|wav)(?:\?[^\s"\'<>\\]*)?',
+        r'(?:https?:)?//[^\s"\'<>\\]+\.(?:mp4|webm|mkv|mov|m4v|mp3|m4a|aac|ogg|opus|flac|wav)(?:[/?#&][^\s"\'<>\\]*)?',
         unescaped_html,
         re.IGNORECASE,
     ):
         _add(m.group(0), "video")
 
-    # 4. <iframe> / <embed> players
+    # 5. Base64-encoded atob('...') media URLs
+    import base64
+    for m in re.finditer(r"atob\(\s*['\"]([A-Za-z0-9+/=]{20,500})['\"]\s*\)", unescaped_html):
+        try:
+            decoded = base64.b64decode(m.group(1)).decode("utf-8", errors="ignore")
+            if re.search(r"https?://.*\.(?:m3u8|mpd|mp4|webm|mp3|m4a)", decoded, re.IGNORECASE):
+                _add(decoded, "stream" if ".m3u8" in decoded.lower() else "video")
+        except Exception:
+            pass
+
+    # 6. <iframe> / <embed> players
     for m in re.finditer(r'<(?:iframe|embed)\b[^>]*?\b(?:src|data-src)=["\']([^"\']+)["\']', html_text, re.IGNORECASE):
         _add(m.group(1), "iframe")
 
-    # 5. Direct downloadable <a href="..."> links as final fallback
+    # 7. Direct downloadable <a href="..."> links as final fallback
     for m in re.finditer(
         r'<a\b[^>]*?\bhref=["\']([^"\']+\.(?:mp4|mkv|webm|mov|mp3|m4a|wav|flac|zip|rar|7z|pdf|apk)(?:\?[^"\']*)?)["\']',
         html_text,
@@ -1087,11 +1115,12 @@ def _probe_universal_source(
     ffmpeg_path: str = "ffmpeg",
     referer: str | None = None,
     depth: int = 0,
+    prefetched: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """
     Universal fallback returning either (ydl_info, resolved_meta) or (synthetic_card, None).
     """
-    fetched = _fetch_url_resilient(url, proxy=proxy, referer=referer)
+    fetched = prefetched if prefetched is not None else _fetch_url_resilient(url, proxy=proxy, referer=referer)
     if not fetched:
         return None, None
 
@@ -1607,11 +1636,27 @@ def _path_to_uri(path: str | None) -> str:
         return ""
 
 
+_MAJOR_YTDLP_HOSTS = {
+    "youtube.com", "youtu.be", "tiktok.com", "instagram.com", "facebook.com",
+    "fb.watch", "twitter.com", "x.com", "soundcloud.com", "vimeo.com",
+    "dailymotion.com", "twitch.tv", "reddit.com", "bilibili.com", "kick.com",
+}
+
+
+def _is_major_platform(url: str) -> bool:
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        return any(host == d or host.endswith("." + d) for d in _MAJOR_YTDLP_HOSTS)
+    except Exception:
+        return False
+
+
 class MediaDownloader:
-    def __init__(self) -> None:
+    def __init__(self, browser_sniffer: Callable[[str], dict[str, Any] | None] | None = None) -> None:
         self.ffmpeg_path = get_ffmpeg_path()
         self._cancel_event = threading.Event()
         self._download_lock = threading.Lock()
+        self._browser_sniffer = browser_sniffer
 
     def cancel(self) -> bool:
         self._cancel_event.set()
@@ -1639,14 +1684,15 @@ class MediaDownloader:
         if not _is_web_url(normalized):
             raise ValueError("أدخل رابطًا صالحًا يبدأ بـ http:// أو https://")
 
+        is_major = _is_major_platform(normalized)
         ydl_options = _common_ydl_options(proxy)
         ydl_options.update(
             {
                 "extract_flat": "in_playlist",
                 "ffmpeg_location": self.ffmpeg_path,
-                "socket_timeout": 6,
-                "retries": 1,
-                "extractor_retries": 1,
+                "socket_timeout": 6 if is_major else 4,
+                "retries": 1 if is_major else 0,
+                "extractor_retries": 1 if is_major else 0,
             }
         )
         parsed_norm = urllib.parse.urlsplit(normalized)
@@ -1662,96 +1708,142 @@ class MediaDownloader:
         cookie_session_file = ydl_options.get("cookiefile")
 
         info = None
+        prefetched_future = None
+        prefetch_pool = None
+        if not is_major:
+            from concurrent.futures import ThreadPoolExecutor
+            prefetch_pool = ThreadPoolExecutor(max_workers=1)
+            prefetched_future = prefetch_pool.submit(_fetch_url_resilient, normalized, proxy)
+
         try:
-            with yt_dlp.YoutubeDL(ydl_options) as ydl:
-                info = ydl.extract_info(normalized, download=False)
-        except Exception as exc:
-            # If cookies were used and extraction failed (e.g. YouTube session invalidation/reload),
-            # automatically fallback to retry without cookies
-            if used_cookies:
-                exc_str = str(exc).lower()
-                is_cookie_block = any(p in exc_str for p in (
-                    "the page needs to be reloaded",
-                    "page needs to be reloaded",
-                    "sign in to confirm",
-                    "unplayable",
-                    "playability",
-                    "dpapi",
-                    "cookie database",
-                    "403",
-                    "forbidden",
-                )) or "youtube" in exc_str
-                if is_cookie_block:
-                    try:
-                        no_cookie_opts = dict(ydl_options)
-                        no_cookie_opts.pop("cookiefile", None)
-                        no_cookie_opts.pop("cookiesfrombrowser", None)
-                        with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
-                            info = ydl_clean.extract_info(normalized, download=False)
-                        if "page needs to be reloaded" in exc_str and cookie_session_file == get_youtube_session_cookie_path():
-                            try:
-                                logout_youtube()
-                            except Exception:
-                                pass
-                    except Exception:
-                        pass
-
-            if not info:
-                if norm_list:
-                    mix_items = extract_youtube_mix(norm_vid, norm_list, proxy=proxy)
-                    if mix_items:
-                        video_options, audio_options = build_download_options()
-                        return {
-                            "is_playlist": True,
-                            "title": f"قائمة تشغيل ({len(mix_items)} مقطع)",
-                            "uploader": "YouTube Mix",
-                            "thumbnail": mix_items[0].get("thumbnail") if mix_items else "",
-                            "entry_count": len(mix_items),
-                            "items": mix_items,
-                            "video_options": video_options,
-                            "audio_options": audio_options,
-                            "cleaned_url": normalized,
-                        }
-
-                if "unviewable" in str(exc).lower():
-                    fallback_url = _find_youtube_video_fallback(url) or _find_youtube_video_fallback(normalized)
-                    if fallback_url and fallback_url != normalized:
+            try:
+                with yt_dlp.YoutubeDL(ydl_options) as ydl:
+                    info = ydl.extract_info(normalized, download=False)
+            except Exception as exc:
+                # If cookies were used and extraction failed (e.g. YouTube session invalidation/reload),
+                # automatically fallback to retry without cookies
+                if used_cookies:
+                    exc_str = str(exc).lower()
+                    is_cookie_block = any(p in exc_str for p in (
+                        "the page needs to be reloaded",
+                        "page needs to be reloaded",
+                        "sign in to confirm",
+                        "unplayable",
+                        "playability",
+                        "dpapi",
+                        "cookie database",
+                        "403",
+                        "forbidden",
+                    )) or "youtube" in exc_str
+                    if is_cookie_block:
                         try:
-                            try:
-                                with yt_dlp.YoutubeDL(ydl_options) as ydl:
-                                    info = ydl.extract_info(fallback_url, download=False)
-                            except Exception:
-                                if used_cookies:
-                                    no_cookie_opts = dict(ydl_options)
-                                    no_cookie_opts.pop("cookiefile", None)
-                                    no_cookie_opts.pop("cookiesfrombrowser", None)
-                                    with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
-                                        info = ydl_clean.extract_info(fallback_url, download=False)
-                                else:
-                                    raise
-                            normalized = fallback_url
-                        except Exception:
-                            raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
-                    else:
-                        raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
-                else:
-                    if not _is_youtube_url(normalized):
-                        try:
-                            u_ydl_info, u_card = _probe_universal_source(
-                                normalized,
-                                proxy=proxy,
-                                browser_cookies=browser_cookies,
-                                ffmpeg_path=self.ffmpeg_path,
-                            )
-                            if u_ydl_info:
-                                info = u_ydl_info
-                            elif u_card:
-                                return u_card
+                            no_cookie_opts = dict(ydl_options)
+                            no_cookie_opts.pop("cookiefile", None)
+                            no_cookie_opts.pop("cookiesfrombrowser", None)
+                            with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
+                                info = ydl_clean.extract_info(normalized, download=False)
+                            if "page needs to be reloaded" in exc_str and cookie_session_file == get_youtube_session_cookie_path():
+                                try:
+                                    logout_youtube()
+                                except Exception:
+                                    pass
                         except Exception:
                             pass
 
-                    if not info:
-                        raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
+                if not info:
+                    if norm_list:
+                        mix_items = extract_youtube_mix(norm_vid, norm_list, proxy=proxy)
+                        if mix_items:
+                            video_options, audio_options = build_download_options()
+                            return {
+                                "is_playlist": True,
+                                "title": f"قائمة تشغيل ({len(mix_items)} مقطع)",
+                                "uploader": "YouTube Mix",
+                                "thumbnail": mix_items[0].get("thumbnail") if mix_items else "",
+                                "entry_count": len(mix_items),
+                                "items": mix_items,
+                                "video_options": video_options,
+                                "audio_options": audio_options,
+                                "cleaned_url": normalized,
+                            }
+
+                    if "unviewable" in str(exc).lower():
+                        fallback_url = _find_youtube_video_fallback(url) or _find_youtube_video_fallback(normalized)
+                        if fallback_url and fallback_url != normalized:
+                            try:
+                                try:
+                                    with yt_dlp.YoutubeDL(ydl_options) as ydl:
+                                        info = ydl.extract_info(fallback_url, download=False)
+                                except Exception:
+                                    if used_cookies:
+                                        no_cookie_opts = dict(ydl_options)
+                                        no_cookie_opts.pop("cookiefile", None)
+                                        no_cookie_opts.pop("cookiesfrombrowser", None)
+                                        with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
+                                            info = ydl_clean.extract_info(fallback_url, download=False)
+                                    else:
+                                        raise
+                                normalized = fallback_url
+                            except Exception:
+                                raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
+                        else:
+                            raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
+                    else:
+                        if not _is_youtube_url(normalized):
+                            prefetched_data = None
+                            if prefetched_future is not None:
+                                try:
+                                    prefetched_data = prefetched_future.result(timeout=6.0)
+                                except Exception:
+                                    prefetched_data = None
+
+                            try:
+                                u_ydl_info, u_card = _probe_universal_source(
+                                    normalized,
+                                    proxy=proxy,
+                                    browser_cookies=browser_cookies,
+                                    ffmpeg_path=self.ffmpeg_path,
+                                    prefetched=prefetched_data,
+                                )
+                                if u_ydl_info:
+                                    info = u_ydl_info
+                                elif u_card:
+                                    return u_card
+                            except Exception:
+                                pass
+
+                            if not info and callable(self._browser_sniffer):
+                                try:
+                                    sniffed = self._browser_sniffer(normalized)
+                                    if sniffed and sniffed.get("target_url"):
+                                        host = urllib.parse.urlsplit(normalized).hostname or "Web"
+                                        card = _build_universal_info_dict(
+                                            source_url=normalized,
+                                            target_url=sniffed["target_url"],
+                                            title=sniffed.get("title") or host,
+                                            uploader=host,
+                                            thumbnail=sniffed.get("thumbnail") or "",
+                                            ext=sniffed.get("ext") or "mp4",
+                                            is_direct_file=False,
+                                            is_audio_only=bool(sniffed.get("is_audio")),
+                                            referer=sniffed.get("referer") or normalized,
+                                            cookie_header=sniffed.get("cookie_header") or "",
+                                        )
+                                        cached = _get_cached_source(normalized) or {}
+                                        if sniffed.get("user_agent"):
+                                            cached["user_agent"] = sniffed["user_agent"]
+                                        if sniffed.get("backup_urls"):
+                                            cached["backup_urls"] = sniffed["backup_urls"]
+                                        _cache_resolved_source(normalized, cached)
+                                        return card
+                                except Exception as _sniff_err:
+                                    _log.debug(f"Browser sniffer note: {_sniff_err}")
+
+                        if not info:
+                            raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
+        finally:
+            if prefetch_pool is not None:
+                prefetch_pool.shutdown(wait=False)
 
         if not info:
             raise RuntimeError("تعذر جلب معلومات الرابط. تحقق من الرابط ثم أعد المحاولة.")

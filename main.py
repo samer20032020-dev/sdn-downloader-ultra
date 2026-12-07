@@ -1665,10 +1665,16 @@ try:
 
     def _custom_on_webview_ready(self, sender, args):
         if args.IsSuccess and sender.CoreWebView2:
-            try:
-                sender.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(_adblock_script())
-            except Exception as _ex:
-                _log.debug(f"DocumentCreatedAsync injection note: {_ex}")
+            if getattr(self.pywebview_window, '_is_sdn_sniffer', False):
+                try:
+                    sender.CoreWebView2.IsMuted = True
+                except Exception:
+                    pass
+            else:
+                try:
+                    sender.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(_adblock_script())
+                except Exception as _ex:
+                    _log.debug(f"DocumentCreatedAsync injection note: {_ex}")
         _orig_on_webview_ready(self, sender, args)
 
     _ec.EdgeChrome.on_web_resource_request = _native_adblock_on_web_resource_request
@@ -1958,6 +1964,10 @@ class DownloaderBridgeAPI:
         self._media_prepare_lock = threading.Lock()
         self._media_cache_dir = None
         self._auto_update_enabled = True
+        self._sniffer_lock = threading.Lock()
+        self._sniffer_win = None
+        self._sniffer_active = False
+        self._sniffer_events = []
         
         ExtensionHTTPHandler.bridge_api = self
         MediaHTTPHandler.bridge_api = self
@@ -2909,12 +2919,234 @@ class DownloaderBridgeAPI:
             _log.warning(f"Link validation exception: {e}")
             return {'valid': False, 'reason': clean_error_message(e, url=url)}
 
+    def _ensure_downloader(self):
+        if not self.downloader:
+            from downloader import MediaDownloader
+            self.downloader = MediaDownloader(browser_sniffer=self._sniff_media_via_webview)
+            _log.info("MediaDownloader initialized")
+        return self.downloader
+
+    def _sniff_media_via_webview(self, url, timeout=11.0):
+        """Load arbitrary/Cloudflare/JS-heavy pages in a hidden muted WebView2 window to capture live streams."""
+        import webview
+        with self._sniffer_lock:
+            win = getattr(self, '_sniffer_win', None)
+            is_alive = False
+            if win is not None:
+                try:
+                    form = getattr(win, 'native', None)
+                    is_alive = not (form is not None and hasattr(form, 'IsDisposed') and form.IsDisposed)
+                except Exception:
+                    is_alive = False
+
+            if not is_alive:
+                win = webview.create_window(
+                    title='SDN Media Sniffer',
+                    url='about:blank',
+                    width=1280,
+                    height=720,
+                    hidden=True,
+                    background_color='#000000',
+                )
+                win._is_sdn_sniffer = True
+
+                def _on_resp(resp):
+                    if not getattr(self, '_sniffer_active', False):
+                        return
+                    try:
+                        r_url = str(getattr(resp, 'url', '') or '')
+                        r_hdrs = getattr(resp, 'headers', None) or {}
+                        self._sniffer_events.append((r_url, r_hdrs))
+                    except Exception:
+                        pass
+
+                win.events.response_received += _on_resp
+                self._sniffer_win = win
+                for _ in range(25):
+                    try:
+                        if getattr(win, 'gui', None) and getattr(win.gui, 'BrowserView', None):
+                            break
+                    except Exception:
+                        pass
+                    time.sleep(0.1)
+
+            self._sniffer_events = []
+            self._sniffer_active = True
+            captured_net = []
+            seen_urls = set()
+            ignore_re = re.compile(
+                r'(doubleclick|googlesyndication|googletagmanager|google-analytics|exoclick|'
+                r'juicyads|trafficjunky|popads|recaptcha|favicon|sprite|preview_sprite|1x1|'
+                r'\.(?:css|js|svg|png|jpg|jpeg|gif|webp|woff2?|ico)(?:[?#]|$))',
+                re.IGNORECASE,
+            )
+
+            def _score_media(m_url, ct=''):
+                low = m_url.lower()
+                if '.m3u8' in low or 'mpegurl' in ct:
+                    return 0
+                if '.mpd' in low or 'dash+xml' in ct:
+                    return 1
+                if re.search(r'(preview|trailer|teaser|sample|_thumb)', low):
+                    return 4
+                if re.search(r'(1080|720|hd|high|alt_url)', low):
+                    return 2
+                return 3
+
+            def _record(cand_url, ct=''):
+                if not cand_url or not str(cand_url).startswith(('http://', 'https://')):
+                    return
+                if cand_url in seen_urls or ignore_re.search(cand_url):
+                    return
+                seen_urls.add(cand_url)
+                captured_net.append((_score_media(cand_url, ct), cand_url))
+
+            dom_probe_js = r"""
+            (function() {
+                try {
+                    document.querySelectorAll('video, audio').forEach(function(el) { el.muted = true; });
+                    if (!window.__sdnSniffClicked) {
+                        window.__sdnSniffClicked = true;
+                        var btns = document.querySelectorAll('button, a, [role="button"]');
+                        for (var i = 0; i < btns.length; i++) {
+                            var t = (btns[i].innerText || btns[i].getAttribute('aria-label') || '').trim().toLowerCase();
+                            if (/^(yes|enter|continue|agree|i am 18|18\+|نعم|دخول)$/.test(t) || btns[i].matches('.vjs-big-play-button, .fp-playbtn, [class*="play-btn"]')) {
+                                try { btns[i].click(); } catch(_) {}
+                            }
+                        }
+                    }
+                    var media = [];
+                    document.querySelectorAll('video, source, audio').forEach(function(el) {
+                        var s = el.currentSrc || el.src || el.getAttribute('data-src') || '';
+                        if (s && s.indexOf('http') === 0) media.push(s);
+                    });
+                    if (window.flashvars) {
+                        ['video_alt_url3','video_alt_url2','video_alt_url','video_url_hd','video_url'].forEach(function(k) {
+                            var v = window.flashvars[k];
+                            if (typeof v === 'string') {
+                                v = v.replace(/^function\/\d+\//i, '');
+                                if (v.indexOf('http') === 0) media.push(v);
+                            }
+                        });
+                    }
+                    if (window.performance && performance.getEntriesByType) {
+                        performance.getEntriesByType('resource').forEach(function(e) {
+                            if (e.name && /\.(m3u8|mpd|mp4|webm|mov|m4v)([/?#&]|$)|\/get_file\//i.test(e.name)) {
+                                media.push(e.name);
+                            }
+                        });
+                    }
+                    var ogImg = document.querySelector('meta[property="og:image"]');
+                    return {
+                        title: document.title || '',
+                        thumb: ogImg ? (ogImg.content || '') : '',
+                        ua: navigator.userAgent || '',
+                        media: media
+                    };
+                } catch(e) { return {media: []}; }
+            })();
+            """
+
+            page_title = ''
+            page_thumb = ''
+            page_ua = ''
+            try:
+                win.load_url(url)
+                deadline = time.monotonic() + timeout
+                first_hit_at = None
+                evt_cursor = 0
+                tick = 0
+                while time.monotonic() < deadline:
+                    while evt_cursor < len(self._sniffer_events):
+                        r_url, r_hdrs = self._sniffer_events[evt_cursor]
+                        evt_cursor += 1
+                        ct = str(r_hdrs.get('Content-Type') or r_hdrs.get('content-type') or '').lower()
+                        cl_raw = str(r_hdrs.get('Content-Length') or r_hdrs.get('content-length') or '')
+                        cl_val = int(cl_raw) if cl_raw.isdigit() else None
+                        is_manifest = ('mpegurl' in ct or 'dash+xml' in ct or bool(re.search(r'\.(?:m3u8|mpd)(?:[/?#&]|$)', r_url, re.I)))
+                        is_stream = is_manifest or ct.startswith(('video/', 'audio/')) or bool(
+                            re.search(r'\.(?:mp4|webm|mov|m4v|mp3|m4a)(?:[/?#&]|$)|/get_file/', r_url, re.I)
+                        )
+                        if is_stream:
+                            if not is_manifest and cl_val is not None and cl_val < 150000:
+                                continue
+                            _record(r_url, ct)
+                            if first_hit_at is None:
+                                first_hit_at = time.monotonic()
+
+                    if tick % 2 == 0:
+                        try:
+                            dom_res = win.evaluate_js(dom_probe_js)
+                            if isinstance(dom_res, dict):
+                                if dom_res.get('title') and not page_title:
+                                    page_title = str(dom_res['title']).strip()
+                                if dom_res.get('thumb') and not page_thumb:
+                                    page_thumb = str(dom_res['thumb']).strip()
+                                if dom_res.get('ua'):
+                                    page_ua = str(dom_res['ua']).strip()
+                                for m_u in dom_res.get('media') or []:
+                                    if m_u not in seen_urls:
+                                        _record(m_u)
+                                        if first_hit_at is None:
+                                            first_hit_at = time.monotonic()
+                        except Exception:
+                            pass
+
+                    if captured_net:
+                        best_score = min(s for s, _ in captured_net)
+                        if best_score <= 2 or (first_hit_at is not None and time.monotonic() - first_hit_at >= 0.8):
+                            break
+
+                    tick += 1
+                    time.sleep(0.3)
+
+                if not captured_net:
+                    return None
+
+                captured_net.sort(key=lambda item: item[0])
+                best_url = captured_net[0][1]
+                backups = [u for _, u in captured_net[1:5]]
+
+                cookie_pairs = []
+                try:
+                    raw_cookies = win.get_cookies() or []
+                    for sc in raw_cookies:
+                        for morsel in sc.values():
+                            if getattr(morsel, 'key', None):
+                                cookie_pairs.append(f"{morsel.key}={morsel.value}")
+                except Exception:
+                    pass
+
+                cur_url = url
+                try:
+                    cur_url = win.get_current_url() or url
+                except Exception:
+                    pass
+
+                ext_m = re.search(r'\.([a-z0-9]{2,5})(?:[/?#&]|$)', urllib.parse.urlsplit(best_url).path.rstrip('/'), re.I)
+                ext = ext_m.group(1).lower() if ext_m else 'mp4'
+
+                return {
+                    'target_url': best_url,
+                    'backup_urls': backups,
+                    'title': page_title,
+                    'thumbnail': page_thumb,
+                    'referer': cur_url,
+                    'cookie_header': '; '.join(cookie_pairs),
+                    'user_agent': page_ua,
+                    'ext': ext,
+                    'is_audio': ext in {'mp3', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'wav'},
+                }
+            finally:
+                self._sniffer_active = False
+                try:
+                    win.load_url('about:blank')
+                except Exception:
+                    pass
+
     def fetch_info(self, url, browser_cookies='none', proxy=None):
         try:
-            if not self.downloader:
-                from downloader import MediaDownloader
-                self.downloader = MediaDownloader()
-                _log.info("MediaDownloader initialized")
+            self._ensure_downloader()
             
             clean_proxy = (proxy or '').strip() or None
             info = self.downloader.fetch_info(url, browser_cookies=browser_cookies, proxy=clean_proxy)
@@ -3701,10 +3933,7 @@ class DownloaderBridgeAPI:
                         )
                     except Exception:
                         pass
-                if not self.downloader:
-                    from downloader import MediaDownloader
-                    self.downloader = MediaDownloader()
-
+                self._ensure_downloader()
                 browser_cookies = getattr(self, 'last_browser_cookies', 'none') or 'none'
 
                 download_target_dir = option.get('playlist_dir') if (is_pl or option.get('is_playlist')) else self.save_dir
@@ -4007,10 +4236,7 @@ class DownloaderBridgeAPI:
                     _log.debug(f"Status evaluate_js error: {ex}")
 
         try:
-            if not self.downloader:
-                from downloader import MediaDownloader
-                self.downloader = MediaDownloader()
-
+            self._ensure_downloader()
             if option.get('mixed_playlist'):
                 video_indices = option.get('playlist_video_items') or []
                 audio_indices = option.get('playlist_audio_items') or []
@@ -4673,6 +4899,11 @@ def main():
                 api._main_hidden_by_user = True
                 window.hide()
                 return False
+            except Exception:
+                pass
+        if getattr(api, '_sniffer_win', None) is not None:
+            try:
+                api._sniffer_win.destroy()
             except Exception:
                 pass
         return True
