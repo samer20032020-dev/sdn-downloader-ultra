@@ -95,6 +95,7 @@ class UniversalLinksTests(unittest.TestCase):
         self.assertIn("https://example.com/embed/player1", urls)
 
     def test_fetch_info_and_download_recover_from_301_redirect_loop(self):
+        import time
         loop_url = f"http://127.0.0.1:{self.port}/loop"
         dl = downloader.MediaDownloader()
 
@@ -114,7 +115,10 @@ class UniversalLinksTests(unittest.TestCase):
                 )
 
         with patch.object(downloader.yt_dlp, "YoutubeDL", FailingLoopYDL):
+            t0 = time.monotonic()
             info = dl.fetch_info(loop_url)
+            elapsed = time.monotonic() - t0
+            self.assertLess(elapsed, 3.0)
             self.assertEqual(info["title"], "Loop Broken Video")
             self.assertEqual(info["cleaned_url"], loop_url)
             self.assertTrue(len(info["video_options"]) > 0)
@@ -124,6 +128,37 @@ class UniversalLinksTests(unittest.TestCase):
                 self.assertEqual(result["count"], 1)
                 self.assertTrue(os.path.isfile(result["filepath"]))
                 self.assertEqual(Path(result["filepath"]).read_bytes(), b"FAKE_MP4_DATA_1234567890")
+
+    def test_fetch_info_prefers_full_stream_over_preview_and_skips_extra_ytdlp(self):
+        html = (
+            "<html><head><title>Fast Video</title></head><body>"
+            '<video><source src="https://cdn.example.com/preview_clip.mp4"></video>'
+            '<script>var src="https://cdn.example.com/full_hd.m3u8";</script>'
+            "</body></html>"
+        )
+        res = downloader._extract_media_from_html(html, "https://example.com/watch/1")
+        with patch.object(
+            downloader,
+            "_fetch_url_resilient",
+            return_value={
+                "final_url": "https://example.com/watch/1",
+                "status": 200,
+                "content_type": "text/html",
+                "content_disposition": "",
+                "content_length": None,
+                "html": html,
+                "cookies": "",
+                "is_html": True,
+            },
+        ), patch.object(downloader.yt_dlp, "YoutubeDL") as mock_ydl:
+            ydl_info, card = downloader._probe_universal_source("https://example.com/watch/1")
+            self.assertIsNone(ydl_info)
+            self.assertIsNotNone(card)
+            self.assertEqual(card["title"], "Fast Video")
+            mock_ydl.assert_not_called()
+            cached = downloader._get_cached_source("https://example.com/watch/1")
+            self.assertEqual(cached["target_url"], "https://cdn.example.com/full_hd.m3u8")
+            self.assertIn("https://cdn.example.com/preview_clip.mp4", cached.get("backup_urls", []))
 
     def test_fetch_info_and_download_handle_direct_non_media_file(self):
         pdf_url = f"http://127.0.0.1:{self.port}/files/sample.pdf"

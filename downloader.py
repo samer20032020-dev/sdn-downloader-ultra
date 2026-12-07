@@ -716,7 +716,7 @@ def _curl_fetch_probe(url: str, proxy: str | None = None, referer: str | None = 
     try:
         def _run_curl(range_header: str | None) -> tuple[int, str, str, int]:
             cmd = [
-                curl_exe, "-sSL", "--max-redirs", "15", "--max-time", "18",
+                curl_exe, "-sSL", "--max-redirs", "8", "--connect-timeout", "4", "--max-time", "8",
                 "-A", _CHROME_UA,
                 "-H", f"Accept: {_BROWSER_HEADERS['Accept']}",
                 "-H", f"Accept-Language: {_BROWSER_HEADERS['Accept-Language']}",
@@ -731,7 +731,7 @@ def _curl_fetch_probe(url: str, proxy: str | None = None, referer: str | None = 
             if range_header:
                 cmd.extend(["-r", range_header])
             cmd.append(url)
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=22, creationflags=_NO_WINDOW)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10, creationflags=_NO_WINDOW)
             lines = (proc.stdout or "").strip().splitlines()
             code = int(lines[0]) if lines and lines[0].isdigit() else 0
             eff_url = lines[1].strip() if len(lines) > 1 and lines[1].strip() else url
@@ -753,11 +753,12 @@ def _curl_fetch_probe(url: str, proxy: str | None = None, referer: str | None = 
         is_direct, is_media, _ = _is_direct_media_or_file_response(final_url, ct, cd)
         html_text = ""
         if not is_direct and os.path.isfile(body_file):
-            # If server truncated HTML at 512KB due to Range, re-fetch full HTML up to 2MB
-            if status == 206 and os.path.getsize(body_file) >= 524000:
-                _run_curl(None)
             with open(body_file, "rb") as fh:
                 html_text = fh.read(2 * 1024 * 1024).decode("utf-8", errors="replace")
+            if status == 206 and len(html_text) >= 500000 and not re.search(r"\.(?:m3u8|mp4|mpd)|<video|og:video", html_text, re.I):
+                _run_curl(None)
+                with open(body_file, "rb") as fh:
+                    html_text = fh.read(2 * 1024 * 1024).decode("utf-8", errors="replace")
 
         cookie_pairs: list[str] = []
         if os.path.isfile(cookie_jar):
@@ -804,7 +805,7 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
         last_resp = None
         looped = False
 
-        for _ in range(12):
+        for _ in range(6):
             if current in visited:
                 looped = True
                 break
@@ -813,7 +814,7 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
                 resp = session.get(
                     current,
                     proxies=proxies,
-                    timeout=14,
+                    timeout=5,
                     allow_redirects=False,
                     stream=True,
                 )
@@ -893,11 +894,14 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
                     return refreshed
         return res
 
-    # If redirected in a loop or blocked, try canonical URL variants before curl fallback
-    for variant in _canonical_url_variants(url):
-        v_res, v_looped = _attempt(variant)
-        if v_res and 200 <= v_res["status"] < 300 and not v_looped:
-            return v_res
+    # If redirected in a loop or blocked, probe top 3 canonical variants in parallel
+    variants = _canonical_url_variants(url)[:3]
+    if variants and (looped or not res or res["status"] in (403, 406, 503) or res["status"] >= 500):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=len(variants)) as pool:
+            for v_res, v_looped in pool.map(_attempt, variants):
+                if v_res and 200 <= v_res["status"] < 300 and not v_looped:
+                    return v_res
 
     curl_res = _curl_fetch_probe(url, proxy=proxy, referer=referer)
     if curl_res and 200 <= curl_res["status"] < 400:
@@ -1097,7 +1101,14 @@ def _probe_universal_source(
     fallback_title = re.sub(r"[_-]+", " ", slug).strip() or host
 
     base_opts = _common_ydl_options(proxy)
-    base_opts.update({"extract_flat": "in_playlist", "ffmpeg_location": ffmpeg_path})
+    base_opts.update({
+        "extract_flat": "in_playlist",
+        "ffmpeg_location": ffmpeg_path,
+        "socket_timeout": 5,
+        "retries": 0,
+        "extractor_retries": 0,
+        "fragment_retries": 0,
+    })
     _apply_cookies(base_opts, browser_cookies)
 
     # 1. Direct media or direct downloadable file
@@ -1122,36 +1133,66 @@ def _probe_universal_source(
         )
         return None, card
 
-    # 2. If URL redirected cleanly to a different canonical URL, try yt-dlp on it
+    # 2. Parse HTML first for instant direct video/stream extraction (avoids extra yt-dlp round-trips)
+    html_text = fetched.get("html") or ""
+    extracted = _extract_media_from_html(html_text, final_url) if html_text else {"title": "", "thumbnail": "", "candidates": []}
+    title = extracted["title"] or fallback_title
+    thumbnail = extracted["thumbnail"]
+    candidates = extracted["candidates"]
+
+    direct_media = [c for c in candidates if c["kind"] in ("stream", "video")]
+    if direct_media:
+        # Prefer full streams/videos over preview/trailer clips when multiple exist
+        direct_media.sort(
+            key=lambda c: (
+                1 if re.search(r"(preview|trailer|teaser|sample)", c["url"], re.I) else 0,
+                0 if c["kind"] == "stream" else 1,
+            )
+        )
+        top = direct_media[0]
+        is_aud = top["ext"] in {e.lstrip(".") for e in AUDIO_EXTENSIONS}
+        card = _build_universal_info_dict(
+            source_url=url,
+            target_url=top["url"],
+            title=title,
+            uploader=host,
+            thumbnail=thumbnail,
+            ext=top["ext"] or "mp4",
+            is_direct_file=False,
+            is_audio_only=is_aud,
+            referer=final_url,
+            cookie_header=fetched.get("cookies"),
+        )
+        if len(direct_media) > 1:
+            cached = _get_cached_source(url) or {}
+            cached["backup_urls"] = [c["url"] for c in direct_media[1:4]]
+            _cache_resolved_source(url, cached)
+        return None, card
+
+    # 3. If URL redirected cleanly to a different canonical URL, try yt-dlp once quickly
     if final_url != url:
         try:
             opts = _browser_ydl_options(base_opts, referer=url, cookie_header=fetched.get("cookies"))
             with yt_dlp.YoutubeDL(opts) as ydl:
                 ydl_info = ydl.extract_info(final_url, download=False)
             if ydl_info:
-                meta = {
-                    "target_url": final_url,
-                    "referer": url,
-                    "cookie_header": fetched.get("cookies") or "",
-                    "user_agent": _CHROME_UA,
-                    "is_direct_file": False,
-                }
-                _cache_resolved_source(url, meta)
+                _cache_resolved_source(
+                    url,
+                    {
+                        "target_url": final_url,
+                        "referer": url,
+                        "cookie_header": fetched.get("cookies") or "",
+                        "user_agent": _CHROME_UA,
+                        "is_direct_file": False,
+                    },
+                )
                 return ydl_info, None
         except Exception:
             pass
 
-    # 3. Parse HTML for embedded video/audio/streams/iframes
-    html_text = fetched.get("html") or ""
-    if not html_text:
-        return None, None
-
-    extracted = _extract_media_from_html(html_text, final_url)
-    title = extracted["title"] or fallback_title
-    thumbnail = extracted["thumbnail"]
-    candidates = extracted["candidates"]
-
-    for cand in [c for c in candidates if c["kind"] in ("stream", "video", "iframe")][:6]:
+    # 4. Try iframe embeds quickly via yt-dlp, or probe top iframe once recursively
+    iframes = [c for c in candidates if c["kind"] == "iframe"][:2]
+    for cand in iframes:
         cand_url = cand["url"]
         try:
             opts = _browser_ydl_options(base_opts, referer=final_url, cookie_header=fetched.get("cookies"))
@@ -1174,57 +1215,42 @@ def _probe_universal_source(
                 )
                 return ydl_info, None
         except Exception:
-            if cand["kind"] in ("stream", "video"):
-                is_aud = cand["ext"] in {e.lstrip(".") for e in AUDIO_EXTENSIONS}
-                card = _build_universal_info_dict(
-                    source_url=url,
-                    target_url=cand_url,
-                    title=title,
-                    uploader=host,
-                    thumbnail=thumbnail,
-                    ext=cand["ext"] or "mp4",
-                    is_direct_file=False,
-                    is_audio_only=is_aud,
-                    referer=final_url,
-                    cookie_header=fetched.get("cookies"),
-                )
-                return None, card
+            pass
 
-    # 4. Recursively probe top iframe once if yt-dlp couldn't handle it directly
-    if depth == 0:
-        for cand in [c for c in candidates if c["kind"] == "iframe"][:2]:
-            sub_ydl, sub_card = _probe_universal_source(
-                cand["url"],
-                proxy=proxy,
-                browser_cookies=browser_cookies,
-                ffmpeg_path=ffmpeg_path,
-                referer=final_url,
-                depth=1,
-            )
-            if sub_ydl:
-                sub_meta = _get_cached_source(cand["url"]) or {
-                    "target_url": cand["url"],
-                    "referer": final_url,
-                    "cookie_header": fetched.get("cookies") or "",
-                    "user_agent": _CHROME_UA,
-                    "is_direct_file": False,
-                }
+    if depth == 0 and iframes:
+        cand = iframes[0]
+        sub_ydl, sub_card = _probe_universal_source(
+            cand["url"],
+            proxy=proxy,
+            browser_cookies=browser_cookies,
+            ffmpeg_path=ffmpeg_path,
+            referer=final_url,
+            depth=1,
+        )
+        if sub_ydl:
+            sub_meta = _get_cached_source(cand["url"]) or {
+                "target_url": cand["url"],
+                "referer": final_url,
+                "cookie_header": fetched.get("cookies") or "",
+                "user_agent": _CHROME_UA,
+                "is_direct_file": False,
+            }
+            _cache_resolved_source(url, sub_meta)
+            if not sub_ydl.get("title"):
+                sub_ydl["title"] = title
+            if not sub_ydl.get("thumbnail") and thumbnail:
+                sub_ydl["thumbnail"] = thumbnail
+            return sub_ydl, None
+        if sub_card:
+            sub_meta = _get_cached_source(cand["url"])
+            if sub_meta:
                 _cache_resolved_source(url, sub_meta)
-                if not sub_ydl.get("title"):
-                    sub_ydl["title"] = title
-                if not sub_ydl.get("thumbnail") and thumbnail:
-                    sub_ydl["thumbnail"] = thumbnail
-                return sub_ydl, None
-            if sub_card:
-                sub_meta = _get_cached_source(cand["url"])
-                if sub_meta:
-                    _cache_resolved_source(url, sub_meta)
-                sub_card["cleaned_url"] = url
-                if sub_card.get("title") in ("", host) and title:
-                    sub_card["title"] = title
-                if not sub_card.get("thumbnail") and thumbnail:
-                    sub_card["thumbnail"] = thumbnail
-                return None, sub_card
+            sub_card["cleaned_url"] = url
+            if sub_card.get("title") in ("", host) and title:
+                sub_card["title"] = title
+            if not sub_card.get("thumbnail") and thumbnail:
+                sub_card["thumbnail"] = thumbnail
+            return None, sub_card
 
     # 5. Fallback to direct file links found in HTML <a href="...">
     file_cands = [c for c in candidates if c["kind"] == "file"]
@@ -1618,6 +1644,9 @@ class MediaDownloader:
             {
                 "extract_flat": "in_playlist",
                 "ffmpeg_location": self.ffmpeg_path,
+                "socket_timeout": 6,
+                "retries": 1,
+                "extractor_retries": 1,
             }
         )
         parsed_norm = urllib.parse.urlsplit(normalized)
@@ -1708,26 +1737,18 @@ class MediaDownloader:
                 else:
                     if not _is_youtube_url(normalized):
                         try:
-                            browser_opts = _browser_ydl_options(ydl_options, referer=normalized)
-                            with yt_dlp.YoutubeDL(browser_opts) as ydl_browser:
-                                info = ydl_browser.extract_info(normalized, download=False)
+                            u_ydl_info, u_card = _probe_universal_source(
+                                normalized,
+                                proxy=proxy,
+                                browser_cookies=browser_cookies,
+                                ffmpeg_path=self.ffmpeg_path,
+                            )
+                            if u_ydl_info:
+                                info = u_ydl_info
+                            elif u_card:
+                                return u_card
                         except Exception:
-                            info = None
-
-                        if not info:
-                            try:
-                                u_ydl_info, u_card = _probe_universal_source(
-                                    normalized,
-                                    proxy=proxy,
-                                    browser_cookies=browser_cookies,
-                                    ffmpeg_path=self.ffmpeg_path,
-                                )
-                                if u_ydl_info:
-                                    info = u_ydl_info
-                                elif u_card:
-                                    return u_card
-                            except Exception:
-                                pass
+                            pass
 
                     if not info:
                         raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
@@ -2328,16 +2349,17 @@ class MediaDownloader:
                         download_recovered = False
 
             if not download_recovered and not _is_youtube_url(url):
-                try:
-                    retry_opts = _browser_ydl_options(ydl_options, referer=url)
-                    with yt_dlp.YoutubeDL(retry_opts) as ydl_retry:
-                        info = ydl_retry.extract_info(active_url, download=True)
-                    download_recovered = True
-                except DownloadCancelled:
-                    _cleanup_partial_files()
-                    raise
-                except Exception:
-                    pass
+                if not cached_meta:
+                    try:
+                        retry_opts = _browser_ydl_options(ydl_options, referer=url)
+                        with yt_dlp.YoutubeDL(retry_opts) as ydl_retry:
+                            info = ydl_retry.extract_info(active_url, download=True)
+                        download_recovered = True
+                    except DownloadCancelled:
+                        _cleanup_partial_files()
+                        raise
+                    except Exception:
+                        pass
 
                 if not download_recovered:
                     if not cached_meta:
@@ -2374,27 +2396,31 @@ class MediaDownloader:
                             pass
 
                     if not download_recovered and not is_playlist:
-                        direct_ext = (cached_meta or {}).get("ext") or output_ext
-                        try:
-                            return self._download_direct_http(
-                                resolved_target,
-                                save_dir=target_save_dir,
-                                title=m_title or (cached_meta or {}).get("title") or "SDN_Media",
-                                ext=direct_ext,
-                                headers=resolved_headers,
-                                proxy=option.get("proxy"),
-                                is_audio=is_audio,
-                                target_audio_ext=output_ext,
-                                audio_bitrate=str(option.get("quality") or "320"),
-                                quality_tag=quality_tag,
-                                progress_callback=progress_callback,
-                                status_callback=status_callback,
-                            )
-                        except DownloadCancelled:
-                            _cleanup_partial_files()
-                            raise
-                        except Exception:
-                            pass
+                        candidates_to_try = [resolved_target] + [
+                            u for u in ((cached_meta or {}).get("backup_urls") or []) if u and u != resolved_target
+                        ]
+                        for dl_cand in candidates_to_try:
+                            cand_ext = Path(urllib.parse.urlsplit(dl_cand).path).suffix.lower().lstrip(".") or (cached_meta or {}).get("ext") or output_ext
+                            try:
+                                return self._download_direct_http(
+                                    dl_cand,
+                                    save_dir=target_save_dir,
+                                    title=m_title or (cached_meta or {}).get("title") or "SDN_Media",
+                                    ext=cand_ext,
+                                    headers=resolved_headers,
+                                    proxy=option.get("proxy"),
+                                    is_audio=is_audio,
+                                    target_audio_ext=output_ext,
+                                    audio_bitrate=str(option.get("quality") or "320"),
+                                    quality_tag=quality_tag,
+                                    progress_callback=progress_callback,
+                                    status_callback=status_callback,
+                                )
+                            except DownloadCancelled:
+                                _cleanup_partial_files()
+                                raise
+                            except Exception:
+                                continue
 
             if not download_recovered:
                 raise RuntimeError(clean_error_message(exc, url=url)) from exc

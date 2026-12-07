@@ -501,13 +501,7 @@ public class MainActivity extends BridgeActivity {
             }
 
             if (resolvedData == null && !isYouTubeUrl(targetUrl)) {
-                try {
-                    resolvedData = runYtdlpInfo(targetUrl, probeOptions, targetUrl, null);
-                } catch (Exception ignored) {
-                }
-                if (resolvedData == null) {
-                    resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
-                }
+                resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
             }
 
             if (resolvedData == null) {
@@ -538,6 +532,8 @@ public class MainActivity extends BridgeActivity {
         request.addOption("--flat-playlist");
         request.addOption("--skip-download");
         request.addOption("--no-warnings");
+        request.addOption("--socket-timeout", "6");
+        request.addOption("--retries", "1");
         if (url.matches("(?i).*([?&]list=(?:RD|UL|PU)[^&]*).*")) {
             request.addOption("--playlist-end", 50);
         }
@@ -600,7 +596,7 @@ public class MainActivity extends BridgeActivity {
             Map<String, String> cookiesMap = new HashMap<>();
             boolean looped = false;
 
-            for (int hop = 0; hop < 12; hop++) {
+            for (int hop = 0; hop < 6; hop++) {
                 if (visited.contains(current)) {
                     looped = true;
                     break;
@@ -612,8 +608,8 @@ public class MainActivity extends BridgeActivity {
                     conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
                         ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
                     conn.setInstanceFollowRedirects(false);
-                    conn.setConnectTimeout(14000);
-                    conn.setReadTimeout(14000);
+                    conn.setConnectTimeout(5000);
+                    conn.setReadTimeout(5000);
                     conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
                     conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,video/*,audio/*,*/*;q=0.8");
                     conn.setRequestProperty("Accept-Language", "ar,en-US;q=0.9,en;q=0.8");
@@ -825,39 +821,40 @@ public class MainActivity extends BridgeActivity {
                 } catch (Exception ignored) {}
             }
 
-            for (String cand : mediaCands) {
-                try {
-                    JSONObject yInfo = runYtdlpInfo(cand, probeOptions, finalUrl, cookies);
-                    if (yInfo != null) {
-                        JSONObject cacheMeta = new JSONObject();
-                        cacheMeta.put("target_url", cand);
-                        cacheMeta.put("referer", finalUrl);
-                        cacheMeta.put("cookies", cookies);
-                        resolvedSourceCache.put(sourceUrl, cacheMeta);
-                        if (!yInfo.has("title") || yInfo.optString("title").isEmpty()) yInfo.put("title", title);
-                        if ((!yInfo.has("thumbnail") || yInfo.optString("thumbnail").isEmpty()) && !thumb.isEmpty()) yInfo.put("thumbnail", thumb);
-                        return yInfo;
-                    }
-                } catch (Exception ignored) {
-                    JSONObject cacheMeta = new JSONObject();
-                    cacheMeta.put("target_url", cand);
-                    cacheMeta.put("referer", finalUrl);
-                    cacheMeta.put("cookies", cookies);
-                    cacheMeta.put("is_direct_file", false);
-                    cacheMeta.put("title", title);
-                    resolvedSourceCache.put(sourceUrl, cacheMeta);
-                    JSONObject card = new JSONObject();
-                    card.put("title", title);
-                    card.put("uploader", host);
-                    if (!thumb.isEmpty()) card.put("thumbnail", thumb);
-                    card.put("_sdn_direct_url", cand);
-                    card.put("_sdn_referer", finalUrl);
-                    return card;
-                }
+            if (!mediaCands.isEmpty()) {
+                String cand = mediaCands.get(0);
+                JSONObject cacheMeta = new JSONObject();
+                cacheMeta.put("target_url", cand);
+                cacheMeta.put("referer", finalUrl);
+                cacheMeta.put("cookies", cookies);
+                cacheMeta.put("is_direct_file", false);
+                cacheMeta.put("title", title);
+                resolvedSourceCache.put(sourceUrl, cacheMeta);
+                JSONObject card = new JSONObject();
+                card.put("title", title);
+                card.put("uploader", host);
+                if (!thumb.isEmpty()) card.put("thumbnail", thumb);
+                card.put("_sdn_direct_url", cand);
+                card.put("_sdn_referer", finalUrl);
+                return card;
             }
 
             if (depth == 0) {
                 for (String ifr : iframeCands) {
+                    try {
+                        JSONObject yInfo = runYtdlpInfo(ifr, probeOptions, finalUrl, cookies);
+                        if (yInfo != null) {
+                            JSONObject cacheMeta = new JSONObject();
+                            cacheMeta.put("target_url", ifr);
+                            cacheMeta.put("referer", finalUrl);
+                            cacheMeta.put("cookies", cookies);
+                            resolvedSourceCache.put(sourceUrl, cacheMeta);
+                            if (!yInfo.has("title") || yInfo.optString("title").isEmpty()) yInfo.put("title", title);
+                            if ((!yInfo.has("thumbnail") || yInfo.optString("thumbnail").isEmpty()) && !thumb.isEmpty()) yInfo.put("thumbnail", thumb);
+                            return yInfo;
+                        }
+                    } catch (Exception ignored) {
+                    }
                     JSONObject sub = probeUniversalAndroid(ifr, probeOptions, proxy, finalUrl, 1);
                     if (sub != null) {
                         JSONObject subCache = resolvedSourceCache.get(ifr);

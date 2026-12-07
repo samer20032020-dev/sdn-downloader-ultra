@@ -10,8 +10,8 @@ android {
         applicationId "com.sdn.downloader.ultra"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10066
-        versionName "1.0.66"
+        versionCode 10067
+        versionName "1.0.67"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
