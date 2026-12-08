@@ -3,15 +3,16 @@
 
 from __future__ import annotations
 
-import html as _html
-import importlib
 import glob
 import hashlib
+import html as _html
+import importlib
 import json
 import mimetypes
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,113 @@ _BROWSER_HEADERS: dict[str, str] = {
 }
 _RESOLVED_SOURCE_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 _RESOLVED_CACHE_LOCK = threading.Lock()
+_DOH_CACHE: dict[str, tuple[float, list[str]]] = {}
+_DOH_LOCK = threading.Lock()
+_ORIG_GETADDRINFO = socket.getaddrinfo
+_DOH_INSTALLED = False
+
+
+def _is_ip_or_local_host(host: str) -> bool:
+    h = (host or "").strip().lower()
+    if not h or h in {"localhost", "127.0.0.1", "::1", "1.1.1.1", "8.8.8.8"} or h.endswith(".local"):
+        return True
+    try:
+        socket.inet_aton(h)
+        return True
+    except OSError:
+        return ":" in h
+
+
+def _resolve_via_doh(hostname: str) -> list[str]:
+    """Resolve IPv4 A records via direct-IP DNS-over-HTTPS (Cloudflare 1.1.1.1 / Google 8.8.8.8)."""
+    host = (hostname or "").strip().lower().rstrip(".")
+    if _is_ip_or_local_host(host):
+        return []
+    now = time.monotonic()
+    with _DOH_LOCK:
+        cached = _DOH_CACHE.get(host)
+        if cached and cached[0] > now:
+            return list(cached[1])
+
+    ips: list[str] = []
+    try:
+        import requests
+        for endpoint in ("https://1.1.1.1/dns-query", "https://8.8.8.8/resolve"):
+            try:
+                resp = requests.get(
+                    endpoint,
+                    params={"name": host, "type": "A"},
+                    headers={"Accept": "application/dns-json"},
+                    timeout=3,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    for ans in data.get("Answer") or []:
+                        if ans.get("type") == 1 and ans.get("data"):
+                            ips.append(str(ans["data"]).strip())
+                    if ips or data.get("Status") == 3:
+                        break
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+    ttl = 600.0 if ips else 30.0
+    with _DOH_LOCK:
+        _DOH_CACHE[host] = (time.monotonic() + ttl, list(ips))
+    return ips
+
+
+def _doh_getaddrinfo(host: Any, port: Any, family: int = 0, type: int = 0, proto: int = 0, flags: int = 0) -> list[Any]:
+    host_str = host.decode("ascii", errors="ignore") if isinstance(host, bytes) else str(host or "")
+    if _is_ip_or_local_host(host_str) or (family and family not in (socket.AF_UNSPEC, socket.AF_INET)):
+        return _ORIG_GETADDRINFO(host, port, family, type, proto, flags)
+
+    with _DOH_LOCK:
+        cached = _DOH_CACHE.get(host_str.lower())
+        if cached and cached[0] > time.monotonic() and cached[1]:
+            p_num = int(port or 0) if str(port or "").isdigit() else 0
+            return [(socket.AF_INET, type or socket.SOCK_STREAM, proto, "", (ip, p_num)) for ip in cached[1]]
+
+    result_box: list[Any] = []
+    err_box: list[BaseException] = []
+    done = threading.Event()
+
+    def _sys_lookup() -> None:
+        try:
+            result_box.extend(_ORIG_GETADDRINFO(host, port, family, type, proto, flags))
+        except BaseException as exc:
+            err_box.append(exc)
+        finally:
+            done.set()
+
+    threading.Thread(target=_sys_lookup, daemon=True).start()
+    if done.wait(timeout=2.0) and result_box:
+        return result_box
+
+    ips = _resolve_via_doh(host_str)
+    if ips:
+        p_num = int(port or 0) if str(port or "").isdigit() else 0
+        return [(socket.AF_INET, type or socket.SOCK_STREAM, proto, "", (ip, p_num)) for ip in ips]
+
+    if err_box:
+        raise err_box[0]
+    done.wait(timeout=4.0)
+    if result_box:
+        return result_box
+    if err_box:
+        raise err_box[0]
+    raise socket.gaierror(11001, f"Failed to resolve {host_str}")
+
+
+def _install_doh_fallback() -> None:
+    global _DOH_INSTALLED
+    if not _DOH_INSTALLED:
+        socket.getaddrinfo = _doh_getaddrinfo
+        _DOH_INSTALLED = True
+
+
+_install_doh_fallback()
 
 
 class DownloadCancelled(Exception):
@@ -413,6 +521,8 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
         return "⚙️ ملف FFmpeg المطلوب لدمج الفيديو والصوت غير موجود."
     if "404" in text or "not found" in lowered:
         return "❌ الرابط غير موجود أو القائمة خاصة."
+    if "10054" in lowered or "forcibly closed" in lowered or "connection was reset" in lowered or "getaddrinfo failed" in lowered or "nameresolutionerror" in lowered or "failed to resolve" in lowered:
+        return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (حجب DNS/TLS من مزود الإنترنت). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة."
     if any(part in lowered for part in ("network", "connection", "timed out", "temporary failure")):
         return "🌐 تعذر الاتصال بالشبكة. تحقق من الإنترنت ثم أعد المحاولة."
 
@@ -728,6 +838,17 @@ def _curl_fetch_probe(url: str, proxy: str | None = None, referer: str | None = 
                 cmd.extend(["-e", referer])
             if proxy and proxy.strip():
                 cmd.extend(["-x", proxy.strip()])
+            else:
+                try:
+                    p_u = urllib.parse.urlsplit(url)
+                    h_low = (p_u.hostname or "").lower()
+                    with _DOH_LOCK:
+                        doh_hit = _DOH_CACHE.get(h_low)
+                    if doh_hit and doh_hit[1]:
+                        port_n = p_u.port or (443 if p_u.scheme == "https" else 80)
+                        cmd.extend(["--resolve", f"{h_low}:{port_n}:{doh_hit[1][0]}"])
+                except Exception:
+                    pass
             if range_header:
                 cmd.extend(["-r", range_header])
             cmd.append(url)
@@ -818,7 +939,14 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
                     allow_redirects=False,
                     stream=True,
                 )
-            except Exception:
+            except Exception as req_exc:
+                err_low = str(req_exc).lower()
+                is_net_block = not proxies and any(
+                    k in err_low
+                    for k in ("10054", "forcibly closed", "connection was reset", "getaddrinfo failed", "nameresolutionerror", "failed to resolve")
+                )
+                if is_net_block:
+                    return {"final_url": current, "status": 0, "blocked": True, "error": str(req_exc), "html": "", "cookies": "", "is_html": False}, False
                 return None, False
 
             last_resp = resp
@@ -885,6 +1013,8 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
                 pass
 
     res, looped = _attempt(url)
+    if res and res.get("blocked"):
+        return res
     if res and 200 <= res["status"] < 400 and not looped:
         if res["is_html"] and res["html"]:
             refresh_url = _extract_meta_refresh_url(res["html"], res["final_url"])
@@ -1121,7 +1251,7 @@ def _probe_universal_source(
     Universal fallback returning either (ydl_info, resolved_meta) or (synthetic_card, None).
     """
     fetched = prefetched if prefetched is not None else _fetch_url_resilient(url, proxy=proxy, referer=referer)
-    if not fetched:
+    if not fetched or fetched.get("blocked"):
         return None, None
 
     final_url = fetched["final_url"] or url
@@ -1796,6 +1926,9 @@ class MediaDownloader:
                                     prefetched_data = prefetched_future.result(timeout=6.0)
                                 except Exception:
                                     prefetched_data = None
+
+                            if prefetched_data and prefetched_data.get("blocked"):
+                                raise RuntimeError(clean_error_message(prefetched_data.get("error") or "getaddrinfo failed", url=normalized)) from exc
 
                             try:
                                 u_ydl_info, u_card = _probe_universal_source(

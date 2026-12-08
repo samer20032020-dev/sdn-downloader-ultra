@@ -2328,6 +2328,9 @@ public class MainActivity extends BridgeActivity {
         if (lower.contains("match filter") || lower.contains("does not pass filter")) {
             return "تم رفض البث المباشر حسب الإعدادات. فعّل خيار البث المباشر أولًا.";
         }
+        if (lower.contains("econnreset") || lower.contains("connection reset") || lower.contains("unknownhost") || lower.contains("unable to resolve host")) {
+            return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (DNS/TLS). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة.";
+        }
         if (lower.contains("network") || lower.contains("connection") || lower.contains("timed out")) {
             return "تعذر الاتصال بالشبكة. تحقق من الإنترنت.";
         }

@@ -214,6 +214,40 @@ class UniversalLinksTests(unittest.TestCase):
             self.assertEqual(cached["target_url"], "https://cdn.example.com/live/stream.m3u8")
             self.assertEqual(cached["cookie_header"], "cf_clearance=abc123")
 
+    def test_isp_block_fails_fast_with_clear_vpn_proxy_message(self):
+        dl = downloader.MediaDownloader(browser_sniffer=lambda u: (_ for _ in ()).throw(AssertionError("sniffer should be skipped")))
+
+        class ResetYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("Connection aborted: ConnectionResetError(10054, 'forcibly closed')")
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", ResetYDL), patch.object(
+            downloader,
+            "_fetch_url_resilient",
+            return_value={"final_url": "https://blocked.example.com/", "status": 0, "blocked": True, "error": "WinError 10054"},
+        ):
+            with self.assertRaises(RuntimeError) as ctx:
+                dl.fetch_info("https://blocked.example.com/v/1")
+            self.assertIn("VPN", str(ctx.exception))
+            self.assertIn("Proxy", str(ctx.exception))
+
+    def test_doh_getaddrinfo_falls_back_when_system_dns_fails(self):
+        with patch.object(downloader, "_ORIG_GETADDRINFO", side_effect=OSError(11001, "getaddrinfo failed")), patch.object(
+            downloader, "_resolve_via_doh", return_value=["172.66.167.9"]
+        ):
+            downloader._DOH_CACHE.pop("blocked-dns.example", None)
+            res = downloader._doh_getaddrinfo("blocked-dns.example", 443)
+            self.assertEqual(res[0][4], ("172.66.167.9", 443))
+
     def test_fetch_info_and_download_handle_direct_non_media_file(self):
         pdf_url = f"http://127.0.0.1:{self.port}/files/sample.pdf"
         dl = downloader.MediaDownloader()
