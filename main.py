@@ -2926,9 +2926,52 @@ class DownloaderBridgeAPI:
             _log.info("MediaDownloader initialized")
         return self.downloader
 
-    def _sniff_media_via_webview(self, url, timeout=11.0):
+    def _sniff_media_via_webview(self, url, timeout=10.0):
         """Load arbitrary/Cloudflare/JS-heavy pages in a hidden muted WebView2 window to capture live streams."""
         import webview
+
+        def _is_core_ready(w):
+            try:
+                browser = getattr(getattr(w, 'native', None), 'browser', None)
+                wv = getattr(browser, 'webview', None)
+                return bool(wv and getattr(wv, 'CoreWebView2', None) is not None)
+            except Exception:
+                return False
+
+        def _eval_js_bounded(w, script, wait_sec=1.2):
+            out = [None]
+            done = threading.Event()
+            def _worker():
+                try:
+                    out[0] = w.evaluate_js(script)
+                except Exception:
+                    pass
+                finally:
+                    done.set()
+            threading.Thread(target=_worker, daemon=True).start()
+            done.wait(timeout=wait_sec)
+            return out[0]
+
+        def _get_cookies_bounded(w, wait_sec=1.0):
+            try:
+                browser = getattr(getattr(w, 'native', None), 'browser', None)
+                if not getattr(browser, 'url', None):
+                    return []
+            except Exception:
+                return []
+            out = [[]]
+            done = threading.Event()
+            def _worker():
+                try:
+                    out[0] = w.get_cookies() or []
+                except Exception:
+                    pass
+                finally:
+                    done.set()
+            threading.Thread(target=_worker, daemon=True).start()
+            done.wait(timeout=wait_sec)
+            return out[0]
+
         with self._sniffer_lock:
             win = getattr(self, '_sniffer_win', None)
             is_alive = False
@@ -2939,10 +2982,13 @@ class DownloaderBridgeAPI:
                 except Exception:
                     is_alive = False
 
+            self._sniffer_events = []
+            self._sniffer_active = True
+
             if not is_alive:
                 win = webview.create_window(
                     title='SDN Media Sniffer',
-                    url='about:blank',
+                    url=url,
                     width=1280,
                     height=720,
                     hidden=True,
@@ -2962,16 +3008,15 @@ class DownloaderBridgeAPI:
 
                 win.events.response_received += _on_resp
                 self._sniffer_win = win
-                for _ in range(25):
-                    try:
-                        if getattr(win, 'gui', None) and getattr(win.gui, 'BrowserView', None):
-                            break
-                    except Exception:
-                        pass
+                for _ in range(30):
+                    if _is_core_ready(win):
+                        break
                     time.sleep(0.1)
-
-            self._sniffer_events = []
-            self._sniffer_active = True
+            else:
+                try:
+                    win.load_url(url)
+                except Exception:
+                    return None
             captured_net = []
             seen_urls = set()
             ignore_re = re.compile(
@@ -3041,6 +3086,7 @@ class DownloaderBridgeAPI:
                         title: document.title || '',
                         thumb: ogImg ? (ogImg.content || '') : '',
                         ua: navigator.userAgent || '',
+                        cookie: document.cookie || '',
                         media: media
                     };
                 } catch(e) { return {media: []}; }
@@ -3050,8 +3096,8 @@ class DownloaderBridgeAPI:
             page_title = ''
             page_thumb = ''
             page_ua = ''
+            page_doc_cookie = ''
             try:
-                win.load_url(url)
                 deadline = time.monotonic() + timeout
                 first_hit_at = None
                 evt_cursor = 0
@@ -3074,23 +3120,22 @@ class DownloaderBridgeAPI:
                             if first_hit_at is None:
                                 first_hit_at = time.monotonic()
 
-                    if tick % 2 == 0:
-                        try:
-                            dom_res = win.evaluate_js(dom_probe_js)
-                            if isinstance(dom_res, dict):
-                                if dom_res.get('title') and not page_title:
-                                    page_title = str(dom_res['title']).strip()
-                                if dom_res.get('thumb') and not page_thumb:
-                                    page_thumb = str(dom_res['thumb']).strip()
-                                if dom_res.get('ua'):
-                                    page_ua = str(dom_res['ua']).strip()
-                                for m_u in dom_res.get('media') or []:
-                                    if m_u not in seen_urls:
-                                        _record(m_u)
-                                        if first_hit_at is None:
-                                            first_hit_at = time.monotonic()
-                        except Exception:
-                            pass
+                    if tick % 2 == 0 and _is_core_ready(win) and win.events.loaded.is_set():
+                        dom_res = _eval_js_bounded(win, dom_probe_js, wait_sec=1.2)
+                        if isinstance(dom_res, dict):
+                            if dom_res.get('title') and not page_title:
+                                page_title = str(dom_res['title']).strip()
+                            if dom_res.get('thumb') and not page_thumb:
+                                page_thumb = str(dom_res['thumb']).strip()
+                            if dom_res.get('ua'):
+                                page_ua = str(dom_res['ua']).strip()
+                            if dom_res.get('cookie'):
+                                page_doc_cookie = str(dom_res['cookie']).strip()
+                            for m_u in dom_res.get('media') or []:
+                                if m_u not in seen_urls:
+                                    _record(m_u)
+                                    if first_hit_at is None:
+                                        first_hit_at = time.monotonic()
 
                     if captured_net:
                         best_score = min(s for s, _ in captured_net)
@@ -3108,18 +3153,17 @@ class DownloaderBridgeAPI:
                 backups = [u for _, u in captured_net[1:5]]
 
                 cookie_pairs = []
-                try:
-                    raw_cookies = win.get_cookies() or []
-                    for sc in raw_cookies:
-                        for morsel in sc.values():
-                            if getattr(morsel, 'key', None):
-                                cookie_pairs.append(f"{morsel.key}={morsel.value}")
-                except Exception:
-                    pass
+                raw_cookies = _get_cookies_bounded(win, wait_sec=1.0)
+                for sc in raw_cookies:
+                    for morsel in sc.values():
+                        if getattr(morsel, 'key', None):
+                            cookie_pairs.append(f"{morsel.key}={morsel.value}")
+                cookie_header = '; '.join(cookie_pairs) or page_doc_cookie
 
                 cur_url = url
                 try:
-                    cur_url = win.get_current_url() or url
+                    if win.events.loaded.is_set():
+                        cur_url = win.get_current_url() or url
                 except Exception:
                     pass
 
@@ -3132,7 +3176,7 @@ class DownloaderBridgeAPI:
                     'title': page_title,
                     'thumbnail': page_thumb,
                     'referer': cur_url,
-                    'cookie_header': '; '.join(cookie_pairs),
+                    'cookie_header': cookie_header,
                     'user_agent': page_ua,
                     'ext': ext,
                     'is_audio': ext in {'mp3', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'wav'},
@@ -3140,7 +3184,8 @@ class DownloaderBridgeAPI:
             finally:
                 self._sniffer_active = False
                 try:
-                    win.load_url('about:blank')
+                    if _is_core_ready(win):
+                        win.load_url('about:blank')
                 except Exception:
                     pass
 
