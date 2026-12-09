@@ -747,11 +747,15 @@ def _canonical_url_variants(url: str) -> list[str]:
         parsed = urllib.parse.urlsplit(url)
         schemes = ["https", "http"] if parsed.scheme == "https" else ["http", "https"]
         host = parsed.netloc
-        alt_host = host[4:] if host.lower().startswith("www.") else f"www.{host}"
+        hostname = parsed.hostname or ""
+        hosts = [host]
+        if hostname and not _is_ip_or_local_host(hostname):
+            alt_host = host[4:] if host.lower().startswith("www.") else f"www.{host}"
+            hosts.append(alt_host)
         path = parsed.path or "/"
         alt_path = path.rstrip("/") or "/" if path != "/" and path.endswith("/") else (path + "/" if not path.endswith("/") else path)
         for sch in schemes:
-            for h in (host, alt_host):
+            for h in hosts:
                 for p in (path, alt_path):
                     candidate = urllib.parse.urlunsplit((sch, h, p, parsed.query, ""))
                     if candidate != url and candidate not in variants:
@@ -907,8 +911,9 @@ def _curl_fetch_probe(url: str, proxy: str | None = None, referer: str | None = 
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None = None) -> dict[str, Any] | None:
+def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None = None, budget_sec: float = 5.5) -> dict[str, Any] | None:
     """Fetch URL metadata/HTML while breaking redirect loops and preserving session cookies."""
+    deadline = time.monotonic() + max(2.0, budget_sec)
     try:
         import requests
     except Exception:
@@ -926,16 +931,17 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
         last_resp = None
         looped = False
 
-        for _ in range(6):
-            if current in visited:
-                looped = True
+        for _ in range(5):
+            if current in visited or time.monotonic() >= deadline:
+                looped = current in visited
                 break
             visited.add(current)
+            rem = max(1.5, min(4.0, deadline - time.monotonic()))
             try:
                 resp = session.get(
                     current,
                     proxies=proxies,
-                    timeout=5,
+                    timeout=rem,
                     allow_redirects=False,
                     stream=True,
                 )
@@ -1024,18 +1030,30 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
                     return refreshed
         return res
 
-    # If redirected in a loop or blocked, probe top 3 canonical variants in parallel
+    # If redirected in a loop or blocked, probe top 3 canonical variants in parallel within remaining budget
     variants = _canonical_url_variants(url)[:3]
-    if variants and (looped or not res or res["status"] in (403, 406, 503) or res["status"] >= 500):
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=len(variants)) as pool:
-            for v_res, v_looped in pool.map(_attempt, variants):
-                if v_res and 200 <= v_res["status"] < 300 and not v_looped:
-                    return v_res
+    if variants and time.monotonic() < deadline and (looped or not res or res["status"] in (403, 406, 503) or res["status"] >= 500):
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        pool = ThreadPoolExecutor(max_workers=len(variants))
+        try:
+            futures = [pool.submit(_attempt, v) for v in variants]
+            rem_wait = max(1.0, deadline - time.monotonic())
+            for fut in as_completed(futures, timeout=rem_wait):
+                try:
+                    v_res, v_looped = fut.result()
+                    if v_res and 200 <= v_res["status"] < 300 and not v_looped:
+                        return v_res
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        finally:
+            pool.shutdown(wait=False)
 
-    curl_res = _curl_fetch_probe(url, proxy=proxy, referer=referer)
-    if curl_res and 200 <= curl_res["status"] < 400:
-        return curl_res
+    if time.monotonic() < deadline + 1.0:
+        curl_res = _curl_fetch_probe(url, proxy=proxy, referer=referer)
+        if curl_res and 200 <= curl_res["status"] < 400:
+            return curl_res
 
     return res
 
@@ -1349,8 +1367,8 @@ def _probe_universal_source(
         except Exception:
             pass
 
-    # 4. Try iframe embeds quickly via yt-dlp, or probe top iframe once recursively
-    iframes = [c for c in candidates if c["kind"] == "iframe"][:2]
+    # 4. Try top iframe embed quickly via yt-dlp, or probe top iframe once recursively
+    iframes = [c for c in candidates if c["kind"] == "iframe"][:1]
     for cand in iframes:
         cand_url = cand["url"]
         try:
@@ -1923,7 +1941,7 @@ class MediaDownloader:
                             prefetched_data = None
                             if prefetched_future is not None:
                                 try:
-                                    prefetched_data = prefetched_future.result(timeout=6.0)
+                                    prefetched_data = prefetched_future.result(timeout=5.0)
                                 except Exception:
                                     prefetched_data = None
 

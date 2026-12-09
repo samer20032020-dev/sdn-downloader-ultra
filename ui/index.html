@@ -2477,7 +2477,7 @@ body.light-theme .youtube-account-row {
       <!-- Update Header Button -->
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="فحص التحديثات" style="display:none;">
         <i class="fas fa-cog" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.70</span>
+        <span id="updateHeaderTxt">v1.0.71</span>
       </button>
     </div>
   </header>
@@ -3261,11 +3261,12 @@ body.light-theme .youtube-account-row {
 <script>
 'use strict';
 
-let gData = null, gOpt = null, gBusy = false, gDownloadActive = false, gFetchToken = 0, gFetchWatchdog = null;
+let gData = null, gOpt = null, gBusy = false, gDownloadActive = false, gFetchToken = 0, gFetchWatchdog = null, gFetchHintTimer = null;
 
 function resetFetchState(invalidate = false) {
   if (invalidate) gFetchToken++;
   if (gFetchWatchdog) { clearTimeout(gFetchWatchdog); gFetchWatchdog = null; }
+  if (gFetchHintTimer) { clearTimeout(gFetchHintTimer); gFetchHintTimer = null; }
   gBusy = false;
   const btn = document.getElementById('fetchBtn');
   const txt = document.getElementById('fetchTxt');
@@ -4869,12 +4870,18 @@ function doFetch() {
   btn.disabled = true; txt.innerText = 'جاري الجلب...';
 
   if (gFetchWatchdog) clearTimeout(gFetchWatchdog);
+  if (gFetchHintTimer) clearTimeout(gFetchHintTimer);
+  gFetchHintTimer = setTimeout(() => {
+    if (myToken === gFetchToken && gBusy) {
+      toast('🔍 جاري الفحص العميق للرابط عبر المتصفح المخفي...');
+    }
+  }, 7000);
   gFetchWatchdog = setTimeout(() => {
     if (myToken === gFetchToken && gBusy) {
       resetFetchState(true);
       toast('⏱️ انتهت مهلة جلب الرابط، أعد المحاولة أو افتحه عبر المتصفح المدمج');
     }
-  }, 24000);
+  }, 36000);
 
   const cookieSource = getCookieSource();
   const proxyValue = getProxyValue();
@@ -4885,7 +4892,7 @@ function doFetch() {
       resetFetchState(false);
       if (res.error) {
         const errText = String(res.error || '').trim();
-        const hasIcon = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}🔒❌⚠️⚙️🌍🔐⏳💎⛔]/u.test(errText);
+        const hasIcon = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}🔒❌⚠️⚙️🌍🔐⏳💎⛔🚫🔄🌐]/u.test(errText);
         toast((hasIcon ? '' : '❌ ') + errText);
         return;
       }
@@ -4896,6 +4903,7 @@ function doFetch() {
       toast('❌ فشل جلب تفاصيل الرابط');
     });
   } else if (window.androidInterface?.fetchMediaInfoEx || window.androidInterface?.fetchMediaInfo) {
+    if (gFetchHintTimer) { clearTimeout(gFetchHintTimer); gFetchHintTimer = null; }
     try {
       const started = window.androidInterface.fetchMediaInfoEx
         ? window.androidInterface.fetchMediaInfoEx(url, cookieSource, proxyValue)
@@ -6126,7 +6134,7 @@ function incrementDlCounter() {
   num.style.animation = 'dlBadgeBump 0.35s ease';
 }
 
-let CURRENT_VERSION = '1.0.70';
+let CURRENT_VERSION = '1.0.71';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

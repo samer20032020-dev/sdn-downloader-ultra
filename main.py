@@ -2926,9 +2926,10 @@ class DownloaderBridgeAPI:
             _log.info("MediaDownloader initialized")
         return self.downloader
 
-    def _sniff_media_via_webview(self, url, timeout=10.0):
+    def _sniff_media_via_webview(self, url, timeout=9.0):
         """Load arbitrary/Cloudflare/JS-heavy pages in a hidden muted WebView2 window to capture live streams."""
         import webview
+        deadline = time.monotonic() + timeout
 
         def _is_core_ready(w):
             try:
@@ -3098,7 +3099,6 @@ class DownloaderBridgeAPI:
             page_ua = ''
             page_doc_cookie = ''
             try:
-                deadline = time.monotonic() + timeout
                 first_hit_at = None
                 evt_cursor = 0
                 tick = 0
