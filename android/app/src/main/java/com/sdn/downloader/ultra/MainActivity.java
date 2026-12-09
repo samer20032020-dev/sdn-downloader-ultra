@@ -801,6 +801,10 @@ public class MainActivity extends BridgeActivity {
                 try { thumb = new URL(new URL(finalUrl), th.group(1).trim()).toString(); } catch (Exception ignored) {}
             }
 
+            String kvsLicenseCode = "";
+            Matcher km = Pattern.compile("(?i)license_code\\s*[:=]\\s*[\"'](\\$\\d+)[\"']").matcher(html);
+            if (km.find()) kvsLicenseCode = km.group(1);
+
             List<String> mediaCands = new ArrayList<>();
             List<String> iframeCands = new ArrayList<>();
             String unescaped = html
@@ -818,13 +822,19 @@ public class MainActivity extends BridgeActivity {
             };
             for (Pattern p : mediaPats) {
                 Matcher pm = p.matcher(unescaped);
-                while (pm.find() && mediaCands.size() < 10) {
+                while (pm.find() && mediaCands.size() < 12) {
                     try {
-                        String rawCand = pm.group(1).trim().replaceFirst("(?i)^function/\\d+/", "");
+                        String decodedCand = decodeKvsUrl(pm.group(1).trim(), kvsLicenseCode);
+                        String rawCand = decodedCand.replaceFirst("(?i)^function/\\d+/", "");
                         String u = new URL(new URL(finalUrl), rawCand).toString();
                         if (!mediaCands.contains(u) && !u.matches("(?i).*\\.(css|js|svg|png|jpg|jpeg|gif|webp)(?:\\?.*)?$")
-                            && !u.toLowerCase(Locale.ROOT).contains("preview_sprite")) {
-                            mediaCands.add(u);
+                            && !u.toLowerCase(Locale.ROOT).contains("preview_sprite")
+                            && !u.toLowerCase(Locale.ROOT).contains("videos_screenshots")) {
+                            if (u.toLowerCase(Locale.ROOT).matches(".*(1080|720|_hd|\\.m3u8).*")) {
+                                mediaCands.add(0, u);
+                            } else {
+                                mediaCands.add(u);
+                            }
                         }
                     } catch (Exception ignored) {}
                 }
@@ -945,7 +955,7 @@ public class MainActivity extends BridgeActivity {
                             + "for(var i=0;i<btns.length;i++){var t=(btns[i].innerText||'').trim().toLowerCase();"
                             + "if(/^(yes|enter|continue|agree|18\\+|نعم|دخول)$/.test(t)||btns[i].matches('.vjs-big-play-button,.fp-playbtn,[class*=play-btn]')){try{btns[i].click();}catch(_){}}}"
                             + "var m=[];document.querySelectorAll('video,source').forEach(function(e){var s=e.currentSrc||e.src||'';if(s.indexOf('http')===0)m.push(s);});"
-                            + "if(window.flashvars){['video_alt_url2','video_alt_url','video_url_hd','video_url'].forEach(function(k){var v=window.flashvars[k];if(typeof v==='string'){v=v.replace(/^function\\/\\d+\\//i,'');if(v.indexOf('http')===0)m.push(v);}});}"
+                            + "if(window.flashvars){var lic=window.flashvars.license_code||'';['video_alt_url2','video_alt_url','video_url_hd','video_url'].forEach(function(k){var v=window.flashvars[k];if(typeof v==='string'&&v){m.push(lic?(lic+'|'+v):v);}});}"
                             + "var og=document.querySelector('meta[property=\"og:image\"]');"
                             + "return JSON.stringify({title:document.title||'',thumb:og?(og.content||''):'',media:m});"
                             + "}catch(e){return '{}';}})();";
@@ -961,7 +971,13 @@ public class MainActivity extends BridgeActivity {
                                     if (!obj.optString("thumb").isEmpty()) pageThumb.set(obj.optString("thumb"));
                                     JSONArray arr = obj.optJSONArray("media");
                                     if (arr != null && arr.length() > 0 && capturedUrl.get().isEmpty()) {
-                                        capturedUrl.set(arr.optString(0));
+                                        String rawWv = arr.optString(0);
+                                        if (rawWv.contains("|function/")) {
+                                            int sep = rawWv.indexOf('|');
+                                            rawWv = decodeKvsUrl(rawWv.substring(sep + 1), rawWv.substring(0, sep));
+                                        }
+                                        rawWv = rawWv.replaceFirst("(?i)^function/\\d+/", "");
+                                        if (rawWv.startsWith("http")) capturedUrl.set(rawWv);
                                     }
                                     if (!capturedUrl.get().isEmpty()) latch.countDown();
                                 }
@@ -1020,6 +1036,65 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private static String decodeKvsUrl(String rawUrl, String licenseCode) {
+        if (rawUrl == null) return "";
+        String val = rawUrl.trim();
+        Matcher m = Pattern.compile("(?i)^function/\\d+/(https?://.+)$").matcher(val);
+        if (!m.matches()) return val;
+        String target = m.group(1);
+        String digits = licenseCode == null ? "" : licenseCode.replaceAll("[^0-9]", "");
+        if (digits.length() < 2) return target;
+        try {
+            URL u = new URL(target);
+            String path = u.getPath();
+            String[] parts = path.split("/", -1);
+            if (parts.length <= 3 || parts[3].length() < 32) return target;
+            String modLic = digits.replace('0', '1');
+            int center = modLic.length() / 2;
+            long front = Long.parseLong(modLic.substring(0, center + 1));
+            long back = Long.parseLong(modLic.substring(center));
+            String modStr = String.valueOf(4L * Math.abs(front - back));
+            if (modStr.length() > center + 1) modStr = modStr.substring(0, center + 1);
+            int[] licVals = new int[digits.length()];
+            for (int i = 0; i < digits.length(); i++) licVals[i] = digits.charAt(i) - '0';
+            int[] token = new int[modStr.length() * 4];
+            int k = 0;
+            for (int i = 0; i < modStr.length(); i++) {
+                int cur = modStr.charAt(i) - '0';
+                for (int off = 0; off < 4; off++) {
+                    token[k++] = (licVals[i + off] + cur) % 10;
+                }
+            }
+            final int HASH_LEN = 32;
+            String hash = parts[3].substring(0, HASH_LEN);
+            int[] indices = new int[HASH_LEN];
+            for (int i = 0; i < HASH_LEN; i++) indices[i] = i;
+            int accum = 0;
+            for (int src = HASH_LEN - 1; src >= 0; src--) {
+                accum += token[src];
+                int dest = (src + accum) % HASH_LEN;
+                int tmp = indices[src];
+                indices[src] = indices[dest];
+                indices[dest] = tmp;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int idx : indices) sb.append(hash.charAt(idx));
+            parts[3] = sb.toString() + parts[3].substring(HASH_LEN);
+            StringBuilder rebuilt = new StringBuilder();
+            rebuilt.append(u.getProtocol()).append("://").append(u.getAuthority());
+            for (int i = 0; i < parts.length; i++) {
+                if (i > 0) rebuilt.append('/');
+                rebuilt.append(parts[i]);
+            }
+            if (u.getQuery() != null && !u.getQuery().isEmpty()) {
+                rebuilt.append('?').append(u.getQuery());
+            }
+            return rebuilt.toString();
+        } catch (Exception ignored) {
+            return target;
+        }
+    }
+
     private File downloadDirectHttpAndroid(
         String targetUrl,
         File downloadRoot,
@@ -1028,7 +1103,8 @@ public class MainActivity extends BridgeActivity {
         String referer,
         String cookies,
         String proxyStr,
-        String runToken
+        String runToken,
+        boolean isDirectFile
     ) throws Exception {
         Proxy javaProxy = buildJavaProxy(proxyStr);
         String safeTitle = sanitizeFileName(title == null || title.isEmpty() ? "SDN_Media" : title);
@@ -1050,7 +1126,13 @@ public class MainActivity extends BridgeActivity {
             conn.disconnect();
             throw new Exception("HTTP " + code);
         }
+        String ct = conn.getContentType() != null ? conn.getContentType().toLowerCase(Locale.ROOT) : "";
+        if (!isDirectFile && (ct.startsWith("text/html") || ct.startsWith("application/xhtml"))) {
+            conn.disconnect();
+            throw new Exception("الرابط أرجع صفحة ويب (HTML) بدلاً من ملف وسائط.");
+        }
         long total = conn.getContentLengthLong();
+        boolean checkedMagic = false;
         try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(outFile)) {
             byte[] buf = new byte[32768];
             long downloaded = 0;
@@ -1059,12 +1141,24 @@ public class MainActivity extends BridgeActivity {
                 if (cancellationRequested.get()) {
                     throw new Exception("cancelled");
                 }
+                if (!checkedMagic) {
+                    checkedMagic = true;
+                    if (!isDirectFile) {
+                        String head = new String(buf, 0, Math.min(read, 256), java.nio.charset.StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT);
+                        if (head.startsWith("<!doctype") || head.startsWith("<html") || head.startsWith("<head") || head.startsWith("<script") || head.startsWith("#extm3u")) {
+                            throw new Exception("الرابط لم يرجع ملف فيديو صالحاً.");
+                        }
+                    }
+                }
                 fos.write(buf, 0, read);
                 downloaded += read;
                 float pct = total > 0 ? Math.min(99.5f, (downloaded * 100f) / total) : 50f;
                 sendProgress("downloading", pct, "جاري التنزيل", null, 0);
                 updateDownloadService("جاري التنزيل", Math.round(pct) + "%", Math.round(pct));
             }
+        } catch (Exception e) {
+            if (outFile.exists()) outFile.delete();
+            throw e;
         } finally {
             conn.disconnect();
         }
@@ -1104,7 +1198,7 @@ public class MainActivity extends BridgeActivity {
                 File directOut = downloadDirectHttpAndroid(
                     activeUrl, downloadRoot,
                     option.optString("media_title", cached != null ? cached.optString("title", "SDN_File") : "SDN_File"),
-                    extension, activeReferer, activeCookies, option.optString("proxy", ""), runToken
+                    extension, activeReferer, activeCookies, option.optString("proxy", ""), runToken, true
                 );
                 List<File> singleList = Collections.singletonList(directOut);
                 List<String> exportedPaths = exportFinishedFiles(singleList);
@@ -1229,7 +1323,7 @@ public class MainActivity extends BridgeActivity {
                     fallbackDirect, downloadRoot,
                     option.optString("media_title", cached != null ? cached.optString("title", "SDN_Media") : "SDN_Media"),
                     isAudio ? extension : (cached != null ? cached.optString("ext", extension) : extension),
-                    fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken
+                    fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken, false
                 );
                 List<File> singleList = Collections.singletonList(directOut);
                 List<String> exportedPaths = exportFinishedFiles(singleList);

@@ -3,9 +3,10 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import downloader
@@ -276,6 +277,137 @@ class UniversalLinksTests(unittest.TestCase):
                 self.assertTrue(os.path.isfile(result["filepath"]))
                 self.assertTrue(result["filepath"].endswith(".pdf"))
                 self.assertEqual(Path(result["filepath"]).read_bytes(), b"%PDF-1.4\n%test\n")
+
+    def test_kvs_url_decoding_and_hd_ranking(self):
+        html = """
+        <html><head><title>KVS Clip</title></head><body><script>
+        var flashvars = {
+            license_code: '$556333218354406',
+            video_url: 'function/0/https://sexalarab.com/get_file/1/a8949189a569d3826b9012da31d9ec5c743f6b3e98/2000/2618/2618_360p.mp4/',
+            video_alt_url2: 'function/0/https://sexalarab.com/get_file/1/aae8915e59657d7897353674d122485409bfe273fa/2000/2618/2618_720p.mp4/?br=1487'
+        };
+        </script>
+        <video poster="https://sexalarab.com/contents/videos_screenshots/2000/2618/preview.jpg" src="https://sexalarab.com/contents/videos_screenshots/2000/2618/preview_360p.mp4"></video>
+        </body></html>
+        """
+        res = downloader._extract_media_from_html(html, "https://sexalarab.com/video/2618/")
+        urls = [c["url"] for c in res["candidates"]]
+        self.assertEqual(
+            urls[0],
+            "https://sexalarab.com/get_file/1/e8877962d454728ea9da19536535174509bfe273fa/2000/2618/2618_720p.mp4/?br=1487",
+        )
+        self.assertIn(
+            "https://sexalarab.com/get_file/1/94cdb9693aaedd29a5381651299018c8743f6b3e98/2000/2618/2618_360p.mp4/",
+            urls,
+        )
+        self.assertEqual(urls[-1], "https://sexalarab.com/contents/videos_screenshots/2000/2618/preview_360p.mp4")
+
+    def test_download_direct_http_rejects_html_payload_and_creates_no_fake_mp4(self):
+        dl = downloader.MediaDownloader()
+
+        class FakeHtmlResp:
+            status_code = 200
+            url = "https://cdn.example.com/404.mp4"
+            headers = {"Content-Type": "text/html; charset=utf-8"}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def raise_for_status(self):
+                pass
+
+            def iter_content(self, chunk_size=131072):
+                yield b"<!DOCTYPE html><html><body>Not Found</body></html>" * 30
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch("requests.get", return_value=FakeHtmlResp()), patch.object(
+                downloader.shutil, "which", return_value=None
+            ):
+                with self.assertRaises(RuntimeError):
+                    dl._download_direct_http(
+                        "https://cdn.example.com/video.mp4",
+                        save_dir=tmp_dir,
+                        title="Broken Clip",
+                        ext="mp4",
+                        headers={},
+                        is_direct_file=False,
+                    )
+            self.assertEqual(os.listdir(tmp_dir), [])
+
+    def test_download_direct_http_routes_extm3u_body_through_ffmpeg(self):
+        dl = downloader.MediaDownloader()
+
+        class FakeM3U8Resp:
+            status_code = 200
+            url = "https://cdn.example.com/stream/video.mp4/"
+            headers = {"Content-Type": "application/octet-stream"}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def raise_for_status(self):
+                pass
+
+            def iter_content(self, chunk_size=131072):
+                yield b"#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:10.0,\nseg0.ts\n"
+
+        def fake_run(cmd, **kwargs):
+            out_path = cmd[-1]
+            with open(out_path, "wb") as f:
+                f.write(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 1024)
+            return MagicMock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch("requests.get", return_value=FakeM3U8Resp()), patch.object(
+                downloader.subprocess, "run", side_effect=fake_run
+            ) as mock_run:
+                res = dl._download_direct_http(
+                    "https://cdn.example.com/stream/video.mp4/",
+                    save_dir=tmp_dir,
+                    title="Stream Clip",
+                    ext="mp4",
+                    headers={},
+                    is_direct_file=False,
+                )
+            mock_run.assert_called_once()
+            self.assertTrue(res["filepath"].endswith(".mp4"))
+            self.assertTrue(Path(res["filepath"]).read_bytes().startswith(b"\x00\x00\x00\x18ftypisom"))
+
+    def test_download_locked_fallback_scan_ignores_preexisting_files(self):
+        dl = downloader.MediaDownloader()
+
+        class EmptyYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                return {}
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            old_file = os.path.join(tmp_dir, "old_unrelated.mp4")
+            with open(old_file, "wb") as f:
+                f.write(b"old-bytes")
+            stale_ts = time.time() - 3600
+            os.utime(old_file, (stale_ts, stale_ts))
+            with patch.object(downloader.yt_dlp, "YoutubeDL", EmptyYDL):
+                with self.assertRaises(RuntimeError):
+                    dl.download(
+                        "https://example.com/empty_video",
+                        {"format_id": "best", "ext": "mp4", "type": "video"},
+                        tmp_dir,
+                    )
 
 
 if __name__ == "__main__":

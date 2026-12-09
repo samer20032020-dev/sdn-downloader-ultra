@@ -1058,10 +1058,52 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
     return res
 
 
-def _clean_candidate_url(raw: str, base_url: str) -> str:
+def _decode_kvs_url(raw_url: str, license_code: str) -> str:
+    """Decode KVS kt_player obfuscated URLs ('function/0/https://.../get_file/...') using license_code."""
+    val = str(raw_url or "").strip()
+    m_fn = re.match(r"^function/(\d+)/(https?://.+)$", val, re.IGNORECASE)
+    if not m_fn:
+        return val
+    target = m_fn.group(2)
+    clean_code = re.sub(r"[^\d]", "", str(license_code or ""))
+    if len(clean_code) < 2:
+        return target
+    try:
+        parsed = urllib.parse.urlparse(target)
+        urlparts = parsed.path.split("/")
+        if len(urlparts) <= 3 or len(urlparts[3]) < 32:
+            return target
+        modlicense = clean_code.replace("0", "1")
+        center = len(modlicense) // 2
+        fronthalf = int(modlicense[:center + 1])
+        backhalf = int(modlicense[center:])
+        modstr = str(4 * abs(fronthalf - backhalf))[:center + 1]
+        license_values = [int(ch) for ch in clean_code]
+        license_token = [
+            (license_values[idx + offset] + current) % 10
+            for idx, current in enumerate(map(int, modstr))
+            for offset in range(4)
+        ]
+        hash_len = 32
+        hash_ = urlparts[3][:hash_len]
+        indices = list(range(hash_len))
+        accum = 0
+        for src in range(hash_len - 1, -1, -1):
+            accum += license_token[src]
+            dest = (src + accum) % hash_len
+            indices[src], indices[dest] = indices[dest], indices[src]
+        urlparts[3] = "".join(hash_[i] for i in indices) + urlparts[3][hash_len:]
+        return urllib.parse.urlunparse(parsed._replace(path="/".join(urlparts)))
+    except Exception:
+        return target
+
+
+def _clean_candidate_url(raw: str, base_url: str, kvs_license_code: str = "") -> str:
     val = _html.unescape(str(raw or "").strip().strip("'\""))
     val = val.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/").replace("\\u0026", "&")
-    # KVS (kt_player) obfuscated URLs often look like "function/0/https://..."
+    # KVS (kt_player) obfuscated URLs look like "function/0/https://.../get_file/..."
+    if re.match(r"^function/\d+/", val, re.IGNORECASE):
+        val = _decode_kvs_url(val, kvs_license_code)
     val = re.sub(r"^function/\d+/", "", val, flags=re.IGNORECASE)
     if not val or val.startswith(("data:", "blob:", "javascript:", "mailto:", "#")):
         return ""
@@ -1073,6 +1115,8 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
     """Extract media streams, videos, audio, iframes, and metadata from raw HTML."""
     title = ""
     thumbnail = ""
+    kvs_license_match = re.search(r"""license_code\s*[:=]\s*['"](\$\d+)['"]""", html_text, re.IGNORECASE)
+    kvs_license_code = kvs_license_match.group(1) if kvs_license_match else ""
     for pattern in (
         r'<meta[^>]+(?:property|name)=["\'](?:og:title|twitter:title)["\'][^>]+content=["\']([^"\']+)["\']',
         r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:title|twitter:title)["\']',
@@ -1105,7 +1149,7 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
     )
 
     def _add(raw_url: str, kind: str) -> None:
-        cleaned = _clean_candidate_url(raw_url, page_url)
+        cleaned = _clean_candidate_url(raw_url, page_url, kvs_license_code)
         if not cleaned or cleaned in seen or cleaned == page_url:
             return
         if kind != "file" and ignore_re.search(cleaned):
@@ -1181,6 +1225,34 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
     ):
         _add(m.group(1), "file")
 
+    # Rank full/HD streams above low-res & preview thumbnails while keeping iframe/file order
+    def _candidate_rank(idx_cand: tuple[int, dict[str, str]]) -> tuple[int, int, int]:
+        idx, cand = idx_cand
+        kind = cand.get("kind", "")
+        u_low = cand.get("url", "").lower()
+        kind_group = 0 if kind in {"stream", "video"} else (1 if kind == "iframe" else 2)
+        if kind_group != 0:
+            return (kind_group, 0, idx)
+        is_preview = 1 if any(p in u_low for p in ("preview", "trailer", "teaser", "sample", "videos_screenshots", "_thumb")) else 0
+        res_score = 0
+        for height_pat, pts in (
+            (r"(?:2160|4k)", -2160),
+            (r"1440", -1440),
+            (r"1080", -1080),
+            (r"720", -720),
+            (r"(?:_hd\b|hd\.mp4)", -600),
+            (r"480", -480),
+            (r"360", -360),
+            (r"240", -240),
+        ):
+            if re.search(height_pat, u_low):
+                res_score = pts
+                break
+        if res_score == 0 and ".m3u8" in u_low:
+            res_score = -500
+        return (0, is_preview * 10000 + res_score, idx)
+
+    candidates = [c for _, c in sorted(enumerate(candidates), key=_candidate_rank)]
     return {"title": title, "thumbnail": thumbnail, "candidates": candidates}
 
 
@@ -1854,6 +1926,7 @@ class MediaDownloader:
 
         used_cookies = bool(ydl_options.get("cookiefile") or ydl_options.get("cookiesfrombrowser"))
         cookie_session_file = ydl_options.get("cookiefile")
+        run_started_at = time.time()
 
         info = None
         prefetched_future = None
@@ -2498,6 +2571,7 @@ class MediaDownloader:
 
         used_cookies = bool(ydl_options.get("cookiefile") or ydl_options.get("cookiesfrombrowser"))
         cookie_session_file = ydl_options.get("cookiefile")
+        run_started_at = time.time()
 
         def _cleanup_partial_files() -> None:
             try:
@@ -2541,6 +2615,7 @@ class MediaDownloader:
                 headers=ydl_options.get("http_headers") or _BROWSER_HEADERS,
                 proxy=option.get("proxy"),
                 is_audio=is_audio,
+                is_direct_file=True,
                 quality_tag=quality_tag,
                 progress_callback=progress_callback,
                 status_callback=status_callback,
@@ -2643,7 +2718,7 @@ class MediaDownloader:
                             u for u in ((cached_meta or {}).get("backup_urls") or []) if u and u != resolved_target
                         ]
                         for dl_cand in candidates_to_try:
-                            cand_ext = Path(urllib.parse.urlsplit(dl_cand).path).suffix.lower().lstrip(".") or (cached_meta or {}).get("ext") or output_ext
+                            cand_ext = Path(urllib.parse.urlsplit(dl_cand).path.rstrip("/")).suffix.lower().lstrip(".") or (cached_meta or {}).get("ext") or output_ext
                             try:
                                 return self._download_direct_http(
                                     dl_cand,
@@ -2744,8 +2819,9 @@ class MediaDownloader:
                 for fname in os.listdir(target_save_dir):
                     f_path = os.path.join(target_save_dir, fname)
                     if os.path.isfile(f_path) and Path(fname).suffix.lower() in MEDIA_EXTENSIONS:
-                        if f_path not in resolved_files and f_path not in skipped_duplicate_files:
-                            resolved_files.append(f_path)
+                        if os.path.getmtime(f_path) >= run_started_at - 2.0:
+                            if f_path not in resolved_files and f_path not in skipped_duplicate_files:
+                                resolved_files.append(f_path)
             except Exception:
                 pass
 
@@ -2772,8 +2848,9 @@ class MediaDownloader:
                     for fname in os.listdir(target_save_dir):
                         f_path = os.path.join(target_save_dir, fname)
                         if os.path.isfile(f_path) and Path(fname).suffix.lower() in MEDIA_EXTENSIONS:
-                            if f_path not in resolved_files and f_path not in skipped_duplicate_files:
-                                resolved_files.append(f_path)
+                            if os.path.getmtime(f_path) >= run_started_at - 2.0:
+                                if f_path not in resolved_files and f_path not in skipped_duplicate_files:
+                                    resolved_files.append(f_path)
             except Exception as _rec_err:
                 _log.debug(f"Recovery without cookies note: {_rec_err}")
 
@@ -2829,6 +2906,7 @@ class MediaDownloader:
         headers: dict[str, str],
         proxy: str | None = None,
         is_audio: bool = False,
+        is_direct_file: bool = False,
         target_audio_ext: str = "mp3",
         audio_bitrate: str = "320",
         quality_tag: str = "Direct",
@@ -2839,33 +2917,62 @@ class MediaDownloader:
         os.makedirs(save_dir, exist_ok=True)
         clean_title = re.sub(r'[<>:"/\\|?*\n\r\t]+', "_", str(title or "SDN_Media")).strip(" .")[:140] or "SDN_Media"
         ext_clean = (ext or "mp4").lower().lstrip(".")
-        if ext_clean in {"m3u8", "mpd"}:
+
+        def _unique_dest(out_extension: str, with_tag: bool = False) -> str:
+            base = f"{clean_title} [{quality_tag}]" if with_tag else clean_title
+            candidate = os.path.join(save_dir, f"{base}.{out_extension}")
+            idx = 1
+            while os.path.exists(candidate):
+                candidate = os.path.join(save_dir, f"{base} ({idx}).{out_extension}")
+                idx += 1
+            return candidate
+
+        def _looks_like_html_bytes(raw_head: bytes) -> bool:
+            head_l = raw_head[:256].lstrip().lower()
+            if head_l.startswith((b"<!doctype", b"<html", b"<head", b"<script", b"<body")):
+                return True
+            return b"<html" in head_l[:128] and b"ftyp" not in raw_head[:64]
+
+        def _run_ffmpeg_stream(stream_url: str) -> str:
             out_ext = target_audio_ext if is_audio else "mp4"
-            dest_path = os.path.join(save_dir, f"{clean_title} [{quality_tag}].{out_ext}")
+            out_file = _unique_dest(out_ext, with_tag=True)
             cmd = [self.ffmpeg_path, "-y"]
             hdr_lines = "".join(f"{k}: {v}\r\n" for k, v in (headers or {}).items() if v)
             if hdr_lines:
                 cmd.extend(["-headers", hdr_lines])
-            cmd.extend(["-i", target_url])
+            cmd.extend(["-i", stream_url])
             if is_audio:
-                cmd.extend(["-vn", "-b:a", f"{audio_bitrate}k", dest_path])
+                cmd.extend(["-vn", "-b:a", f"{audio_bitrate}k", out_file])
             else:
-                cmd.extend(["-c", "copy", "-bsf:a", "aac_adtstoasc", dest_path])
+                cmd.extend(["-c", "copy", "-bsf:a", "aac_adtstoasc", out_file])
             proc = subprocess.run(cmd, capture_output=True, timeout=600, creationflags=_NO_WINDOW)
             if self._cancel_event.is_set():
                 raise DownloadCancelled("Download cancelled by user")
-            if proc.returncode != 0 or not os.path.isfile(dest_path) or os.path.getsize(dest_path) == 0:
+            if proc.returncode != 0 or not os.path.isfile(out_file) or os.path.getsize(out_file) == 0:
+                if os.path.exists(out_file):
+                    try:
+                        os.remove(out_file)
+                    except Exception:
+                        pass
                 raise RuntimeError("تعذر تنزيل البث المباشر عبر FFmpeg.")
+            return out_file
+
+        if ext_clean in {"m3u8", "mpd"}:
+            dest_path = _run_ffmpeg_stream(target_url)
         else:
-            dest_path = os.path.join(save_dir, f"{clean_title}.{ext_clean}")
-            counter = 1
-            while os.path.exists(dest_path):
-                dest_path = os.path.join(save_dir, f"{clean_title} ({counter}).{ext_clean}")
-                counter += 1
+            dest_path = _unique_dest(ext_clean, with_tag=False)
             part_path = dest_path + ".part"
             downloaded = 0
             total = 0
             ok = False
+            switch_to_stream_url = ""
+
+            def _remove_part() -> None:
+                if os.path.exists(part_path):
+                    try:
+                        os.remove(part_path)
+                    except Exception:
+                        pass
 
             try:
                 import requests
@@ -2874,66 +2981,102 @@ class MediaDownloader:
                 req_headers.update(headers or {})
                 with requests.get(target_url, headers=req_headers, proxies=proxies, stream=True, timeout=30) as resp:
                     resp.raise_for_status()
-                    cl_raw = resp.headers.get("Content-Length")
-                    total = int(cl_raw) if (cl_raw and cl_raw.isdigit()) else 0
-                    started = time.time()
-                    with open(part_path, "wb") as out_f:
-                        for chunk in resp.iter_content(chunk_size=131072):
-                            if self._cancel_event.is_set():
-                                raise DownloadCancelled("Download cancelled by user")
-                            if not chunk:
-                                continue
-                            out_f.write(chunk)
-                            downloaded += len(chunk)
-                            if progress_callback:
-                                elapsed = max(0.05, time.time() - started)
-                                speed = downloaded / elapsed
-                                pct = (downloaded / total * 100.0) if total > 0 else 50.0
-                                progress_callback(
-                                    {
-                                        "status": "downloading",
-                                        "percent": max(0.0, min(pct, 99.5)),
-                                        "item_percent": max(0.0, min(pct, 100.0)),
-                                        "downloaded_str": format_bytes(downloaded),
-                                        "total_str": format_bytes(total),
-                                        "speed_str": f"{format_bytes(speed)}/ثانية",
-                                        "eta_str": "",
-                                        "item_title": clean_title,
-                                    }
-                                )
-                if os.path.isfile(part_path) and os.path.getsize(part_path) > 0:
+                    resp_ct = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                    final_resp_url = resp.url or target_url
+                    if not is_direct_file:
+                        if "mpegurl" in resp_ct or "dash+xml" in resp_ct or re.search(r"\.(?:m3u8|mpd)(?:$|\?)", final_resp_url, re.IGNORECASE):
+                            switch_to_stream_url = final_resp_url
+                        elif resp_ct.startswith(("text/html", "application/xhtml", "application/json")):
+                            raise RuntimeError("الرابط أرجع صفحة ويب (HTML) بدلاً من ملف وسائط.")
+                    if not switch_to_stream_url:
+                        cl_raw = resp.headers.get("Content-Length")
+                        total = int(cl_raw) if (cl_raw and cl_raw.isdigit()) else 0
+                        started = time.time()
+                        checked_magic = False
+                        with open(part_path, "wb") as out_f:
+                            for chunk in resp.iter_content(chunk_size=131072):
+                                if self._cancel_event.is_set():
+                                    raise DownloadCancelled("Download cancelled by user")
+                                if not chunk:
+                                    continue
+                                if not checked_magic:
+                                    checked_magic = True
+                                    if not is_direct_file:
+                                        if chunk.lstrip().startswith(b"#EXTM3U"):
+                                            switch_to_stream_url = final_resp_url
+                                            break
+                                        if _looks_like_html_bytes(chunk):
+                                            raise RuntimeError("الرابط أرجع صفحة HTML بدلاً من فيديو صالح.")
+                                out_f.write(chunk)
+                                downloaded += len(chunk)
+                                if progress_callback:
+                                    elapsed = max(0.05, time.time() - started)
+                                    speed = downloaded / elapsed
+                                    pct = (downloaded / total * 100.0) if total > 0 else 50.0
+                                    progress_callback(
+                                        {
+                                            "status": "downloading",
+                                            "percent": max(0.0, min(pct, 99.5)),
+                                            "item_percent": max(0.0, min(pct, 100.0)),
+                                            "downloaded_str": format_bytes(downloaded),
+                                            "total_str": format_bytes(total),
+                                            "speed_str": f"{format_bytes(speed)}/ثانية",
+                                            "eta_str": "",
+                                            "item_title": clean_title,
+                                        }
+                                    )
+                if switch_to_stream_url:
+                    _remove_part()
+                    dest_path = _run_ffmpeg_stream(switch_to_stream_url)
+                    ok = True
+                elif os.path.isfile(part_path) and os.path.getsize(part_path) > 0:
                     os.replace(part_path, dest_path)
                     ok = True
+                else:
+                    _remove_part()
             except DownloadCancelled:
-                if os.path.exists(part_path):
-                    try:
-                        os.remove(part_path)
-                    except Exception:
-                        pass
+                _remove_part()
                 raise
             except Exception:
-                if os.path.exists(part_path):
-                    try:
-                        os.remove(part_path)
-                    except Exception:
-                        pass
+                _remove_part()
                 curl_exe = shutil.which("curl.exe") or shutil.which("curl")
                 if curl_exe:
-                    cmd = [curl_exe, "-sSL", "--max-redirs", "15", "-A", _CHROME_UA, "-o", dest_path]
+                    cmd = [curl_exe, "-fsSL", "--max-redirs", "15", "-A", _CHROME_UA, "-o", part_path]
                     if (headers or {}).get("Referer"):
                         cmd.extend(["-e", headers["Referer"]])
                     if (headers or {}).get("Cookie"):
                         cmd.extend(["-b", headers["Cookie"]])
                     if proxy and proxy.strip():
                         cmd.extend(["-x", proxy.strip()])
+                    try:
+                        curl_host = (urllib.parse.urlsplit(target_url).hostname or "").strip()
+                        doh_ips = _resolve_via_doh(curl_host) if curl_host else []
+                        if doh_ips and not (proxy and proxy.strip()):
+                            curl_port = urllib.parse.urlsplit(target_url).port or (443 if target_url.lower().startswith("https") else 80)
+                            cmd.extend(["--resolve", f"{curl_host}:{curl_port}:{doh_ips[0]}"])
+                    except Exception:
+                        pass
                     cmd.append(target_url)
                     proc = subprocess.run(cmd, capture_output=True, timeout=600, creationflags=_NO_WINDOW)
-                    ok = proc.returncode == 0 and os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0
+                    if proc.returncode == 0 and os.path.isfile(part_path) and os.path.getsize(part_path) > 0:
+                        with open(part_path, "rb") as chk_f:
+                            head_bytes = chk_f.read(256)
+                        if not is_direct_file and head_bytes.lstrip().startswith(b"#EXTM3U"):
+                            _remove_part()
+                            dest_path = _run_ffmpeg_stream(target_url)
+                            ok = True
+                        elif not is_direct_file and _looks_like_html_bytes(head_bytes):
+                            _remove_part()
+                        else:
+                            os.replace(part_path, dest_path)
+                            ok = True
+                    else:
+                        _remove_part()
 
             if not ok:
                 raise RuntimeError("تعذر تنزيل الملف من الرابط.")
 
-            if is_audio and f".{ext_clean}" not in AUDIO_EXTENSIONS:
+            if is_audio and Path(dest_path).suffix.lower() not in AUDIO_EXTENSIONS:
                 audio_out = os.path.splitext(dest_path)[0] + f".{target_audio_ext}"
                 conv_cmd = [self.ffmpeg_path, "-y", "-i", dest_path, "-vn", "-b:a", f"{audio_bitrate}k", audio_out]
                 conv = subprocess.run(conv_cmd, capture_output=True, timeout=300, creationflags=_NO_WINDOW)
