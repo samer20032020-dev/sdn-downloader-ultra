@@ -2477,7 +2477,7 @@ body.light-theme .youtube-account-row {
       <!-- Update Header Button -->
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="فحص التحديثات" style="display:none;">
         <i class="fas fa-cog" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.72</span>
+        <span id="updateHeaderTxt">v1.0.73</span>
       </button>
     </div>
   </header>
@@ -2518,6 +2518,14 @@ body.light-theme .youtube-account-row {
           <button id="fetchBtn" class="master-fetch-btn" type="button">
             <i class="fas fa-arrow-down"></i>
             <span id="fetchTxt">تنزيل</span>
+          </button>
+        </div>
+        <div style="display:flex; justify-content:center; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" onclick="openPcBatchModal()" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; padding:5px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fas fa-list-ul" style="color:#38bdf8;"></i> دفعة روابط / ملف .txt
+          </button>
+          <button type="button" onclick="openPcQueueModal()" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#cbd5e1; padding:5px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fas fa-clock" style="color:#f59e0b;"></i> الطابور والجدولة
           </button>
         </div>
       </section>
@@ -2612,17 +2620,30 @@ body.light-theme .youtube-account-row {
           </div>
         </div>
 
-        <!-- Extra Options: Subtitles -->
-        <div class="extra-options-row" style="display:flex; flex-wrap:wrap; gap:12px; margin:10px 0 14px 0; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:10px 14px; align-items:center; justify-content:space-between; backdrop-filter:blur(8px);">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--text-main); user-select:none;">
-            <input type="checkbox" id="subtitlesCheck" style="accent-color:var(--primary); width:17px; height:17px; cursor:pointer;">
-            <span>💬 تنزيل الترجمة المصاحبة (.srt إن توفرت)</span>
+        <!-- Extra Options: Subtitles, SponsorBlock, Split Chapters, Thumbnail (YTDLnis Parity) -->
+        <div class="extra-options-row" style="display:flex; flex-wrap:wrap; gap:12px; margin:10px 0 14px 0; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:10px 14px; align-items:center; justify-content:flex-start; backdrop-filter:blur(8px);">
+          <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--text-main); user-select:none;">
+            <input type="checkbox" id="subtitlesCheck" style="accent-color:var(--primary); width:16px; height:16px; cursor:pointer;">
+            <span>💬 ترجمة (.srt)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--text-main); user-select:none;" title="حذف فقرات الرعاية والإعلانات والمقدمات عبر SponsorBlock">
+            <input type="checkbox" id="sponsorblockCheck" style="accent-color:#10b981; width:16px; height:16px; cursor:pointer;">
+            <span>🛡️ SponsorBlock (تخطي الرعاية)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--text-main); user-select:none;" title="تقسيم الفيديو إلى ملفات منفصلة حسب الفصول">
+            <input type="checkbox" id="splitChaptersCheck" style="accent-color:#f59e0b; width:16px; height:16px; cursor:pointer;">
+            <span>✂️ تقسيم الفصول</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--text-main); user-select:none;" title="تضمين صورة الغلاف داخل ملف الفيديو أو الصوت">
+            <input type="checkbox" id="embedThumbCheck" style="accent-color:#8b5cf6; width:16px; height:16px; cursor:pointer;">
+            <span>🖼️ تضمين الغلاف</span>
           </label>
         </div>
 
         <div class="quality-selector-grid" id="qGrid"></div>
         <div class="download-actions-row">
           <button class="btn-start-download" id="dlBtn">⚡ تنزيل الآن</button>
+          <button class="btn-open-folder-main" type="button" onclick="openPcSchedulePrompt()" title="جدولة أو إضافة للطابور">🕒 جدولة / طابور</button>
           <button class="btn-open-folder-main" id="btnOpenFolderMain" type="button" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد التنزيلات">📁 فتح المجلد</button>
           <button class="btn-cancel-download" id="cancelDlBtn" type="button">🛑 إيقاف التنزيل</button>
         </div>
@@ -3011,6 +3032,73 @@ body.light-theme .youtube-account-row {
                       <input type="checkbox" id="soundToggle">
                       <span class="slider"></span>
                     </label>
+                  </div>
+                </div>
+
+                <!-- Aria2 External Downloader -->
+                <div class="settings-row">
+                  <div class="row-info">
+                    <div class="row-icon" style="color: #38bdf8; background: rgba(56, 189, 248, 0.12);">
+                      <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="row-texts">
+                      <div class="row-title">تسريع Aria2c (إن توفر)</div>
+                      <div class="row-desc">استخدام aria2c تلقائياً لتقسيم التحميل إلى 8 اتصالات متوازية</div>
+                    </div>
+                  </div>
+                  <div class="settings-control">
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="aria2Toggle">
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Filename Template -->
+                <div class="settings-row">
+                  <div class="row-info">
+                    <div class="row-icon" style="color: #a855f7; background: rgba(168, 85, 247, 0.12);">
+                      <i class="fas fa-file-signature"></i>
+                    </div>
+                    <div class="row-texts">
+                      <div class="row-title">قالب تسمية الملفات (Filename Template)</div>
+                      <div class="row-desc">مثال: %(uploader)s - %(title)s [%(resolution)s] (اتركه فارغاً للافتراضي)</div>
+                    </div>
+                  </div>
+                  <div class="settings-control">
+                    <input type="text" id="filenameTemplateInp" dir="ltr" placeholder="%(title)s [%(id)s]" class="custom-proxy-input" style="min-width:190px;">
+                  </div>
+                </div>
+
+                <!-- Custom yt-dlp Args -->
+                <div class="settings-row">
+                  <div class="row-info">
+                    <div class="row-icon" style="color: #f43f5e; background: rgba(244, 63, 94, 0.12);">
+                      <i class="fas fa-terminal"></i>
+                    </div>
+                    <div class="row-texts">
+                      <div class="row-title">أوامر yt-dlp مخصصة (Custom Command)</div>
+                      <div class="row-desc">مثال: --force-keyframes-at-cuts -S res:1080 --sub-langs ar,en</div>
+                    </div>
+                  </div>
+                  <div class="settings-control">
+                    <input type="text" id="customArgsInp" dir="ltr" placeholder="--force-keyframes-at-cuts" class="custom-proxy-input" style="min-width:190px;">
+                  </div>
+                </div>
+
+                <!-- YouTube PO Token -->
+                <div class="settings-row">
+                  <div class="row-info">
+                    <div class="row-icon" style="color: #f59e0b; background: rgba(245, 158, 11, 0.12);">
+                      <i class="fas fa-key"></i>
+                    </div>
+                    <div class="row-texts">
+                      <div class="row-title">YouTube PO Token (اختياري)</div>
+                      <div class="row-desc">لتجاوز قيود يوتيوب المتقدمة عند الحاجة (mweb+TOKEN)</div>
+                    </div>
+                  </div>
+                  <div class="settings-control">
+                    <input type="text" id="poTokenInp" dir="ltr" placeholder="web+..." class="custom-proxy-input" style="min-width:190px;">
                   </div>
                 </div>
               </div>
@@ -4521,6 +4609,18 @@ bindToggle('smartLiveDetectToggle', 'allowLive', '🎯 سيتم السماح ب�
 bindToggle('turboModeToggle', 'turboMode', '⚡ تم تفعيل وضع السرعة الفائقة', '🐢 تم إيقاف وضع السرعة الفائقة');
 bindToggle('autoUpdateToggle', 'autoUpdate', '🚀 سيتم فحص التحديثات تلقائياً', '🔕 تم إيقاف فحص التحديثات التلقائي');
 bindToggle('soundToggle', 'sound', '📳 تم تفعيل تنبيه الاهتزاز عند الاكتمال', '🔕 تم إيقاف تنبيه الاكتمال');
+bindToggle('aria2Toggle', 'useAria2', '⚡ تم تفعيل Aria2c عند توفره', 'تم إيقاف Aria2c');
+bindToggle('sponsorblockCheck', 'sponsorblockDefault', null, null);
+bindToggle('splitChaptersCheck', 'splitChaptersDefault', null, null);
+bindToggle('embedThumbCheck', 'embedThumbDefault', null, null);
+
+[['filenameTemplateInp', 'filenameTemplate'], ['customArgsInp', 'customArgs'], ['poTokenInp', 'poToken']].forEach(([elId, key]) => {
+  const inp = document.getElementById(elId);
+  if (inp) {
+    inp.value = getPref(key, '');
+    inp.addEventListener('change', () => setPref(key, inp.value.trim()));
+  }
+});
 
 // Sync Turbo mode stat badge on load and toggle
 const turboModeToggleEl = document.getElementById('turboModeToggle');
@@ -5663,6 +5763,13 @@ document.getElementById('dlBtn').addEventListener('click', async () => {
     ...gOpt,
     ...trimOpts,
     download_subtitles: Boolean(document.getElementById('subtitlesCheck')?.checked),
+    sponsorblock: Boolean(document.getElementById('sponsorblockCheck')?.checked),
+    split_chapters: Boolean(document.getElementById('splitChaptersCheck')?.checked),
+    embed_thumbnail: Boolean(document.getElementById('embedThumbCheck')?.checked),
+    use_aria2: Boolean(document.getElementById('aria2Toggle')?.checked),
+    filename_template: (document.getElementById('filenameTemplateInp')?.value || getPref('filenameTemplate', '')).trim(),
+    custom_args: (document.getElementById('customArgsInp')?.value || getPref('customArgs', '')).trim(),
+    po_token: (document.getElementById('poTokenInp')?.value || getPref('poToken', '')).trim(),
     ratelimit: Number(document.getElementById('speedLimitSelect')?.value || 0) * 1024,
     allow_live: Boolean(document.getElementById('smartLiveDetectToggle')?.checked),
     turbo: Boolean(document.getElementById('turboModeToggle')?.checked),
@@ -6134,7 +6241,7 @@ function incrementDlCounter() {
   num.style.animation = 'dlBadgeBump 0.35s ease';
 }
 
-let CURRENT_VERSION = '1.0.72';
+let CURRENT_VERSION = '1.0.73';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -6682,7 +6789,169 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch(_) {}
 });
 
+function buildPcCurrentOption() {
+  const trimOpts = typeof getTrimOptions === 'function' ? getTrimOptions() : { trim_start: null, trim_end: null };
+  return {
+    ...(gOpt || { type: 'video', ext: 'mp4', quality: '1080' }),
+    ...trimOpts,
+    download_subtitles: Boolean(document.getElementById('subtitlesCheck')?.checked),
+    sponsorblock: Boolean(document.getElementById('sponsorblockCheck')?.checked),
+    split_chapters: Boolean(document.getElementById('splitChaptersCheck')?.checked),
+    embed_thumbnail: Boolean(document.getElementById('embedThumbCheck')?.checked),
+    use_aria2: Boolean(document.getElementById('aria2Toggle')?.checked),
+    filename_template: (document.getElementById('filenameTemplateInp')?.value || getPref('filenameTemplate', '')).trim(),
+    custom_args: (document.getElementById('customArgsInp')?.value || getPref('customArgs', '')).trim(),
+    po_token: (document.getElementById('poTokenInp')?.value || getPref('poToken', '')).trim(),
+    ratelimit: Number(document.getElementById('speedLimitSelect')?.value || 0) * 1024,
+    allow_live: Boolean(document.getElementById('smartLiveDetectToggle')?.checked),
+    turbo: Boolean(document.getElementById('turboModeToggle')?.checked),
+    proxy: typeof getProxyValue === 'function' ? getProxyValue() : '',
+    cookies: typeof getCookieSource === 'function' ? getCookieSource() : 'none',
+    media_title: gData?.title || '',
+    media_uploader: gData?.uploader || '',
+    allow_duplicate: true,
+  };
+}
+
+function openPcBatchModal() {
+  document.getElementById('pcBatchModal')?.classList.add('active');
+}
+
+async function importPcBatchTxtFile() {
+  if (!window.pywebview?.api?.import_batch_file) {
+    toast('الاستيراد من .txt متاح داخل تطبيق الكمبيوتر');
+    return;
+  }
+  const res = await window.pywebview.api.import_batch_file();
+  if (res?.ok && Array.isArray(res.urls) && res.urls.length) {
+    const area = document.getElementById('pcBatchTextarea');
+    if (area) area.value = (area.value ? area.value + '\n' : '') + res.urls.join('\n');
+    toast(`✅ تم استيراد ${res.urls.length} رابط من ${res.filename || 'الملف'}`);
+  } else {
+    toast('لم يتم العثور على روابط في الملف');
+  }
+}
+
+async function submitPcBatchQueue() {
+  const raw = document.getElementById('pcBatchTextarea')?.value || '';
+  const urls = raw.split(/\r?\n/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+  if (!urls.length) {
+    toast('⚠️ أدخل رابطاً واحداً على الأقل');
+    return;
+  }
+  const typeVal = document.getElementById('pcBatchTypeSel')?.value || 'video';
+  const schedInp = document.getElementById('pcBatchSchedInp')?.value || '';
+  const schedMs = schedInp ? new Date(schedInp).getTime() : 0;
+  const opt = {
+    ...buildPcCurrentOption(),
+    type: typeVal === 'audio' ? 'audio' : 'video',
+    ext: typeVal === 'audio' ? 'mp3' : 'mp4',
+    quality: typeVal === 'audio' ? '320' : '1080',
+  };
+  if (window.pywebview?.api?.enqueue_batch_downloads) {
+    const res = await window.pywebview.api.enqueue_batch_downloads(urls, opt, opt.cookies, schedMs || null);
+    document.getElementById('pcBatchModal')?.classList.remove('active');
+    toast(`🚀 تم إضافة ${res?.added || urls.length} رابط إلى الطابور`);
+    openPcQueueModal();
+  }
+}
+
+function openPcSchedulePrompt() {
+  if (!gUrl) {
+    toast('أدخل رابطاً وفحصه أولاً');
+    return;
+  }
+  document.getElementById('pcScheduleModal')?.classList.add('active');
+}
+
+async function confirmPcScheduleItem() {
+  const schedVal = document.getElementById('pcScheduleTimeInp')?.value || '';
+  const schedMs = schedVal ? new Date(schedVal).getTime() : 0;
+  if (window.pywebview?.api?.enqueue_download) {
+    await window.pywebview.api.enqueue_download(gUrl, buildPcCurrentOption(), getCookieSource(), schedMs || null);
+    document.getElementById('pcScheduleModal')?.classList.remove('active');
+    toast(schedMs > Date.now() ? '🕒 تمت جدولة التنزيل بنجاح' : '📥 تمت الإضافة للطابور');
+    openPcQueueModal();
+  }
+}
+
+async function openPcQueueModal() {
+  document.getElementById('pcQueueModal')?.classList.add('active');
+  await renderPcQueueModal();
+}
+
+window.renderPcQueueModal = async function() {
+  const box = document.getElementById('pcQueueListBox');
+  if (!box || !window.pywebview?.api?.get_download_queue) return;
+  const items = await window.pywebview.api.get_download_queue();
+  if (!items || !items.length) {
+    box.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">الطابور والجدولة فارغان حالياً</div>';
+    return;
+  }
+  const labels = { downloading: '⬇️ جاري التنزيل', queued: '⏳ في الطابور', scheduled: '🕒 مجدول', completed: '✅ مكتمل', failed: '❌ فشل', cancelled: '🛑 ملغي' };
+  box.innerHTML = items.map(it => {
+    const st = labels[it.status] || it.status;
+    const schedTxt = it.status === 'scheduled' && it.schedule_at_ms ? (' • ' + new Date(it.schedule_at_ms).toLocaleString('ar-EG')) : '';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:700;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.title || it.url)}</div>
+        <div style="font-size:0.74rem;color:#94a3b8;margin-top:2px;">${st}${schedTxt}${it.error ? ' — ' + escapeHtml(it.error) : ''}</div>
+      </div>
+      <button type="button" onclick="window.pywebview.api.cancel_queue_item('${it.id}').then(renderPcQueueModal)" style="background:rgba(244,63,94,0.14);border:none;color:#fb7185;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:0.75rem;font-weight:700;">حذف</button>
+    </div>`;
+  }).join('');
+};
+
 </script>
+
+<!-- Batch & Multi-URL Modal (PC) -->
+<div class="modal-overlay" id="pcBatchModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="modal-box" style="max-width:540px;width:92%;padding:20px;border-radius:20px;background:#0f172a;border:1px solid rgba(255,255,255,0.12);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:1.05rem;">📄 تنزيل دفعة روابط أو ملف .txt</h3>
+      <button type="button" onclick="document.getElementById('pcBatchModal').classList.remove('active')" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;">✕</button>
+    </div>
+    <textarea id="pcBatchTextarea" rows="6" dir="ltr" placeholder="https://youtube.com/watch?v=...&#10;https://tiktok.com/..." style="width:100%;padding:12px;border-radius:12px;background:#070a13;border:1px solid rgba(255,255,255,0.12);color:#f8fafc;resize:vertical;font-size:0.84rem;"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;">
+      <button type="button" onclick="importPcBatchTxtFile()" style="background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700;font-size:0.8rem;">📂 استيراد ملف .txt</button>
+      <select id="pcBatchTypeSel" style="padding:8px 10px;border-radius:10px;background:#070a13;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:0.82rem;">
+        <option value="video">🎬 فيديو (1080p MP4)</option>
+        <option value="audio">🎵 صوت (MP3 320k)</option>
+      </select>
+      <input type="datetime-local" id="pcBatchSchedInp" title="اختياري: جدولة الدفعة" style="padding:7px 10px;border-radius:10px;background:#070a13;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:0.8rem;">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+      <button type="button" onclick="submitPcBatchQueue()" style="background:linear-gradient(135deg,#0284c7,#2563eb);border:none;color:#fff;padding:10px 20px;border-radius:12px;cursor:pointer;font-weight:800;">🚀 إضافة للطابور</button>
+    </div>
+  </div>
+</div>
+
+<!-- Single Schedule Modal (PC) -->
+<div class="modal-overlay" id="pcScheduleModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="modal-box" style="max-width:420px;width:92%;padding:20px;border-radius:20px;background:#0f172a;border:1px solid rgba(255,255,255,0.12);">
+    <h3 style="margin:0 0 10px 0;font-size:1.05rem;">🕒 جدولة التنزيل أو إضافته للطابور</h3>
+    <p style="font-size:0.82rem;color:#94a3b8;margin-bottom:12px;">اختر وقت البدء المجدول (أو اتركه فارغاً للإضافة للطابور فوراً):</p>
+    <input type="datetime-local" id="pcScheduleTimeInp" style="width:100%;padding:10px;border-radius:12px;background:#070a13;border:1px solid rgba(255,255,255,0.12);color:#fff;margin-bottom:14px;">
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" onclick="document.getElementById('pcScheduleModal').classList.remove('active')" style="background:rgba(255,255,255,0.08);border:none;color:#fff;padding:9px 14px;border-radius:10px;cursor:pointer;">إلغاء</button>
+      <button type="button" onclick="confirmPcScheduleItem()" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#fff;padding:9px 18px;border-radius:10px;cursor:pointer;font-weight:800;">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Queue & Schedule Modal (PC) -->
+<div class="modal-overlay" id="pcQueueModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="modal-box" style="max-width:560px;width:92%;padding:20px;border-radius:20px;background:#0f172a;border:1px solid rgba(255,255,255,0.12);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:1.05rem;">⚡ طابور التنزيلات والجدولة</h3>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="window.pywebview.api.clear_queue_history().then(renderPcQueueModal)" style="background:rgba(255,255,255,0.08);border:none;color:#cbd5e1;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:0.75rem;">مسح المكتمل</button>
+        <button type="button" onclick="document.getElementById('pcQueueModal').classList.remove('active')" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div id="pcQueueListBox" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;"></div>
+  </div>
+</div>
 
 <!-- Drag and Drop Fullscreen Overlay -->
 <div id="dragDropOverlay" style="position:fixed; inset:0; z-index:99999; background:rgba(7,10,20,0.88); backdrop-filter:blur(14px); display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; pointer-events:none; border:3px dashed #38bdf8; margin:14px; border-radius:24px; transition:all 0.25s;">

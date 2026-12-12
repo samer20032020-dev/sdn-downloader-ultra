@@ -120,11 +120,12 @@
       const quality = option.quality || (isAudio ? '320' : '1080');
       const ext = isAudio ? (option.ext || 'mp3') : 'mp4';
 
+      const taskId = option.task_id || generateId();
       // إنشاء عنصر تنزيل محاكي
       const downloadItem = {
-        id: generateId(),
+        id: taskId,
         url: url,
-        title: 'جاري التحضير...',
+        title: option.media_title || 'جاري التحضير...',
         quality: quality,
         ext: ext,
         type: isAudio ? 'audio' : 'video',
@@ -145,9 +146,10 @@
       // تحديث واجهة التقدم إذا كانت موجودة
       if (window.updateProgress) {
         window.updateProgress({
+          task_id: taskId,
           status: 'downloading',
           percent: 0,
-          msg: '🚀 جاري 준비 التحميل... (نسخة متصفح)',
+          msg: '🚀 جاري التحضير... (نسخة متصفح)',
           item_title: downloadItem.title,
           speed_str: 'جاري الاتصال...',
           downloaded_str: '0 KB',
@@ -174,6 +176,7 @@
 
         if (window.updateProgress) {
           window.updateProgress({
+            task_id: taskId,
             status: 'downloading',
             percent: progress,
             msg: '⬇️ جاري التحميل...',
@@ -187,9 +190,9 @@
         if (progress >= 95) {
           clearInterval(interval);
           setTimeout(() => {
-            downloadItem.status = 'finished';
+            downloadItem.status = 'complete';
             downloadItem.progress = 100;
-            downloadItem.title = 'ملف وسائط (' + ext.toUpperCase() + ')';
+            downloadItem.title = option.media_title || ('ملف وسائط (' + ext.toUpperCase() + ')');
             downloadItem.filepath = '/sdn_downloads/' + downloadItem.id + '.' + ext;
 
             const currentDownloads2 = getStorage(STORAGE_KEYS.DOWNLOADS, []);
@@ -201,13 +204,13 @@
 
             if (window.updateProgress) {
               window.updateProgress({
-                status: 'finished',
+                task_id: taskId,
+                status: 'complete',
                 percent: 100,
                 msg: '🎉 اكتمل التحميل بنجاح! (نسخة متصفح)',
                 item_title: downloadItem.title,
-                speed_str: '',
-                downloaded_str: '10000 KB',
-                total_str: '10000 KB'
+                filepath: downloadItem.filepath,
+                count: 1
               });
             }
 
@@ -331,12 +334,61 @@
     // === تعيين رابط مشترك ===
     setSharedUrl: function(url) {
       setStorage('sdn_shared_url', url);
+    },
+
+    openInAppBrowser: function(startUrl) {
+      return this.openYouTubeBrowser(startUrl);
+    },
+
+    cancelDownloadTask: function(taskId) {
+      return this.cancelDownload();
+    },
+
+    scheduleDownload: function(taskId, url, optionJson, triggerAtMs) {
+      return true;
+    },
+
+    cancelScheduledDownload: function(taskId) {
+      return true;
+    },
+
+    pickBatchTxtFile: function() {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.txt,text/plain';
+      inp.onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const urls = (String(r.result || '').match(/https?:\/\/[^\s<>"'\]]+/g) || []).slice(0, 200);
+          if (window.handleBatchTxtUrls) window.handleBatchTxtUrls(urls);
+        };
+        r.readAsText(f);
+      };
+      inp.click();
+    },
+
+    readClipboardUrl: function() {
+      return '';
+    },
+
+    openMediaFile: function(path) {
+      alert('📂 تشغيل الملف:\n' + path);
+      return true;
+    },
+
+    shareMediaFile: function(path) {
+      alert('📤 مشاركة الملف:\n' + path);
+      return true;
     }
 
   };
 
-  // ---------- تعيين الواجهة على النافذة ----------
-  window.androidInterface = AndroidBridge;
+  // ---------- تعيين الواجهة على النافذة (بدون استبدال واجهة أندرويد الأصلية) ----------
+  if (!window.androidInterface) {
+    window.androidInterface = AndroidBridge;
+  }
 
   // ---------- إشعار المستخدم بأن هذه نسخة متصفح ----------
   // يمكن تفعيله أو تعطيله حسب الحاجة

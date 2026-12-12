@@ -1871,6 +1871,120 @@ def _is_major_platform(url: str) -> bool:
         return False
 
 
+def _sanitize_filename_template(
+    raw_template: str | None,
+    *,
+    is_playlist: bool,
+    quality_tag: str,
+    run_token: str,
+) -> str:
+    """Build a safe yt-dlp filename template matching YTDLnis custom templates or SDN defaults."""
+    tmpl = str(raw_template or "").strip()
+    if tmpl:
+        tmpl = re.sub(r"^[A-Za-z]:", "", tmpl).replace("\\", "/").lstrip("/")
+        tmpl = "/".join(seg for seg in tmpl.split("/") if seg and seg not in (".", ".."))
+        tmpl = re.sub(r'[<>:"|?*\x00-\x1f]+', "_", tmpl).strip(" .")
+    if not tmpl:
+        if is_playlist:
+            return f"%(playlist_index,autonumber)03d - %(title).160B [%(id)s] [{quality_tag}].%(ext)s"
+        return f"%(title).180B [%(id)s] [{quality_tag}] [{run_token}].%(ext)s"
+    if "%(ext)" not in tmpl:
+        tmpl = f"{tmpl}.%(ext)s"
+    if is_playlist and "%(playlist_index" not in tmpl:
+        tmpl = f"%(playlist_index,autonumber)03d - {tmpl}"
+    return tmpl
+
+
+_ALL_SPONSORBLOCK_CATS = [
+    "sponsor",
+    "intro",
+    "outro",
+    "selfpromo",
+    "preview",
+    "filler",
+    "interaction",
+    "music_offtopic",
+]
+
+
+def _parse_sponsorblock_categories(raw: Any) -> list[str]:
+    if not raw or raw is True:
+        return ["sponsor", "selfpromo", "interaction", "intro", "outro"]
+    if isinstance(raw, (list, tuple, set)):
+        items = [str(x).strip().lower() for x in raw if str(x).strip()]
+    else:
+        items = [x.strip().lower() for x in str(raw).split(",") if x.strip()]
+    if "all" in items:
+        return list(_ALL_SPONSORBLOCK_CATS)
+    valid = [x for x in items if x in _ALL_SPONSORBLOCK_CATS]
+    return valid or ["sponsor", "selfpromo", "interaction", "intro", "outro"]
+
+
+def _apply_safe_custom_ytdlp_args(ydl_options: dict[str, Any], custom_args: str | None) -> None:
+    """Safely parse user-supplied yt-dlp flags (like YTDLnis Custom Commands) excluding shell/path escape flags."""
+    raw = str(custom_args or "").strip()
+    if not raw:
+        return
+    import shlex
+    try:
+        tokens = shlex.split(raw, posix=True)
+    except ValueError:
+        tokens = raw.split()
+    blocked_flags = {
+        "--exec", "--exec-before-download", "-o", "--output", "-P", "--paths",
+        "-a", "--batch-file", "--cookies", "--cookies-from-browser",
+        "--config-location", "--config-locations", "--download-archive",
+    }
+    filtered: list[str] = []
+    skip_next = False
+    for tok in tokens:
+        if skip_next:
+            skip_next = False
+            continue
+        flag = tok.split("=", 1)[0].lower()
+        if flag in blocked_flags:
+            if "=" not in tok:
+                skip_next = True
+            continue
+        filtered.append(tok)
+    if not filtered:
+        return
+    try:
+        _, _, _, baseline_opts = yt_dlp.parse_options([])
+        _, _, _, parsed_opts = yt_dlp.parse_options(filtered)
+    except BaseException:
+        # Lightweight fallback for common flags if parser is mocked or unavailable
+        if "--force-keyframes-at-cuts" in filtered:
+            ydl_options["force_keyframes_at_cuts"] = True
+        if "--no-check-certificates" in filtered or "--no-check-certificate" in filtered:
+            ydl_options["nocheckcertificate"] = True
+        if "--geo-bypass" in filtered:
+            ydl_options["geo_bypass"] = True
+        return
+    safe_keys = {
+        "format_sort", "format_sort_force", "concurrent_fragment_downloads",
+        "ratelimit", "nocheckcertificate", "geo_bypass", "geo_bypass_country",
+        "force_keyframes_at_cuts", "subtitleslangs", "subtitlesformat",
+        "writesubtitles", "writeautomaticsub", "extractor_args",
+        "retries", "fragment_retries", "compat_opts", "age_limit",
+        "ignoreerrors", "hls_prefer_native", "sleep_interval",
+    }
+    for key in safe_keys:
+        if key not in parsed_opts or parsed_opts[key] is None:
+            continue
+        if parsed_opts[key] == baseline_opts.get(key):
+            continue
+        if key == "extractor_args" and isinstance(parsed_opts[key], dict):
+            existing = ydl_options.setdefault("extractor_args", {})
+            for ext_k, ext_v in parsed_opts[key].items():
+                if isinstance(ext_v, dict):
+                    existing.setdefault(ext_k, {}).update(ext_v)
+                else:
+                    existing[ext_k] = ext_v
+        else:
+            ydl_options[key] = parsed_opts[key]
+
+
 class MediaDownloader:
     def __init__(self, browser_sniffer: Callable[[str], dict[str, Any] | None] | None = None) -> None:
         self.ffmpeg_path = get_ffmpeg_path()
@@ -2210,6 +2324,12 @@ class MediaDownloader:
                 continue
         selected_indices.sort()
 
+        rel_tmpl = _sanitize_filename_template(
+            option.get("filename_template"),
+            is_playlist=is_playlist,
+            quality_tag=quality_tag,
+            run_token=run_token,
+        )
         if is_playlist:
             target_save_dir = option.get("playlist_dir")
             if not target_save_dir:
@@ -2223,17 +2343,9 @@ class MediaDownloader:
                 os.makedirs(target_save_dir, exist_ok=True)
             except OSError:
                 target_save_dir = save_dir
-
-            template = os.path.join(
-                target_save_dir,
-                f"%(playlist_index,autonumber)03d - %(title).160B [%(id)s] [{quality_tag}].%(ext)s",
-            )
         else:
             target_save_dir = save_dir
-            template = os.path.join(
-                save_dir,
-                f"%(title).180B [%(id)s] [{quality_tag}] [{run_token}].%(ext)s",
-            )
+        template = os.path.join(target_save_dir, rel_tmpl)
 
         captured_files: list[str] = []
         captured_lock = threading.Lock()
@@ -2506,7 +2618,14 @@ class MediaDownloader:
         if option.get("download_subtitles"):
             ydl_options["writesubtitles"] = True
             ydl_options["writeautomaticsub"] = True
-            ydl_options["subtitleslangs"] = ["ar", "en", "ar.*", "en.*"]
+            sub_langs_raw = str(option.get("subtitle_langs") or "ar,en").strip()
+            sub_langs = [s.strip() for s in sub_langs_raw.split(",") if s.strip()] or ["ar", "en"]
+            expanded_langs: list[str] = []
+            for lg in sub_langs:
+                expanded_langs.append(lg)
+                if ".*" not in lg:
+                    expanded_langs.append(f"{lg}.*")
+            ydl_options["subtitleslangs"] = expanded_langs
             ydl_options["subtitlesformat"] = "srt/best"
             # Subtitle download errors or 429 rate limits must never abort the video download
             ydl_options["ignoreerrors"] = True
@@ -2518,7 +2637,27 @@ class MediaDownloader:
         _apply_cookies(ydl_options, browser_cookies)
 
         turbo_active = option.get("turbo", True)
-        ydl_options["concurrent_fragment_downloads"] = 16 if turbo_active else 8
+        try:
+            cf_override = int(option.get("concurrent_fragments") or 0)
+        except (TypeError, ValueError):
+            cf_override = 0
+        ydl_options["concurrent_fragment_downloads"] = max(1, min(32, cf_override or (16 if turbo_active else 8)))
+
+        if option.get("use_aria2") and shutil.which("aria2c"):
+            ydl_options["external_downloader"] = "aria2c"
+            ydl_options["external_downloader_args"] = {"aria2c": ["-x", "8", "-s", "8", "-k", "1M"]}
+
+        po_token = str(option.get("po_token") or "").strip()
+        yt_client = str(option.get("yt_player_client") or "").strip()
+        if po_token or yt_client:
+            yt_args = ydl_options.setdefault("extractor_args", {}).setdefault("youtube", {})
+            if po_token:
+                yt_args["po_token"] = [po_token]
+            if yt_client:
+                yt_args["player_client"] = [c.strip() for c in yt_client.split(",") if c.strip()]
+
+        if option.get("force_keyframes_at_cuts"):
+            ydl_options["force_keyframes_at_cuts"] = True
 
         filter_fn = item_duplicate_filter
         if not option.get("allow_live", True):
@@ -2533,6 +2672,18 @@ class MediaDownloader:
         ydl_options["match_filter"] = filter_fn
 
         postprocessors: list[dict[str, Any]] = []
+        if option.get("sponsorblock"):
+            sb_cats = _parse_sponsorblock_categories(option.get("sponsorblock_categories"))
+            postprocessors.append({"key": "SponsorBlock", "categories": sb_cats, "when": "after_filter"})
+            if str(option.get("sponsorblock_mode") or "remove").lower() != "mark":
+                postprocessors.append(
+                    {
+                        "key": "ModifyChapters",
+                        "remove_sponsor_segments": set(sb_cats),
+                        "force_keyframes": bool(option.get("force_keyframes_at_cuts", False)),
+                    }
+                )
+
         if is_audio:
             codec = output_ext if output_ext in {"mp3", "m4a", "flac", "wav", "opus"} else "mp3"
             extract_audio: dict[str, Any] = {
@@ -2542,12 +2693,42 @@ class MediaDownloader:
             if codec == "mp3":
                 extract_audio["preferredquality"] = str(option.get("quality") or "320")
             postprocessors.append(extract_audio)
-            if not is_playlist:
-                postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True})
+            if option.get("embed_metadata", True) and not is_playlist:
+                postprocessors.append(
+                    {
+                        "key": "FFmpegMetadata",
+                        "add_metadata": True,
+                        "add_chapters": bool(option.get("embed_chapters", True)),
+                    }
+                )
         else:
             ydl_options["merge_output_format"] = "mp4"
-            postprocessors.append({"key": "FFmpegMetadata", "add_metadata": True})
+            if option.get("download_subtitles") and option.get("embed_subtitles"):
+                postprocessors.append({"key": "FFmpegEmbedSubtitle"})
+            if option.get("embed_metadata", True):
+                postprocessors.append(
+                    {
+                        "key": "FFmpegMetadata",
+                        "add_metadata": True,
+                        "add_chapters": bool(option.get("embed_chapters", True)),
+                    }
+                )
+
+        if option.get("embed_thumbnail"):
+            thumb_codec = output_ext if is_audio else "mp4"
+            if thumb_codec in {"mp3", "m4a", "mp4", "mkv", "opus", "flac", "mka", "mov"}:
+                ydl_options["writethumbnail"] = True
+                postprocessors.append({"key": "EmbedThumbnail"})
+
+        if option.get("split_chapters"):
+            postprocessors.append({"key": "SplitChapters", "force_keyframes": bool(option.get("force_keyframes_at_cuts", False))})
+            ydl_options["outtmpl"] = {
+                "default": template,
+                "chapter": os.path.join(target_save_dir, "%(title).100B - %(section_number)03d %(section_title).80B.%(ext)s"),
+            }
+
         ydl_options["postprocessors"] = postprocessors
+        _apply_safe_custom_ytdlp_args(ydl_options, option.get("custom_args"))
 
         class _YDLDownloadLogger:
             def __init__(self):

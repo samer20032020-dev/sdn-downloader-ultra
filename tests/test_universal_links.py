@@ -409,6 +409,76 @@ class UniversalLinksTests(unittest.TestCase):
                         tmp_dir,
                     )
 
+    def test_ytdlnis_sponsorblock_chapters_thumbnail_and_custom_args(self):
+        tmpl = downloader._sanitize_filename_template(
+            "../../%(uploader)s - %(title)s",
+            is_playlist=False,
+            quality_tag="1080p",
+            run_token="tok",
+        )
+        self.assertNotIn("..", tmpl)
+        self.assertTrue(tmpl.endswith(".%(ext)s"))
+
+        dl = downloader.MediaDownloader()
+        captured_opts = {}
+
+        class CaptureYDL:
+            def __init__(self, opts):
+                captured_opts.update(opts)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                out_p = captured_opts["outtmpl"]["default"] if isinstance(captured_opts["outtmpl"], dict) else captured_opts["outtmpl"]
+                fake_file = out_p.replace("%(uploader)s", "Chan").replace("%(title)s", "Vid").replace("%(ext)s", "mp4")
+                os.makedirs(os.path.dirname(fake_file), exist_ok=True)
+                with open(fake_file, "wb") as f:
+                    f.write(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 1024)
+                return {"id": "abc", "title": "Vid", "filepath": fake_file}
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch.object(downloader.yt_dlp, "YoutubeDL", CaptureYDL):
+                res = dl.download(
+                    "https://youtube.com/watch?v=dQw4w9WgXcQ",
+                    {
+                        "format_id": "best",
+                        "ext": "mp4",
+                        "type": "video",
+                        "sponsorblock": True,
+                        "sponsorblock_categories": "sponsor,intro",
+                        "split_chapters": True,
+                        "embed_thumbnail": True,
+                        "download_subtitles": True,
+                        "embed_subtitles": True,
+                        "filename_template": "%(uploader)s - %(title)s",
+                        "po_token": "web+TESTTOKEN",
+                        "custom_args": '--force-keyframes-at-cuts --exec "calc.exe"',
+                    },
+                    tmp_dir,
+                )
+            self.assertTrue(os.path.isfile(res["filepath"]))
+            pp_keys = [p["key"] for p in captured_opts.get("postprocessors", [])]
+            self.assertIn("SponsorBlock", pp_keys)
+            self.assertIn("ModifyChapters", pp_keys)
+            self.assertIn("SplitChapters", pp_keys)
+            self.assertIn("EmbedThumbnail", pp_keys)
+            self.assertIn("FFmpegEmbedSubtitle", pp_keys)
+            self.assertTrue(captured_opts.get("force_keyframes_at_cuts"))
+            self.assertNotIn("exec", captured_opts)
+            self.assertEqual(captured_opts.get("extractor_args", {}).get("youtube", {}).get("po_token"), ["web+TESTTOKEN"])
+
+    def test_sanitize_custom_args_blocks_dangerous_flags(self):
+        opts = {}
+        downloader._apply_safe_custom_ytdlp_args(opts, '--exec "rm -rf /" -o /tmp/evil --force-keyframes-at-cuts --no-check-certificates')
+        self.assertTrue(opts.get("force_keyframes_at_cuts"))
+        self.assertTrue(opts.get("nocheckcertificate"))
+        self.assertNotIn("exec", opts)
+        self.assertNotIn("outtmpl", opts)
+
 
 if __name__ == "__main__":
     unittest.main()

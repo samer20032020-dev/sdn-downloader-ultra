@@ -1968,6 +1968,16 @@ class DownloaderBridgeAPI:
         self._sniffer_win = None
         self._sniffer_active = False
         self._sniffer_events = []
+        self._queue_lock = threading.Lock()
+        self._queue_items = self._load_queue_items()
+        self._active_queue_id = None
+        self._scheduler_stop = threading.Event()
+        self._scheduler_thread = threading.Thread(
+            target=self._queue_scheduler_loop,
+            daemon=True,
+            name="SDN-QueueScheduler",
+        )
+        self._scheduler_thread.start()
         
         ExtensionHTTPHandler.bridge_api = self
         MediaHTTPHandler.bridge_api = self
@@ -3258,6 +3268,160 @@ class DownloaderBridgeAPI:
         return {'cancelled': True}
 
     # ================================================================
+    # YTDLnis Queue, Scheduler & Batch .txt Management
+    # ================================================================
+    @staticmethod
+    def _get_queue_file():
+        return os.path.join(os.path.expanduser("~"), ".sdn_queue.json")
+
+    def _load_queue_items(self):
+        try:
+            qfile = self._get_queue_file()
+            if os.path.isfile(qfile):
+                with open(qfile, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                if isinstance(data, list):
+                    for item in data:
+                        if item.get('status') == 'downloading':
+                            item['status'] = 'queued'
+                    return data[-200:]
+        except Exception:
+            pass
+        return []
+
+    def _save_queue_items(self):
+        try:
+            with open(self._get_queue_file(), 'w', encoding='utf-8') as f:
+                json.dump(self._queue_items[-200:], f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            _log.debug(f"Save queue failed: {e}")
+
+    def _notify_queue_updated(self):
+        if self._window:
+            try:
+                self._window.evaluate_js("if (window.renderPcQueueModal) window.renderPcQueueModal();")
+            except Exception:
+                pass
+
+    def _queue_scheduler_loop(self):
+        while not self._scheduler_stop.is_set():
+            try:
+                self._dispatch_next_queue_item()
+            except Exception as ex:
+                _log.debug(f"Queue scheduler error: {ex}")
+            self._scheduler_stop.wait(timeout=5.0)
+
+    def _dispatch_next_queue_item(self):
+        if self._download_thread and self._download_thread.is_alive():
+            return
+        now_ms = int(time.time() * 1000)
+        picked = None
+        with self._queue_lock:
+            for item in self._queue_items:
+                st = item.get('status')
+                sched = int(item.get('schedule_at_ms') or 0)
+                if st == 'queued' or (st == 'scheduled' and sched <= now_ms):
+                    item['status'] = 'downloading'
+                    picked = item
+                    self._active_queue_id = item['id']
+                    break
+            if picked:
+                self._save_queue_items()
+        if picked:
+            self._notify_queue_updated()
+            res = self.start_download(
+                picked['url'],
+                picked.get('option') or {},
+                browser_cookies=picked.get('cookies', 'none'),
+            )
+            if not res.get('started'):
+                with self._queue_lock:
+                    picked['status'] = 'failed'
+                    picked['error'] = res.get('error') or 'تعذر البدء'
+                    self._active_queue_id = None
+                    self._save_queue_items()
+                self._notify_queue_updated()
+
+    def enqueue_download(self, url, option, browser_cookies='none', schedule_at_ms=None):
+        clean_u = str(url or '').strip()
+        if not clean_u:
+            return {'ok': False, 'error': 'رابط غير صالح'}
+        now_ms = int(time.time() * 1000)
+        sched_ms = int(schedule_at_ms or 0)
+        item_id = f"q_{now_ms}_{abs(hash(clean_u)) % 10000}"
+        item = {
+            'id': item_id,
+            'url': clean_u,
+            'title': (option or {}).get('media_title') or (option or {}).get('title') or clean_u[:80],
+            'option': dict(option or {}),
+            'cookies': browser_cookies or 'none',
+            'schedule_at_ms': sched_ms,
+            'status': 'scheduled' if sched_ms > now_ms + 2000 else 'queued',
+            'created_at_ms': now_ms,
+            'error': '',
+        }
+        with self._queue_lock:
+            self._queue_items.insert(0, item)
+            self._save_queue_items()
+        self._notify_queue_updated()
+        if item['status'] == 'queued':
+            threading.Thread(target=self._dispatch_next_queue_item, daemon=True).start()
+        return {'ok': True, 'item': item}
+
+    def enqueue_batch_downloads(self, urls, option, browser_cookies='none', schedule_at_ms=None):
+        added = 0
+        for raw_u in (urls or []):
+            u = str(raw_u or '').strip()
+            if u.startswith(('http://', 'https://')):
+                opt_copy = dict(option or {})
+                opt_copy['allow_duplicate'] = True
+                res = self.enqueue_download(u, opt_copy, browser_cookies=browser_cookies, schedule_at_ms=schedule_at_ms)
+                if res.get('ok'):
+                    added += 1
+        return {'ok': True, 'added': added}
+
+    def get_download_queue(self):
+        with self._queue_lock:
+            return list(self._queue_items)
+
+    def cancel_queue_item(self, item_id):
+        with self._queue_lock:
+            before = len(self._queue_items)
+            self._queue_items = [x for x in self._queue_items if x.get('id') != item_id]
+            self._save_queue_items()
+        self._notify_queue_updated()
+        return {'ok': len(self._queue_items) != before}
+
+    def clear_queue_history(self):
+        with self._queue_lock:
+            self._queue_items = [x for x in self._queue_items if x.get('status') in ('downloading', 'queued', 'scheduled')]
+            self._save_queue_items()
+        self._notify_queue_updated()
+        return {'ok': True}
+
+    def import_batch_file(self):
+        if not self._window:
+            return {'ok': False, 'urls': []}
+        try:
+            result = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=('Text files (*.txt)', 'All files (*.*)'),
+            )
+            if not result:
+                return {'ok': False, 'urls': []}
+            fp = result[0]
+            with open(fp, 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
+            urls = []
+            for m in re.findall(r'https?://[^\s<>"\'\]]+', content):
+                if m not in urls:
+                    urls.append(m)
+            return {'ok': True, 'urls': urls, 'filename': os.path.basename(fp)}
+        except Exception as e:
+            return {'ok': False, 'urls': [], 'error': str(e)}
+
+    # ================================================================
     # Playlist Session Persistence & Automatic Resumption System
     # ================================================================
     @staticmethod
@@ -4384,6 +4548,15 @@ class DownloaderBridgeAPI:
                     'date': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
                 })
             
+            if self._active_queue_id:
+                with self._queue_lock:
+                    for qx in self._queue_items:
+                        if qx.get('id') == self._active_queue_id:
+                            qx['status'] = 'completed'
+                            qx['filepath'] = result.get('filepath') or ''
+                    self._save_queue_items()
+                self._notify_queue_updated()
+
             if self._window:
                 try:
                     payload = {
@@ -4407,6 +4580,14 @@ class DownloaderBridgeAPI:
             except Exception:
                 error_message = str(e)
             _log.error(f"Download failed after {elapsed:.1f}s: {error_message}")
+            if self._active_queue_id:
+                with self._queue_lock:
+                    for qx in self._queue_items:
+                        if qx.get('id') == self._active_queue_id:
+                            qx['status'] = 'cancelled' if 'إلغاء' in error_message else 'failed'
+                            qx['error'] = error_message
+                    self._save_queue_items()
+                self._notify_queue_updated()
             if self._window:
                 try:
                     payload = {
@@ -4418,6 +4599,8 @@ class DownloaderBridgeAPI:
                     _log.warning(f"Error evaluate_js error: {ex}")
         finally:
             self._download_thread = None
+            self._active_queue_id = None
+            threading.Thread(target=self._dispatch_next_queue_item, daemon=True).start()
 
     def resize_window(self, width, height):
         if self._window:
@@ -4939,6 +5122,10 @@ def main():
     api.set_window(window)
 
     def on_main_closing():
+        try:
+            api._scheduler_stop.set()
+        except Exception:
+            pass
         if getattr(api, '_youtube_browser_win', None) is not None:
             try:
                 api._main_hidden_by_user = True

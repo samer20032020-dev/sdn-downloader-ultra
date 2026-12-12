@@ -3,6 +3,8 @@ package com.sdn.downloader.ultra;
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -16,15 +18,21 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.provider.Settings;
+import android.text.InputType;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -33,7 +41,10 @@ import android.webkit.WebViewClient;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -71,11 +82,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -88,18 +103,26 @@ public class MainActivity extends BridgeActivity {
     private static final int REQUEST_CODE_PICK_FOLDER = 9999;
     private static final int REQUEST_CODE_PICK_COOKIE = 9998;
     private static final int REQUEST_CODE_PERMISSIONS = 9997;
+    private static final int REQUEST_CODE_PICK_BATCH = 9996;
     private static final long YTDLP_UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L;
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static final String PREFS_TREE_URI = "sdn_tree_uri";
+    private static final String PREFS_SCHEDULED_TASKS = "sdn_scheduled_tasks_v1";
     private static final String PUBLIC_FOLDER_NAME = "SDN Downloader";
     private static final String ANDROID_CHROME_UA =
         "Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36";
 
     private final Map<String, JSONObject> resolvedSourceCache = new ConcurrentHashMap<>();
+    private final Map<String, String> activeProcessIds = new ConcurrentHashMap<>();
+    private final Set<String> cancelledTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final Map<String, ScheduledFuture<?>> scheduledFutures = new ConcurrentHashMap<>();
 
-    private final ExecutorService mediaExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService mediaExecutor = Executors.newFixedThreadPool(3);
+    private final ExecutorService fetchExecutor = Executors.newCachedThreadPool();
     private final ExecutorService updateExecutor = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService schedulerExecutor = Executors.newScheduledThreadPool(1);
     private final AtomicBoolean mediaBusy = new AtomicBoolean(false);
+    private final AtomicInteger activeDownloadCount = new AtomicInteger(0);
     private final AtomicBoolean cancellationRequested = new AtomicBoolean(false);
     private volatile boolean mediaEngineReady = false;
     private volatile String activeProcessId = "";
@@ -111,7 +134,8 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         handleIntent(getIntent());
         setupAndroidBridge();
-        mediaExecutor.execute(this::initializeMediaEngine);
+        fetchExecutor.execute(this::initializeMediaEngine);
+        restoreScheduledDownloads();
     }
 
     @Override
@@ -135,10 +159,12 @@ public class MainActivity extends BridgeActivity {
             }
         } catch (Exception ignored) {
         }
-        if (!mediaBusy.get()) {
+        if (activeDownloadCount.get() == 0) {
             mediaExecutor.shutdownNow();
         }
+        fetchExecutor.shutdownNow();
         updateExecutor.shutdownNow();
+        schedulerExecutor.shutdownNow();
         super.onDestroy();
     }
 
@@ -222,49 +248,224 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void pickBatchTxtFile() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("text/*");
+                    startActivityForResult(intent, REQUEST_CODE_PICK_BATCH);
+                } catch (Exception exception) {
+                    Log.w(TAG, "Batch txt picker failed", exception);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String readClipboardUrl() {
+            final AtomicReference<String> res = new AtomicReference<>("");
+            final CountDownLatch latch = new CountDownLatch(1);
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null && cm.hasPrimaryClip()) {
+                        ClipData clip = cm.getPrimaryClip();
+                        if (clip != null && clip.getItemCount() > 0 && clip.getItemAt(0).getText() != null) {
+                            String txt = clip.getItemAt(0).getText().toString();
+                            String extracted = extractUrl(txt);
+                            if (extracted != null) res.set(extracted);
+                        }
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    latch.countDown();
+                }
+            });
+            try { latch.await(400, TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) {}
+            return res.get();
+        }
+
+        @JavascriptInterface
+        public boolean openMediaFile(String path) {
+            try {
+                if (path == null || path.trim().isEmpty()) return false;
+                Uri uri;
+                if (path.startsWith("content://")) {
+                    uri = Uri.parse(path);
+                } else {
+                    File f = path.startsWith("file://") ? new File(Uri.parse(path).getPath()) : new File(path);
+                    if (!f.exists()) return false;
+                    uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                }
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                String mime = path.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)(\\?.*)?$") ? "audio/*" : "video/*";
+                intent.setDataAndType(uri, mime);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(Intent.createChooser(intent, "فتح الملف عبر"));
+                return true;
+            } catch (Exception e) {
+                Log.w(TAG, "openMediaFile failed", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean shareMediaFile(String path) {
+            try {
+                if (path == null || path.trim().isEmpty()) return false;
+                Uri uri;
+                if (path.startsWith("content://")) {
+                    uri = Uri.parse(path);
+                } else {
+                    File f = path.startsWith("file://") ? new File(Uri.parse(path).getPath()) : new File(path);
+                    if (!f.exists()) return false;
+                    uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                }
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("*/*");
+                share.putExtra(Intent.EXTRA_STREAM, uri);
+                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(Intent.createChooser(share, "مشاركة الملف"));
+                return true;
+            } catch (Exception e) {
+                Log.w(TAG, "shareMediaFile failed", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean fetchMediaInfo(String url) {
             return fetchMediaInfoEx(url, "none", "");
         }
 
         @JavascriptInterface
         public boolean fetchMediaInfoEx(String url, String cookies, String proxy) {
-            if (!isValidWebUrl(url) || mediaBusy.get()) return false;
-            mediaExecutor.execute(() -> fetchMediaInfoInternal(url.trim(), cookies, proxy));
+            String norm = normalizeInputUrl(url);
+            if (!isValidWebUrl(norm)) return false;
+            fetchExecutor.execute(() -> fetchMediaInfoInternal(norm, cookies, proxy));
             return true;
         }
 
         @JavascriptInterface
         public boolean downloadMedia(String url, String optionJson) {
-            if (!isValidWebUrl(url) || !mediaBusy.compareAndSet(false, true)) return false;
+            String norm = normalizeInputUrl(url);
+            if (!isValidWebUrl(norm)) return false;
             cancellationRequested.set(false);
             requestRuntimePermissions();
+            final String taskId;
+            String tmpId = "sdn-" + System.currentTimeMillis();
+            try {
+                JSONObject o = new JSONObject(optionJson == null ? "{}" : optionJson);
+                String providedId = o.optString("task_id", "").trim();
+                if (!providedId.isEmpty()) tmpId = providedId;
+            } catch (Exception ignored) {}
+            taskId = tmpId;
+            cancelledTasks.remove(taskId);
+            activeDownloadCount.incrementAndGet();
+            mediaBusy.set(true);
             mediaExecutor.execute(() -> {
                 try {
-                    downloadMediaInternal(url.trim(), optionJson);
+                    downloadMediaInternal(norm, optionJson, taskId);
                 } catch (Exception fatal) {
                     Log.e(TAG, "Unexpected download failure", fatal);
-                    sendProgress("error", 0, cleanAndroidError(fatal), null, 0);
+                    sendTaskProgress(taskId, "error", 0, cleanAndroidError(fatal), null, 0);
                 } finally {
-                    mediaBusy.set(false);
-                    activeProcessId = "";
-                    stopDownloadService();
+                    activeProcessIds.remove(taskId);
+                    if (activeDownloadCount.decrementAndGet() <= 0) {
+                        activeDownloadCount.set(0);
+                        mediaBusy.set(false);
+                        activeProcessId = "";
+                        stopDownloadService();
+                    }
                 }
             });
             return true;
         }
 
         @JavascriptInterface
-        public boolean cancelDownload() {
+        public boolean cancelDownloadTask(String taskId) {
             try {
-                if (!activeProcessId.isEmpty()) {
-                    cancellationRequested.set(true);
-                    YoutubeDL.getInstance().destroyProcessById(activeProcessId);
+                if (taskId != null && !taskId.isEmpty()) {
+                    cancelledTasks.add(taskId);
+                    String pid = activeProcessIds.get(taskId);
+                    if (pid != null && !pid.isEmpty()) {
+                        YoutubeDL.getInstance().destroyProcessById(pid);
+                    }
                     return true;
+                }
+            } catch (Exception ignored) {}
+            return false;
+        }
+
+        @JavascriptInterface
+        public boolean cancelDownload() {
+            boolean any = false;
+            try {
+                cancellationRequested.set(true);
+                for (Map.Entry<String, String> e : activeProcessIds.entrySet()) {
+                    cancelledTasks.add(e.getKey());
+                    try {
+                        YoutubeDL.getInstance().destroyProcessById(e.getValue());
+                        any = true;
+                    } catch (Exception ignored) {}
+                }
+                if (!activeProcessId.isEmpty()) {
+                    YoutubeDL.getInstance().destroyProcessById(activeProcessId);
+                    any = true;
                 }
             } catch (Exception exception) {
                 Log.w(TAG, "Cancel failed", exception);
             }
-            return false;
+            return any;
+        }
+
+        @JavascriptInterface
+        public boolean scheduleDownload(String taskId, String url, String optionJson, long triggerAtMs) {
+            String norm = normalizeInputUrl(url);
+            if (!isValidWebUrl(norm)) return false;
+            try {
+                JSONArray arr = loadScheduledTasksJson();
+                JSONArray next = new JSONArray();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item != null && !taskId.equals(item.optString("task_id"))) next.put(item);
+                }
+                JSONObject entry = new JSONObject();
+                entry.put("task_id", taskId);
+                entry.put("url", norm);
+                entry.put("option_json", optionJson == null ? "{}" : optionJson);
+                entry.put("trigger_at_ms", triggerAtMs);
+                next.put(entry);
+                saveScheduledTasksJson(next);
+                scheduleTaskTimer(taskId, norm, optionJson, triggerAtMs);
+                return true;
+            } catch (Exception e) {
+                Log.w(TAG, "scheduleDownload failed", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean cancelScheduledDownload(String taskId) {
+            try {
+                ScheduledFuture<?> fut = scheduledFutures.remove(taskId);
+                if (fut != null) fut.cancel(false);
+                JSONArray arr = loadScheduledTasksJson();
+                JSONArray next = new JSONArray();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item != null && !taskId.equals(item.optString("task_id"))) next.put(item);
+                }
+                saveScheduledTasksJson(next);
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void openInAppBrowser(String startUrl) {
+            showYouTubeBrowserDialog(startUrl);
         }
 
         @JavascriptInterface
@@ -1165,7 +1366,120 @@ public class MainActivity extends BridgeActivity {
         return outFile;
     }
 
-    private void downloadMediaInternal(String url, String optionJson) {
+    private void applyYtdlnisOptions(YoutubeDLRequest request, JSONObject option, boolean isAudio, String extension, File downloadRoot, boolean isPlaylist, String qualityTag, String runToken) {
+        if (option.optBoolean("sponsorblock", false)) {
+            String cats = option.optString("sponsorblock_categories", "sponsor,selfpromo,interaction,intro,outro").trim();
+            if (cats.isEmpty() || "all".equalsIgnoreCase(cats)) {
+                cats = "sponsor,intro,outro,selfpromo,preview,filler,interaction,music_offtopic";
+            }
+            String mode = option.optString("sponsorblock_mode", "remove").trim().toLowerCase(Locale.ROOT);
+            request.addOption("mark".equals(mode) ? "--sponsorblock-mark" : "--sponsorblock-remove", cats);
+        }
+        if (option.optBoolean("split_chapters", false)) {
+            request.addOption("--split-chapters");
+            request.addOption("-o", "chapter:" + new File(downloadRoot, "%(title).100B - %(section_number)03d %(section_title).80B.%(ext)s").getAbsolutePath());
+        }
+        if (option.optBoolean("embed_chapters", true)) {
+            request.addOption("--embed-chapters");
+        }
+        if (option.optBoolean("embed_thumbnail", false)) {
+            request.addOption("--embed-thumbnail");
+        }
+        if (option.optBoolean("download_subtitles", false)) {
+            String subLangs = option.optString("subtitle_langs", "ar,en").trim();
+            if (subLangs.isEmpty()) subLangs = "ar,en";
+            request.addOption("--write-subs");
+            request.addOption("--write-auto-subs");
+            request.addOption("--sub-langs", subLangs);
+            request.addOption("--convert-subs", "srt");
+            if (!isAudio && option.optBoolean("embed_subtitles", false)) {
+                request.addOption("--embed-subs");
+            }
+            request.addOption("--ignore-errors");
+        }
+        if (option.optBoolean("force_keyframes_at_cuts", false)) {
+            request.addOption("--force-keyframes-at-cuts");
+        }
+        String poToken = option.optString("po_token", "").trim();
+        String ytClient = option.optString("yt_player_client", "").trim();
+        if (!poToken.isEmpty() || !ytClient.isEmpty()) {
+            StringBuilder ytArg = new StringBuilder("youtube:");
+            if (!ytClient.isEmpty()) ytArg.append("player_client=").append(ytClient);
+            if (!poToken.isEmpty()) {
+                if (!ytClient.isEmpty()) ytArg.append(';');
+                ytArg.append("po_token=").append(poToken);
+            }
+            request.addOption("--extractor-args", ytArg.toString());
+        }
+
+        // Custom Filename Template
+        String rawTmpl = option.optString("filename_template", "").trim();
+        if (!rawTmpl.isEmpty()) {
+            rawTmpl = rawTmpl.replaceFirst("^[A-Za-z]:", "").replace('\\', '/').replaceAll("^/+", "");
+            rawTmpl = rawTmpl.replace("..", "").replaceAll("[<>:\"|?*\\x00-\\x1f]+", "_").trim();
+            if (!rawTmpl.isEmpty()) {
+                if (!rawTmpl.contains("%(ext)")) rawTmpl = rawTmpl + ".%(ext)s";
+                if (isPlaylist && !rawTmpl.contains("%(playlist_index")) {
+                    rawTmpl = "%(playlist_index)03d - " + rawTmpl;
+                }
+                request.addOption("-o", new File(downloadRoot, rawTmpl).getAbsolutePath());
+            } else {
+                request.addOption("-o", buildOutputTemplate(downloadRoot, isPlaylist, qualityTag, runToken));
+            }
+        } else {
+            request.addOption("-o", buildOutputTemplate(downloadRoot, isPlaylist, qualityTag, runToken));
+        }
+
+        // Safe Custom yt-dlp Extra Arguments
+        String customArgs = option.optString("custom_args", "").trim();
+        if (!customArgs.isEmpty()) {
+            List<String> tokens = splitSafeCliArgs(customArgs);
+            Set<String> blocked = new HashSet<>();
+            Collections.addAll(blocked, "--exec", "--exec-before-download", "-o", "--output", "-P", "--paths", "-a", "--batch-file", "--config-location");
+            for (int i = 0; i < tokens.size(); i++) {
+                String tok = tokens.get(i);
+                String flag = tok.contains("=") ? tok.substring(0, tok.indexOf('=')).toLowerCase(Locale.ROOT) : tok.toLowerCase(Locale.ROOT);
+                if (blocked.contains(flag)) {
+                    if (!tok.contains("=") && i + 1 < tokens.size()) i++;
+                    continue;
+                }
+                if (tok.startsWith("-") && !tok.contains("=") && i + 1 < tokens.size() && !tokens.get(i + 1).startsWith("-")) {
+                    request.addOption(tok, tokens.get(++i));
+                } else {
+                    request.addOption(tok);
+                }
+            }
+        }
+    }
+
+    private List<String> splitSafeCliArgs(String input) {
+        List<String> out = new ArrayList<>();
+        if (input == null) return out;
+        StringBuilder cur = new StringBuilder();
+        boolean inQuote = false;
+        char quoteChar = 0;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (inQuote) {
+                if (c == quoteChar) inQuote = false;
+                else cur.append(c);
+            } else if (c == '"' || c == '\'') {
+                inQuote = true;
+                quoteChar = c;
+            } else if (Character.isWhitespace(c)) {
+                if (cur.length() > 0) {
+                    out.add(cur.toString());
+                    cur.setLength(0);
+                }
+            } else {
+                cur.append(c);
+            }
+        }
+        if (cur.length() > 0) out.add(cur.toString());
+        return out;
+    }
+
+    private void downloadMediaInternal(String url, String optionJson, String taskId) {
         long startedAt = System.currentTimeMillis();
         try {
             if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
@@ -1178,6 +1492,7 @@ public class MainActivity extends BridgeActivity {
                 option.optString("quality_tag", option.optString("quality", isAudio ? "Audio" : "Video"))
             );
             String runToken = String.valueOf(startedAt);
+            String itemTitle = option.optString("media_title", "SDN_Media");
 
             File downloadRoot = getWorkingDirectory();
             if (!downloadRoot.exists() && !downloadRoot.mkdirs()) {
@@ -1197,12 +1512,13 @@ public class MainActivity extends BridgeActivity {
             if (isFile || (cached != null && cached.optBoolean("is_direct_file", false))) {
                 File directOut = downloadDirectHttpAndroid(
                     activeUrl, downloadRoot,
-                    option.optString("media_title", cached != null ? cached.optString("title", "SDN_File") : "SDN_File"),
+                    itemTitle,
                     extension, activeReferer, activeCookies, option.optString("proxy", ""), runToken, true
                 );
                 List<File> singleList = Collections.singletonList(directOut);
                 List<String> exportedPaths = exportFinishedFiles(singleList);
                 JSONObject completed = new JSONObject();
+                completed.put("task_id", taskId);
                 completed.put("status", "complete");
                 completed.put("count", exportedPaths.size());
                 completed.put("is_playlist", false);
@@ -1226,7 +1542,9 @@ public class MainActivity extends BridgeActivity {
             request.addOption("--continue");
             request.addOption("--retries", 15);
             request.addOption("--fragment-retries", 15);
-            request.addOption("--concurrent-fragments", option.optBoolean("turbo", true) ? "16" : "8");
+            int cf = option.optInt("concurrent_fragments", option.optBoolean("turbo", true) ? 16 : 8);
+            cf = Math.max(1, Math.min(32, cf));
+            request.addOption("--concurrent-fragments", String.valueOf(cf));
             request.addOption("--buffer-size", "512k");
             request.addOption("--http-chunk-size", "10M");
             request.addOption("--no-overwrites");
@@ -1244,14 +1562,6 @@ public class MainActivity extends BridgeActivity {
                 request.addOption("--live-from-start");
             } else {
                 request.addOption("--match-filter", "!is_live");
-            }
-
-            if (option.optBoolean("download_subtitles", false)) {
-                request.addOption("--write-subs");
-                request.addOption("--write-auto-subs");
-                request.addOption("--sub-langs", "ar,en");
-                request.addOption("--convert-subs", "srt");
-                request.addOption("--ignore-errors");
             }
 
             applyTrimOptions(request, option);
@@ -1289,27 +1599,31 @@ public class MainActivity extends BridgeActivity {
                 request.addOption("--no-playlist");
             }
 
-            request.addOption("-o", buildOutputTemplate(downloadRoot, isPlaylist, qualityTag, runToken));
+            applyYtdlnisOptions(request, option, isAudio, extension, downloadRoot, isPlaylist, qualityTag, runToken);
             applyAccessOptions(request, option);
 
-            activeProcessId = "sdn-" + runToken;
+            String pid = "sdn-" + taskId + "-" + runToken;
+            activeProcessId = pid;
+            activeProcessIds.put(taskId, pid);
             Function3<Float, Long, String, Unit> callback = (progress, eta, line) -> {
                 JSONObject extra = new JSONObject();
                 try {
+                    extra.put("task_id", taskId);
+                    extra.put("item_title", itemTitle);
                     extra.put("eta_str", eta != null ? eta + " ثانية" : "");
                     extra.put("speed_str", line == null ? "" : line);
                 } catch (Exception ignored) {
                 }
                 float value = progress == null ? 0 : progress;
-                sendProgress("downloading", value, "جاري التنزيل", extra, 0);
-                updateDownloadService("جاري التنزيل", Math.round(value) + "%", Math.round(value));
+                sendTaskProgress(taskId, "downloading", value, "جاري التنزيل", extra, 0);
+                updateDownloadService(itemTitle, Math.round(value) + "%", Math.round(value));
                 return Unit.INSTANCE;
             };
 
             try {
-                YoutubeDL.getInstance().execute(request, activeProcessId, callback);
+                YoutubeDL.getInstance().execute(request, pid, callback);
             } catch (Exception ytdlpErr) {
-                if (cancellationRequested.get() || isYouTubeUrl(targetUrl) || isPlaylist) {
+                if (cancellationRequested.get() || cancelledTasks.contains(taskId) || isYouTubeUrl(targetUrl) || isPlaylist) {
                     throw ytdlpErr;
                 }
                 if (cached == null) {
@@ -1321,13 +1635,14 @@ public class MainActivity extends BridgeActivity {
                 String fallbackCookie = cached != null ? cached.optString("cookies", "") : activeCookies;
                 File directOut = downloadDirectHttpAndroid(
                     fallbackDirect, downloadRoot,
-                    option.optString("media_title", cached != null ? cached.optString("title", "SDN_Media") : "SDN_Media"),
+                    itemTitle,
                     isAudio ? extension : (cached != null ? cached.optString("ext", extension) : extension),
                     fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken, false
                 );
                 List<File> singleList = Collections.singletonList(directOut);
                 List<String> exportedPaths = exportFinishedFiles(singleList);
                 JSONObject completed = new JSONObject();
+                completed.put("task_id", taskId);
                 completed.put("status", "complete");
                 completed.put("count", exportedPaths.size());
                 completed.put("is_playlist", false);
@@ -1351,6 +1666,7 @@ public class MainActivity extends BridgeActivity {
             List<String> exportedPaths = exportFinishedFiles(outputFiles);
 
             JSONObject completed = new JSONObject();
+            completed.put("task_id", taskId);
             completed.put("status", "complete");
             completed.put("count", exportedPaths.size());
             completed.put("is_playlist", isPlaylist);
@@ -1370,13 +1686,11 @@ public class MainActivity extends BridgeActivity {
             dispatchJsonObjectCallback("updateProgress", completed);
         } catch (Exception exception) {
             Log.e(TAG, "Android yt-dlp download failed", exception);
-            if (cancellationRequested.get()) {
-                sendProgress("cancelled", 0, "تم إلغاء التنزيل", null, 0);
+            if (cancellationRequested.get() || cancelledTasks.contains(taskId)) {
+                sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
             } else {
-                sendProgress("error", 0, cleanAndroidError(exception), null, 0);
+                sendTaskProgress(taskId, "error", 0, cleanAndroidError(exception), null, 0);
             }
-        } finally {
-            stopDownloadService();
         }
     }
 
@@ -1482,63 +1796,160 @@ public class MainActivity extends BridgeActivity {
         runOnUiThread(() -> {
             try {
                 final Dialog dialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+                final CopyOnWriteArrayList<String> detectedStreams = new CopyOnWriteArrayList<>();
+
+                FrameLayout rootFrame = new FrameLayout(this);
                 LinearLayout layout = new LinearLayout(this);
                 layout.setOrientation(LinearLayout.VERTICAL);
+                layout.setBackgroundColor(Color.parseColor("#070a13"));
 
-                // Top Bar
+                // Top Browser Bar (Back, URL/Search Input, Reload, Close)
                 LinearLayout topBar = new LinearLayout(this);
                 topBar.setOrientation(LinearLayout.HORIZONTAL);
-                topBar.setPadding(24, 24, 24, 24);
+                topBar.setGravity(Gravity.CENTER_VERTICAL);
+                topBar.setPadding(16, 20, 16, 16);
                 topBar.setBackgroundColor(Color.parseColor("#0f172a"));
 
-                TextView title = new TextView(this);
-                title.setText("🎬 متصفح YouTube");
-                title.setTextColor(Color.WHITE);
-                title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
-                LinearLayout.LayoutParams lpTitle = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-                title.setLayoutParams(lpTitle);
+                Button backBtn = new Button(this);
+                backBtn.setText("◀");
+                backBtn.setTextColor(Color.WHITE);
+                backBtn.setBackgroundColor(Color.TRANSPARENT);
+                backBtn.setMinimumWidth(0);
+                backBtn.setPadding(18, 8, 18, 8);
 
-                Button dlNowBtn = new Button(this);
-                dlNowBtn.setText("⚡ تحميل الفيديو");
-                dlNowBtn.setTextColor(Color.WHITE);
-                dlNowBtn.setTextSize(12);
-                dlNowBtn.setBackgroundColor(Color.parseColor("#0284c7"));
-                dlNowBtn.setPadding(20, 8, 20, 8);
+                EditText urlEdit = new EditText(this);
+                urlEdit.setSingleLine(true);
+                urlEdit.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+                urlEdit.setImeOptions(EditorInfo.IME_ACTION_GO);
+                urlEdit.setTextColor(Color.WHITE);
+                urlEdit.setHintTextColor(Color.parseColor("#64748b"));
+                urlEdit.setHint("اكتب رابطاً أو ابحث...");
+                urlEdit.setTextSize(13);
+                urlEdit.setPadding(24, 14, 24, 14);
+                urlEdit.setBackgroundColor(Color.parseColor("#1e293b"));
+                urlEdit.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+                Button reloadBtn = new Button(this);
+                reloadBtn.setText("↻");
+                reloadBtn.setTextColor(Color.parseColor("#38bdf8"));
+                reloadBtn.setBackgroundColor(Color.TRANSPARENT);
+                reloadBtn.setMinimumWidth(0);
+                reloadBtn.setPadding(18, 8, 18, 8);
 
                 Button closeBtn = new Button(this);
-                closeBtn.setText("إغلاق ✕");
-                closeBtn.setTextColor(Color.parseColor("#38bdf8"));
+                closeBtn.setText("✕");
+                closeBtn.setTextColor(Color.parseColor("#f43f5e"));
                 closeBtn.setBackgroundColor(Color.TRANSPARENT);
+                closeBtn.setMinimumWidth(0);
+                closeBtn.setPadding(18, 8, 18, 8);
                 closeBtn.setOnClickListener(v -> dialog.dismiss());
 
-                topBar.addView(title);
-                topBar.addView(dlNowBtn);
+                topBar.addView(backBtn);
+                topBar.addView(urlEdit);
+                topBar.addView(reloadBtn);
                 topBar.addView(closeBtn);
                 layout.addView(topBar);
 
+                ProgressBar loadBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                loadBar.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 6));
+                loadBar.setMax(100);
+                loadBar.setVisibility(View.GONE);
+                layout.addView(loadBar);
+
                 WebView webView = new WebView(this);
                 webView.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f
                 ));
                 WebSettings ws = webView.getSettings();
                 ws.setJavaScriptEnabled(true);
                 ws.setDomStorageEnabled(true);
                 ws.setDatabaseEnabled(true);
-                ws.setUserAgentString("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36");
+                ws.setMediaPlaybackRequiresUserGesture(false);
+                ws.setUserAgentString(ANDROID_CHROME_UA);
 
                 CookieManager.getInstance().setAcceptCookie(true);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
                 }
 
-                dlNowBtn.setOnClickListener(v -> {
-                    String currentUrl = webView.getUrl();
-                    if (currentUrl != null && !currentUrl.isEmpty()) {
+                // Snaptube-style Floating Download Button
+                Button floatingDlBtn = new Button(this);
+                floatingDlBtn.setText("⚡ تحميل من هذه الصفحة");
+                floatingDlBtn.setTextColor(Color.WHITE);
+                floatingDlBtn.setTextSize(13);
+                floatingDlBtn.setTypeface(null, Typeface.BOLD);
+                floatingDlBtn.setBackgroundColor(Color.parseColor("#f59e0b"));
+                floatingDlBtn.setPadding(36, 20, 36, 20);
+                FrameLayout.LayoutParams fabLp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT
+                );
+                fabLp.gravity = Gravity.BOTTOM | Gravity.START;
+                fabLp.setMargins(28, 28, 28, 42);
+                floatingDlBtn.setLayoutParams(fabLp);
+
+                backBtn.setOnClickListener(v -> {
+                    if (webView.canGoBack()) webView.goBack();
+                });
+                reloadBtn.setOnClickListener(v -> webView.reload());
+                urlEdit.setOnEditorActionListener((tv, actionId, event) -> {
+                    String raw = urlEdit.getText().toString().trim();
+                    if (!raw.isEmpty()) {
+                        String dest = raw.matches("^(?i)https?://.*")
+                            ? raw
+                            : (raw.contains(".") && !raw.contains(" ") ? "https://" + raw : "https://www.google.com/search?q=" + Uri.encode(raw));
+                        detectedStreams.clear();
+                        floatingDlBtn.setText("⚡ تحميل من هذه الصفحة");
+                        floatingDlBtn.setBackgroundColor(Color.parseColor("#0284c7"));
+                        webView.loadUrl(dest);
+                    }
+                    return true;
+                });
+
+                floatingDlBtn.setOnClickListener(v -> {
+                    String pageUrl = webView.getUrl();
+                    if (pageUrl == null || pageUrl.isEmpty()) return;
+                    try {
+                        String domCookies = CookieManager.getInstance().getCookie(pageUrl);
+                        if (domCookies != null && !domCookies.isEmpty()) {
+                            saveDomainCookies(pageUrl, domCookies);
+                        }
+                    } catch (Exception ignored) {}
+
+                    if (!detectedStreams.isEmpty() && !isYouTubeUrl(pageUrl)) {
+                        String[] labels = new String[detectedStreams.size() + 1];
+                        labels[0] = "🌐 تحميل الصفحة كاملة (تلقائي)";
+                        for (int i = 0; i < detectedStreams.size(); i++) {
+                            String su = detectedStreams.get(i);
+                            String shortName = su.length() > 54 ? "..." + su.substring(su.length() - 50) : su;
+                            labels[i + 1] = "🎬 بث مباشر #" + (i + 1) + ": " + shortName;
+                        }
+                        new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle("🎯 الوسائط المكتشفة (" + detectedStreams.size() + ")")
+                            .setItems(labels, (d, which) -> {
+                                String chosen = (which == 0) ? pageUrl : detectedStreams.get(which - 1);
+                                if (which > 0) {
+                                    try {
+                                        JSONObject meta = new JSONObject();
+                                        meta.put("target_url", chosen);
+                                        meta.put("referer", pageUrl);
+                                        String cks = CookieManager.getInstance().getCookie(pageUrl);
+                                        meta.put("cookies", cks == null ? "" : cks);
+                                        meta.put("is_direct_file", false);
+                                        meta.put("title", webView.getTitle() == null ? "SDN Video" : webView.getTitle());
+                                        resolvedSourceCache.put(chosen, meta);
+                                    } catch (Exception ignored) {}
+                                }
+                                dialog.dismiss();
+                                if (bridge != null && bridge.getWebView() != null) {
+                                    String js = "if (window.onBrowserQuickDownload) window.onBrowserQuickDownload(" + JSONObject.quote(chosen) + ", 'best');";
+                                    bridge.getWebView().evaluateJavascript(js, null);
+                                }
+                            })
+                            .show();
+                    } else {
                         dialog.dismiss();
                         if (bridge != null && bridge.getWebView() != null) {
-                            String cleanUrl = currentUrl.replace("'", "\\'");
-                            String js = "if (window.onBrowserQuickDownload) window.onBrowserQuickDownload('" + cleanUrl + "', 'best');";
+                            String js = "if (window.onBrowserQuickDownload) window.onBrowserQuickDownload(" + JSONObject.quote(pageUrl) + ", 'best');";
                             bridge.getWebView().evaluateJavascript(js, null);
                         }
                     }
@@ -1587,35 +1998,54 @@ public class MainActivity extends BridgeActivity {
                     "    if (v && document.querySelector('.ad-showing, .ad-interrupting')) { v.muted = true; v.currentTime = v.duration || 999; }" +
                     "    var sk = document.querySelectorAll('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');" +
                     "    sk.forEach(function(b) { b.click(); });" +
-                    "  }, 400);" +
-                    "  function ensureMobileBtn() {" +
-                    "    var btn = document.getElementById('sdnIdmMobileBtn');" +
-                    "    if (!btn) {" +
-                    "      btn = document.createElement('button');" +
-                    "      btn.id = 'sdnIdmMobileBtn';" +
-                    "      btn.textContent = '⚡ تحميل بواسطة SDN';" +
-                    "      btn.style.cssText = 'position:fixed; top:65px; right:16px; z-index:2147483647; direction:rtl; font-family:sans-serif; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; border:1px solid rgba(255,255,255,0.4); padding:9px 18px; border-radius:22px; font-weight:bold; font-size:12.5px; box-shadow:0 6px 20px rgba(0,0,0,0.6); cursor:pointer;';" +
-                    "      btn.onclick = function(e) {" +
-                    "        e.stopPropagation();" +
-                    "        if (window.pywebview_api) window.pywebview_api.download_url(window.location.href, 'best');" +
-                    "      };" +
-                    "      (document.body || document.documentElement).appendChild(btn);" +
-                    "    }" +
-                    "    var u = window.location.href;" +
-                    "    btn.style.display = (u.indexOf('/watch') !== -1 || u.indexOf('/shorts/') !== -1 || u.indexOf('list=') !== -1 || Boolean(document.querySelector('video'))) ? 'block' : 'none';" +
-                    "  }" +
-                    "  ensureMobileBtn();" +
-                    "  setInterval(ensureMobileBtn, 500);" +
+                    "  }, 500);" +
                     "})();";
+
+                webView.setWebChromeClient(new WebChromeClient() {
+                    @Override
+                    public void onProgressChanged(WebView view, int newProgress) {
+                        if (newProgress >= 100) loadBar.setVisibility(View.GONE);
+                        else {
+                            loadBar.setVisibility(View.VISIBLE);
+                            loadBar.setProgress(newProgress);
+                        }
+                    }
+                });
 
                 webView.setWebViewClient(new WebViewClient() {
                     @Override
+                    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                        try {
+                            String u = request.getUrl() != null ? request.getUrl().toString() : "";
+                            String low = u.toLowerCase(Locale.ROOT);
+                            if (!low.contains("doubleclick") && !low.contains("googlesyndication")
+                                && !low.contains("exoclick") && !low.contains("juicyads")
+                                && !low.contains("preview") && !low.contains("videos_screenshots")
+                                && (low.matches(".*\\.(m3u8|mpd|mp4|webm|mov|m4v)([/?#&].*)?$") || low.contains("/get_file/"))) {
+                                if (!detectedStreams.contains(u) && detectedStreams.size() < 15) {
+                                    detectedStreams.add(0, u);
+                                    runOnUiThread(() -> {
+                                        floatingDlBtn.setBackgroundColor(Color.parseColor("#10b981"));
+                                        floatingDlBtn.setText("⚡ تحميل الفيديو المكتشف (" + detectedStreams.size() + ")");
+                                    });
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                        return super.shouldInterceptRequest(view, request);
+                    }
+
+                    @Override
                     public void onPageFinished(WebView view, String url) {
                         super.onPageFinished(view, url);
+                        if (url != null) urlEdit.setText(url);
                         view.evaluateJavascript(adBlockScript, null);
-                        String cookies = CookieManager.getInstance().getCookie("https://www.youtube.com");
-                        if (cookies != null && (cookies.contains("LOGIN_INFO") || cookies.contains("SID") || cookies.contains("SAPISID") || cookies.contains("SSID") || cookies.contains("__Secure-3PSID"))) {
-                            saveAndroidYouTubeCookies(cookies);
+                        String domCookies = CookieManager.getInstance().getCookie(url);
+                        if (domCookies != null && !domCookies.isEmpty()) {
+                            saveDomainCookies(url, domCookies);
+                        }
+                        String ytCookies = CookieManager.getInstance().getCookie("https://www.youtube.com");
+                        if (ytCookies != null && (ytCookies.contains("LOGIN_INFO") || ytCookies.contains("SID") || ytCookies.contains("SAPISID") || ytCookies.contains("SSID") || ytCookies.contains("__Secure-3PSID"))) {
+                            saveAndroidYouTubeCookies(ytCookies);
                             if (bridge != null && bridge.getWebView() != null) {
                                 bridge.getWebView().evaluateJavascript("if (window.onYouTubeLoginComplete) window.onYouTubeLoginComplete(true);", null);
                             }
@@ -1624,15 +2054,58 @@ public class MainActivity extends BridgeActivity {
                 });
 
                 String loadUrl = (startUrl != null && !startUrl.trim().isEmpty()) ? startUrl : "https://www.youtube.com/";
+                urlEdit.setText(loadUrl);
                 webView.loadUrl(loadUrl);
                 layout.addView(webView);
+                rootFrame.addView(layout);
+                rootFrame.addView(floatingDlBtn);
 
-                dialog.setContentView(layout);
+                dialog.setContentView(rootFrame);
                 dialog.show();
             } catch (Exception e) {
-                Log.e(TAG, "Failed to show YouTube browser dialog", e);
+                Log.e(TAG, "Failed to show in-app sniffer browser dialog", e);
             }
         });
+    }
+
+    private void saveDomainCookies(String url, String rawCookies) {
+        if (url == null || rawCookies == null || rawCookies.trim().isEmpty()) return;
+        try {
+            String host = Uri.parse(url).getHost();
+            if (host == null || host.isEmpty()) return;
+            String domain = host.startsWith("www.") ? "." + host.substring(4) : "." + host;
+            File target = getYouTubeSessionCookieFile();
+            Map<String, String> existingLines = new java.util.LinkedHashMap<>();
+            if (target.isFile()) {
+                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(target), "UTF-8"))) {
+                    String ln;
+                    while ((ln = br.readLine()) != null) {
+                        if (!ln.startsWith("#") && ln.contains("\t")) {
+                            String[] parts = ln.split("\t");
+                            if (parts.length >= 6) existingLines.put(parts[0] + "|" + parts[5], ln);
+                        }
+                    }
+                }
+            }
+            long expiry = (System.currentTimeMillis() / 1000L) + (365L * 24L * 3600L);
+            for (String pair : rawCookies.split(";")) {
+                String trimmed = pair.trim();
+                int eq = trimmed.indexOf('=');
+                if (eq > 0) {
+                    String name = trimmed.substring(0, eq).trim();
+                    String val = trimmed.substring(eq + 1).trim();
+                    if (!name.isEmpty()) {
+                        existingLines.put(domain + "|" + name, domain + "\tTRUE\t/\tTRUE\t" + expiry + "\t" + name + "\t" + val);
+                    }
+                }
+            }
+            StringBuilder sb = new StringBuilder("# Netscape HTTP Cookie File\n# Generated by SDN In-App Browser\n\n");
+            for (String line : existingLines.values()) sb.append(line).append('\n');
+            try (FileOutputStream fos = new FileOutputStream(target)) {
+                fos.write(sb.toString().getBytes("UTF-8"));
+            }
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {}
     }
 
     private void saveAndroidYouTubeCookies(String rawCookies) {
@@ -2242,8 +2715,20 @@ public class MainActivity extends BridgeActivity {
         JSONObject extra,
         int ignored
     ) {
+        sendTaskProgress("", status, percent, message, extra, ignored);
+    }
+
+    private void sendTaskProgress(
+        String taskId,
+        String status,
+        float percent,
+        String message,
+        JSONObject extra,
+        int ignored
+    ) {
         try {
             JSONObject payload = extra != null ? extra : new JSONObject();
+            if (taskId != null && !taskId.isEmpty() && !payload.has("task_id")) payload.put("task_id", taskId);
             payload.put("status", status);
             payload.put("percent", percent);
             if ("error".equals(status) || "cancelled".equals(status)) payload.put("error", message);
@@ -2251,6 +2736,71 @@ public class MainActivity extends BridgeActivity {
             dispatchJsonObjectCallback("updateProgress", payload);
         } catch (Exception ignoredException) {
         }
+    }
+
+    private JSONArray loadScheduledTasksJson() {
+        try {
+            String raw = getPreferences(Context.MODE_PRIVATE).getString(PREFS_SCHEDULED_TASKS, "[]");
+            return new JSONArray(raw);
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    private void saveScheduledTasksJson(JSONArray arr) {
+        try {
+            getPreferences(Context.MODE_PRIVATE).edit().putString(PREFS_SCHEDULED_TASKS, arr.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private void scheduleTaskTimer(String taskId, String url, String optionJson, long triggerAtMs) {
+        try {
+            ScheduledFuture<?> prev = scheduledFutures.remove(taskId);
+            if (prev != null) prev.cancel(false);
+            long delayMs = Math.max(500L, triggerAtMs - System.currentTimeMillis());
+            ScheduledFuture<?> fut = schedulerExecutor.schedule(() -> {
+                try {
+                    JSONArray arr = loadScheduledTasksJson();
+                    JSONArray next = new JSONArray();
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject item = arr.optJSONObject(i);
+                        if (item != null && !taskId.equals(item.optString("task_id"))) next.put(item);
+                    }
+                    saveScheduledTasksJson(next);
+                    runOnUiThread(() -> {
+                        if (bridge != null && bridge.getWebView() != null) {
+                            bridge.getWebView().evaluateJavascript(
+                                "if (window.onScheduledTaskStarted) window.onScheduledTaskStarted(" + JSONObject.quote(taskId) + ");",
+                                null
+                            );
+                        }
+                    });
+                    new AndroidBridge().downloadMedia(url, optionJson);
+                } catch (Exception e) {
+                    Log.w(TAG, "Scheduled task run failed", e);
+                }
+            }, delayMs, TimeUnit.MILLISECONDS);
+            scheduledFutures.put(taskId, fut);
+        } catch (Exception e) {
+            Log.w(TAG, "scheduleTaskTimer failed", e);
+        }
+    }
+
+    private void restoreScheduledDownloads() {
+        try {
+            JSONArray arr = loadScheduledTasksJson();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) continue;
+                String tid = item.optString("task_id");
+                String u = item.optString("url");
+                String opt = item.optString("option_json", "{}");
+                long tAt = item.optLong("trigger_at_ms", 0L);
+                if (!tid.isEmpty() && isValidWebUrl(u)) {
+                    scheduleTaskTimer(tid, u, opt, tAt);
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     private void dispatchJsonObjectCallback(String functionName, JSONObject payload) {
@@ -2309,6 +2859,31 @@ public class MainActivity extends BridgeActivity {
                     "❌ تعذر قراءة ملف الكوكيز",
                     Toast.LENGTH_SHORT
                 ).show());
+            }
+        } else if (requestCode == REQUEST_CODE_PICK_BATCH) {
+            Uri sourceUri = data.getData();
+            if (sourceUri == null) return;
+            try (InputStream input = getContentResolver().openInputStream(sourceUri)) {
+                if (input == null) return;
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                copyStream(input, bos);
+                String text = new String(bos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                JSONArray urls = new JSONArray();
+                Matcher m = URL_PATTERN.matcher(text);
+                while (m.find() && urls.length() < 200) {
+                    String found = m.group().trim();
+                    urls.put(found);
+                }
+                runOnUiThread(() -> {
+                    if (bridge != null && bridge.getWebView() != null) {
+                        bridge.getWebView().evaluateJavascript(
+                            "if (window.handleBatchTxtUrls) window.handleBatchTxtUrls(" + urls.toString() + ");",
+                            null
+                        );
+                    }
+                });
+            } catch (Exception exception) {
+                Log.w(TAG, "Batch txt import failed", exception);
             }
         }
     }
