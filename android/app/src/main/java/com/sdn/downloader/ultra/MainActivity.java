@@ -1872,19 +1872,25 @@ public class MainActivity extends BridgeActivity {
                     CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
                 }
 
-                // Snaptube-style Floating Download Button
+                // Snaptube-style Rounded Yellow Pill Floating Download Button
+                android.graphics.drawable.GradientDrawable fabBg = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{Color.parseColor("#FFC700"), Color.parseColor("#FF9900")}
+                );
+                fabBg.setCornerRadius(999f);
                 Button floatingDlBtn = new Button(this);
-                floatingDlBtn.setText("⚡ تحميل من هذه الصفحة");
-                floatingDlBtn.setTextColor(Color.WHITE);
-                floatingDlBtn.setTextSize(13);
+                floatingDlBtn.setText("⬇ تحميل");
+                floatingDlBtn.setTextColor(Color.parseColor("#111216"));
+                floatingDlBtn.setTextSize(14);
                 floatingDlBtn.setTypeface(null, Typeface.BOLD);
-                floatingDlBtn.setBackgroundColor(Color.parseColor("#f59e0b"));
-                floatingDlBtn.setPadding(36, 20, 36, 20);
+                floatingDlBtn.setBackground(fabBg);
+                floatingDlBtn.setPadding(42, 22, 42, 22);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) floatingDlBtn.setElevation(14f);
                 FrameLayout.LayoutParams fabLp = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT
                 );
                 fabLp.gravity = Gravity.BOTTOM | Gravity.START;
-                fabLp.setMargins(28, 28, 28, 42);
+                fabLp.setMargins(28, 28, 28, 48);
                 floatingDlBtn.setLayoutParams(fabLp);
 
                 backBtn.setOnClickListener(v -> {
@@ -1898,8 +1904,7 @@ public class MainActivity extends BridgeActivity {
                             ? raw
                             : (raw.contains(".") && !raw.contains(" ") ? "https://" + raw : "https://www.google.com/search?q=" + Uri.encode(raw));
                         detectedStreams.clear();
-                        floatingDlBtn.setText("⚡ تحميل من هذه الصفحة");
-                        floatingDlBtn.setBackgroundColor(Color.parseColor("#0284c7"));
+                        floatingDlBtn.setText("⬇ تحميل");
                         webView.loadUrl(dest);
                     }
                     return true;
@@ -2025,8 +2030,7 @@ public class MainActivity extends BridgeActivity {
                                 if (!detectedStreams.contains(u) && detectedStreams.size() < 15) {
                                     detectedStreams.add(0, u);
                                     runOnUiThread(() -> {
-                                        floatingDlBtn.setBackgroundColor(Color.parseColor("#10b981"));
-                                        floatingDlBtn.setText("⚡ تحميل الفيديو المكتشف (" + detectedStreams.size() + ")");
+                                        floatingDlBtn.setText("⬇ تنزيل (" + detectedStreams.size() + ")");
                                     });
                                 }
                             }

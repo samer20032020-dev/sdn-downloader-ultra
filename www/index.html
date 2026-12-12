@@ -4,38 +4,49 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="capacitor" content="true">
-  <meta name="theme-color" content="#060913">
+  <meta name="theme-color" content="#111216">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SDN Ultra">
+  <meta name="apple-mobile-web-app-title" content="SDN Tube">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <title>SDN Ultra — Snaptube & YTDLnis Edition ⚡</title>
+  <title>SDN Tube ⚡</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <style>
     :root {
       color-scheme: dark;
-      --bg: #060913;
-      --surface: #0d1324;
-      --surface-2: #131b31;
-      --card: rgba(255, 255, 255, 0.045);
-      --card-border: rgba(255, 255, 255, 0.09);
-      --primary: #38bdf8;
-      --accent: #6366f1;
-      --amber: #f59e0b;
-      --green: #10b981;
-      --red: #f43f5e;
-      --text: #f8fafc;
-      --sub: #94a3b8;
-      --muted: #64748b;
+      --bg: #111216;
+      --surface: #1A1C23;
+      --surface-2: #242731;
+      --border: rgba(255, 255, 255, 0.08);
+      --yellow: #FFC700;
+      --yellow-deep: #FF8C00;
+      --yellow-soft: rgba(255, 199, 0, 0.14);
+      --orange: #FF5522;
+      --green: #10B981;
+      --red: #F43F5E;
+      --text: #F8FAFC;
+      --sub: #9CA3AF;
+      --muted: #6B7280;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body.light-theme {
+      color-scheme: light;
+      --bg: #F6F7F9;
+      --surface: #FFFFFF;
+      --surface-2: #EEF0F4;
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #111827;
+      --sub: #4B5563;
+      --muted: #6B7280;
     }
 
     * {
@@ -43,7 +54,7 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: 'Tajawal', 'Outfit', system-ui, sans-serif;
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
     }
 
     html, body {
@@ -54,647 +65,725 @@
       overflow: hidden;
     }
 
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      overflow: hidden;
-    }
-    .ambient-orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(95px);
-      opacity: 0.16;
-    }
-    .orb-cyan { width: 290px; height: 290px; background: #38bdf8; top: -90px; right: -70px; }
-    .orb-amber { width: 260px; height: 260px; background: #f59e0b; bottom: 90px; left: -90px; opacity: 0.11; }
-
     .app-shell {
-      position: relative;
-      z-index: 1;
       display: flex;
       flex-direction: column;
       height: 100vh;
       width: 100%;
     }
 
-    /* Top App Bar */
-    .top-bar {
-      padding: calc(var(--safe-top) + 10px) 16px 10px;
+    /* Snaptube Header */
+    .snap-header {
+      padding: calc(var(--safe-top) + 10px) 14px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 50;
+    }
+    .snap-top-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(6, 9, 19, 0.88);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--card-border);
-      z-index: 50;
     }
-    .brand-lockup { display: flex; align-items: center; gap: 10px; }
-    .brand-logo {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
-      display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 1.15rem;
-      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+    .snap-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
     }
-    .brand-titles h1 { font-size: 1.05rem; font-weight: 900; line-height: 1.1; }
-    .brand-titles span { font-size: 0.72rem; color: var(--primary); font-weight: 700; }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
-    .top-pill-btn {
-      background: var(--surface-2); border: 1px solid var(--card-border); color: var(--text);
-      padding: 7px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; position: relative;
+    .snap-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--yellow) 0%, var(--yellow-deep) 100%);
+      color: #111216;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 900;
+      box-shadow: 0 4px 14px rgba(255, 199, 0, 0.32);
     }
-    .badge-dot {
-      background: var(--amber); color: #000; font-weight: 900; font-size: 0.68rem;
-      padding: 1px 6px; border-radius: 999px; display: none;
-    }
-    .badge-dot.show { display: inline-block; }
+    .snap-brand-txt strong { font-size: 1.08rem; font-weight: 900; display: block; line-height: 1.05; }
+    .snap-brand-txt small { font-size: 0.68rem; color: var(--sub); font-weight: 700; }
 
-    /* Main Scroll Viewport */
-    .pages-viewport {
+    .snap-header-btns { display: flex; align-items: center; gap: 8px; }
+    .snap-circle-action {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      font-size: 0.88rem;
+    }
+    .dl-count-badge {
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      background: var(--orange);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      display: none;
+    }
+    .dl-count-badge.show { display: block; }
+
+    /* Snaptube Iconic Search / URL Bar */
+    .snap-search-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px 5px 6px;
+    }
+    .snap-search-pill input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.88rem;
+      padding: 5px 4px;
+    }
+    .snap-search-pill input::placeholder { color: var(--muted); }
+    .snap-clear-btn { display: none; border: none; background: transparent; color: var(--muted); font-size: 0.9rem; padding: 4px 6px; cursor: pointer; }
+    .snap-clear-btn.visible { display: block; }
+    .snap-paste-pill {
+      border: none;
+      background: transparent;
+      color: var(--yellow);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .snap-go-btn {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--yellow), var(--yellow-deep));
+      color: #111216;
+      font-weight: 900;
+      font-size: 0.8rem;
+      padding: 7px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Main Scroll Body */
+    .snap-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px 14px calc(88px + var(--safe-bottom));
-      scroll-behavior: smooth;
+      padding: 14px 14px calc(76px + var(--safe-bottom));
     }
-    .tab-view { display: none; flex-direction: column; gap: 14px; animation: fadeUp 0.2s ease; }
-    .tab-view.active { display: flex; }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .tab-page { display: none; flex-direction: column; gap: 14px; }
+    .tab-page.active { display: flex; }
 
-    /* Clipboard Smart Banner */
-    .clip-banner {
+    /* Clipboard Banner */
+    .clip-card {
       display: none;
-      align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 14px; border-radius: 16px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.14));
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--yellow-soft);
+      border: 1px solid rgba(255, 199, 0, 0.45);
     }
-    .clip-banner.show { display: flex; }
-    .clip-text { min-width: 0; flex: 1; }
-    .clip-text strong { display: block; font-size: 0.8rem; color: var(--primary); }
-    .clip-text small { display: block; font-size: 0.72rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; }
+    .clip-card.show { display: flex; }
+    .clip-card-txt { min-width: 0; flex: 1; }
+    .clip-card-txt strong { font-size: 0.8rem; color: var(--yellow); display: block; }
+    .clip-card-txt small { font-size: 0.72rem; color: var(--sub); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; }
 
-    /* URL Search Box (Snaptube + Material You) */
-    .search-card {
+    /* Snaptube Circular Site Shortcuts */
+    .snap-card {
       background: var(--surface);
-      border: 1px solid var(--card-border);
-      border-radius: 22px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-head h2 { font-size: 0.92rem; font-weight: 900; }
+    .section-head small { font-size: 0.74rem; color: var(--yellow); font-weight: 700; cursor: pointer; }
+
+    .sites-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px 6px;
+    }
+    .site-bubble {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .site-bubble:active { transform: scale(0.94); }
+    .site-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+    }
+    .site-bubble span { font-size: 0.72rem; font-weight: 700; color: var(--sub); text-align: center; }
+
+    /* Quick Feature Row (Batch, Schedule, Browser) */
+    .tools-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .tool-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tool-btn i { font-size: 1.05rem; color: var(--yellow); }
+
+    /* Active Inline Download Card */
+    .snap-prog-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 199, 0, 0.38);
+      border-radius: 16px;
       padding: 12px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-      display: flex; flex-direction: column; gap: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
     }
-    .url-row {
-      display: flex; align-items: center; gap: 6px;
-      background: var(--bg); border: 1px solid var(--card-border);
-      border-radius: 16px; padding: 6px 8px;
+    .snap-prog-card.show { display: flex; }
+    .prog-track { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--yellow), var(--orange)); border-radius: 999px; transition: width 0.22s ease; }
+
+    /* Snaptube "My Files" Sub-tabs */
+    .files-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
     }
-    .url-input {
-      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-      color: var(--text); font-size: 0.9rem; padding: 6px 4px; direction: ltr; text-align: right;
+    .f-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .url-input::placeholder { color: var(--muted); text-align: right; direction: rtl; }
-    .icon-circle-btn {
-      width: 36px; height: 36px; border-radius: 12px; border: none;
-      background: var(--surface-2); color: var(--sub); display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .btn-clear { display: none; color: var(--red); background: rgba(244, 63, 94, 0.12); }
-    .btn-clear.visible { display: flex; }
-    .btn-fetch-primary {
-      background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; border: none;
-      padding: 9px 14px; border-radius: 12px; font-weight: 800; font-size: 0.84rem;
-      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    }
-    .quick-action-strip {
-      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
-    }
-    .quick-chip {
-      flex-shrink: 0; background: var(--surface-2); border: 1px solid var(--card-border);
-      color: var(--text); padding: 7px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    }
-    .quick-chip.snaptube {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(234, 88, 12, 0.15));
-      border-color: rgba(245, 158, 11, 0.45); color: #fbbf24;
+    .f-tab.active {
+      background: linear-gradient(135deg, var(--yellow), var(--yellow-deep));
+      color: #111216;
     }
 
-    /* Platform Shortcuts Grid (Snaptube Hero) */
-    .platform-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    .file-row-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .plat-tile {
-      background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
-      padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-      cursor: pointer; transition: transform 0.15s ease;
+    .file-thumb-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--yellow-soft);
+      color: var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
     }
-    .plat-tile:active { transform: scale(0.95); }
-    .plat-icon {
-      width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;
-    }
-    .plat-tile span { font-size: 0.74rem; font-weight: 700; color: var(--sub); }
+    .file-meta { flex: 1; min-width: 0; }
+    .file-meta strong { display: block; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-meta small { display: block; font-size: 0.72rem; color: var(--sub); margin-top: 2px; }
 
-    /* Media Preview Card (YTDLnis Config Sheet Style) */
-    .card-box {
-      background: var(--surface); border: 1px solid var(--card-border); border-radius: 20px; padding: 14px;
-    }
-    .media-header { display: flex; gap: 12px; align-items: center; }
-    .media-thumb {
-      width: 96px; height: 66px; border-radius: 12px; object-fit: cover;
-      background: var(--surface-2); flex-shrink: 0; display: none;
-    }
-    .media-info { min-width: 0; flex: 1; }
-    .media-title { font-size: 0.94rem; font-weight: 800; line-height: 1.3; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .media-sub { font-size: 0.76rem; color: var(--sub); display: flex; gap: 10px; flex-wrap: wrap; }
-
-    /* Segmented Format Tabs */
-    .seg-control {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      background: var(--bg); padding: 4px; border-radius: 14px; margin: 12px 0;
-    }
-    .seg-btn {
-      border: none; background: transparent; color: var(--sub); padding: 9px 6px;
-      border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer;
-    }
-    .seg-btn.active {
-      background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff;
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
-    }
-
-    /* Quality Pills */
-    .quality-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    }
-    .q-pill {
-      background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 14px;
-      padding: 10px 8px; text-align: center; cursor: pointer;
-    }
-    .q-pill strong { display: block; font-size: 0.86rem; color: var(--text); }
-    .q-pill small { font-size: 0.7rem; color: var(--sub); }
-    .q-pill.selected {
-      background: rgba(56, 189, 248, 0.16); border-color: var(--primary);
-      box-shadow: 0 0 0 1px var(--primary) inset;
-    }
-
-    /* YTDLnis Feature Toggles Chips */
-    .feature-chips {
-      display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px;
-    }
-    .feat-chip {
-      background: var(--surface-2); border: 1px solid var(--card-border); color: var(--sub);
-      padding: 6px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-    }
-    .feat-chip.on {
-      background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.5); color: #34d399;
-    }
-    .trim-panel {
-      display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
-      background: var(--bg); padding: 10px; border-radius: 14px; border: 1px solid var(--card-border);
-    }
-    .trim-panel.show { display: grid; }
-    .field-input {
-      width: 100%; background: var(--surface-2); border: 1px solid var(--card-border);
-      color: var(--text); padding: 9px 11px; border-radius: 12px; font-size: 0.82rem; outline: none;
-    }
-
-    /* Playlist Per-Item Editor (YTDLnis) */
-    .playlist-list {
-      display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; margin-top: 10px;
-    }
-    .pl-item {
-      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-      background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 14px;
-    }
-    .pl-item-title { flex: 1; min-width: 0; font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pl-item-sel {
-      background: var(--bg); color: var(--primary); border: 1px solid var(--card-border);
-      border-radius: 10px; padding: 4px 6px; font-size: 0.72rem; font-weight: 700;
-    }
-
-    /* Primary CTA Buttons */
-    .cta-row { display: flex; gap: 8px; margin-top: 14px; }
-    .btn-dl-now {
-      flex: 1; border: none; border-radius: 16px; padding: 13px;
-      background: linear-gradient(135deg, #38bdf8, #4f46e5); color: #fff;
-      font-weight: 900; font-size: 0.95rem; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.28);
-    }
-    .btn-schedule-sq {
-      border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 16px; padding: 0 14px;
-      background: rgba(245, 158, 11, 0.14); color: #fbbf24; font-weight: 800; font-size: 0.82rem; cursor: pointer;
-    }
-
-    /* Queue & Progress Cards */
-    .filter-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-    .f-pill {
-      background: var(--surface); border: 1px solid var(--card-border); color: var(--sub);
-      padding: 7px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
-    }
-    .f-pill.active { background: var(--primary); color: #04101d; border-color: var(--primary); font-weight: 900; }
-
-    .task-card {
-      background: var(--surface); border: 1px solid var(--card-border); border-radius: 18px; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .task-title { font-size: 0.86rem; font-weight: 800; flex: 1; line-height: 1.3; }
-    .task-status-badge {
-      font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
-    }
-    .st-downloading { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
-    .st-scheduled { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-    .st-complete { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .st-error, .st-cancelled { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
-    .prog-track { width: 100%; height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8); border-radius: 999px; transition: width 0.25s ease; }
-    .task-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; color: var(--sub); }
-    .task-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .mini-btn {
-      background: var(--surface-2); border: 1px solid var(--card-border); color: var(--text);
-      padding: 5px 10px; border-radius: 10px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .mini-btn.danger { color: #fb7185; border-color: rgba(244, 63, 94, 0.35); }
+    .mini-btn.yellow { background: var(--yellow); color: #111216; border: none; font-weight: 900; }
+    .mini-btn.danger { color: var(--red); }
 
-    /* Audio Player Bar */
-    .audio-dock {
-      background: linear-gradient(135deg, #111a33, #191d3a); border: 1px solid rgba(99, 102, 241, 0.35);
-      border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .audio-row { display: flex; align-items: center; gap: 10px; }
-    .disc-badge {
-      width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #38bdf8, #818cf8);
-      display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; flex-shrink: 0;
+    /* Audio Mini Dock */
+    .snap-player {
+      background: linear-gradient(135deg, #211f16, #191b22);
+      border: 1px solid rgba(255, 199, 0, 0.32);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #f8fafc;
     }
 
-    /* Settings List */
-    .set-group-title { font-size: 0.8rem; color: var(--primary); font-weight: 800; padding: 4px 4px 0; }
+    /* Settings ("Me" Tab) */
+    .me-profile {
+      background: linear-gradient(135deg, rgba(255, 199, 0, 0.16), rgba(255, 140, 0, 0.08));
+      border: 1px solid rgba(255, 199, 0, 0.32);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
     .set-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
     }
     .set-row:last-child { border-bottom: none; }
-    .set-info { flex: 1; min-width: 0; }
-    .set-info strong { display: block; font-size: 0.85rem; }
-    .set-info small { display: block; font-size: 0.72rem; color: var(--sub); }
+    .set-row strong { display: block; font-size: 0.85rem; }
+    .set-row small { display: block; font-size: 0.72rem; color: var(--sub); }
 
-    /* Switch */
+    .field-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
     .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: #334155; border-radius: 999px; transition: 0.2s; cursor: pointer; }
+    .slider { position: absolute; inset: 0; background: #4b5563; border-radius: 999px; transition: 0.2s; cursor: pointer; }
     .slider:before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
-    input:checked + .slider { background: var(--primary); }
-    input:checked + .slider:before { transform: translateX(20px); }
+    input:checked + .slider { background: var(--yellow); }
+    input:checked + .slider:before { transform: translateX(20px); background: #111216; }
 
-    /* Bottom Navigation Bar (Material You 5-Tab) */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      padding: 6px 8px calc(6px + var(--safe-bottom));
-      background: rgba(9, 13, 26, 0.94); backdrop-filter: blur(20px);
-      border-top: 1px solid var(--card-border);
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; z-index: 90;
+    /* Snaptube 4-Tab Bottom Navigation */
+    .snap-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 80;
     }
-    .nav-item {
-      background: transparent; border: none; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      padding: 6px 2px; border-radius: 14px; font-size: 0.7rem; font-weight: 700; cursor: pointer;
+    .nav-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 2px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .nav-item i { font-size: 1.05rem; padding: 4px 12px; border-radius: 999px; transition: 0.18s; }
-    .nav-item.active { color: var(--primary); }
-    .nav-item.active i { background: rgba(56, 189, 248, 0.16); color: var(--primary); }
+    .nav-tab-btn i { font-size: 1.15rem; }
+    .nav-tab-btn.active { color: var(--yellow); }
 
-    /* Bottom Sheet Modals (YTDLnis Share Sheet / Batch / Schedule) */
+    /* Snaptube Signature Download Format Bottom Sheet */
     .sheet-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px);
-      display: none; align-items: flex-end; justify-content: center; z-index: 200;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
     }
     .sheet-overlay.open { display: flex; }
     .bottom-sheet {
-      width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto;
-      background: #0d1426; border-top-left-radius: 26px; border-top-right-radius: 26px;
-      border-top: 1px solid rgba(255,255,255,0.14);
-      padding: 12px 16px calc(18px + var(--safe-bottom));
-      animation: slideUp 0.22s ease;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(18px + var(--safe-bottom));
+      animation: slideUp 0.2s ease;
     }
     @keyframes slideUp {
       from { transform: translateY(35px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .sheet-handle { width: 42px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.2); margin: 0 auto 12px; }
+    .sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: var(--muted); opacity: 0.45; margin: 0 auto 12px; }
+
+    .sheet-video-hdr { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .sheet-thumb { width: 88px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--surface-2); display: none; flex-shrink: 0; }
+    .sheet-sec-label { font-size: 0.8rem; font-weight: 900; color: var(--sub); margin: 10px 0 7px; display: flex; align-items: center; gap: 6px; }
+    .fmt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .fmt-pill {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .fmt-pill strong { font-size: 0.82rem; color: var(--text); }
+    .fmt-pill span { font-size: 0.7rem; color: var(--sub); font-weight: 700; }
+    .fmt-pill.selected {
+      background: var(--yellow-soft);
+      border-color: var(--yellow);
+    }
+    .fmt-pill.selected strong { color: var(--yellow); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .adv-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .adv-chip.on { background: var(--yellow-soft); border-color: var(--yellow); color: var(--yellow); }
+
+    .snap-cta-yellow {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--yellow), var(--yellow-deep));
+      color: #111216;
+      font-size: 0.96rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(255, 199, 0, 0.25);
+    }
+
+    .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; margin-top: 8px; }
+    .pl-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; background: var(--surface-2); border-radius: 10px; }
+    .pl-item span { flex: 1; font-size: 0.76rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Toast */
     .toast-box {
-      position: fixed; top: calc(var(--safe-top) + 64px); left: 50%; transform: translateX(-50%);
-      z-index: 300; display: flex; flex-direction: column; gap: 6px; pointer-events: none; width: 90%; max-width: 380px;
+      position: fixed;
+      top: calc(var(--safe-top) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 350;
+      width: 90%;
+      max-width: 370px;
+      pointer-events: none;
     }
-    .toast-pill {
-      background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.4); color: #fff;
-      padding: 10px 14px; border-radius: 14px; font-size: 0.8rem; font-weight: 700;
-      display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    .toast-msg {
+      background: #1f222b;
+      border: 1px solid var(--yellow);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
     }
   </style>
 </head>
 <body>
-  <div class="ambient-bg">
-    <div class="ambient-orb orb-cyan"></div>
-    <div class="ambient-orb orb-amber"></div>
-  </div>
-
   <div class="app-shell">
-    <!-- Header -->
-    <header class="top-bar">
-      <div class="brand-lockup">
-        <div class="brand-logo"><i class="fas fa-bolt"></i></div>
-        <div class="brand-titles">
-          <h1>SDN Ultra</h1>
-          <span id="versionBadgeText">SDN Ultra v1.0.73</span>
+    <!-- Snaptube Top Bar + Search Input -->
+    <header class="snap-header">
+      <div class="snap-top-row">
+        <div class="snap-brand">
+          <div class="snap-logo"><i class="fas fa-arrow-down"></i></div>
+          <div class="snap-brand-txt">
+            <strong>SDN Tube</strong>
+            <small>SDN Ultra v1.0.74</small>
+          </div>
+        </div>
+        <div class="snap-header-btns">
+          <button class="snap-circle-action" type="button" onclick="toggleSnapTheme()" title="تبديل المظهر">
+            <i class="fas fa-circle-half-stroke"></i>
+          </button>
+          <button class="snap-circle-action" type="button" onclick="openBatchModal()" title="دفعة روابط / .txt">
+            <i class="fas fa-file-lines"></i>
+          </button>
+          <button class="snap-circle-action" type="button" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn')); setFilesTab('queue', document.getElementById('ftQueueBtn'));" title="التنزيلات">
+            <i class="fas fa-download" style="color:var(--yellow);"></i>
+            <span class="dl-count-badge" id="headerQueueBadge">0</span>
+          </button>
         </div>
       </div>
-      <div class="top-actions">
-        <button class="top-pill-btn" type="button" onclick="launchSnifferBrowser()">
-          <i class="fas fa-compass" style="color:var(--amber);"></i>
-          <span>المتصفح</span>
-        </button>
-        <button class="top-pill-btn" type="button" onclick="switchTab('tabQueue', document.getElementById('navQueueBtn'))">
-          <i class="fas fa-layer-group" style="color:var(--primary);"></i>
-          <span>الطابور</span>
-          <span class="badge-dot" id="queueBadge">0</span>
+
+      <div class="snap-search-pill">
+        <i class="fas fa-search" style="color:var(--muted); margin-right:4px;"></i>
+        <input id="urlInput" type="text" placeholder="ابحث في YouTube أو الصق رابطاً..." autocomplete="off">
+        <button class="snap-clear-btn" id="btnClearUrl" type="button"><i class="fas fa-times-circle"></i></button>
+        <button class="snap-paste-pill" id="btnPasteUrl" type="button">لصق</button>
+        <button class="snap-go-btn" type="button" onclick="handleTopBarSubmit()">
+          <i class="fas fa-arrow-down"></i><span>تنزيل</span>
         </button>
       </div>
     </header>
 
-    <!-- Scrollable Pages -->
-    <main class="pages-viewport">
+    <!-- Main Scroll Area -->
+    <main class="snap-body">
 
-      <!-- TAB 1: HOME (الرئيسية) -->
-      <section class="tab-view active" id="tabHome">
-        <!-- Smart Clipboard Banner -->
-        <div class="clip-banner" id="clipBanner">
-          <div class="clip-text">
-            <strong>📋 رابط جديد في الحافظة</strong>
+      <!-- TAB 1: HOME (سناب تيوب الرئيسية) -->
+      <section class="tab-page active" id="tabHome">
+        <!-- Clipboard Auto-Detect -->
+        <div class="clip-card" id="clipBanner">
+          <div class="clip-card-txt">
+            <strong>📋 رابط جاهز للتنزيل في الحافظة</strong>
             <small id="clipBannerUrl"></small>
           </div>
-          <button class="btn-fetch-primary" type="button" onclick="useClipboardBannerUrl()">جلب ⚡</button>
+          <button class="mini-btn yellow" type="button" onclick="useClipboardBannerUrl()">تنزيل ⬇</button>
         </div>
 
-        <!-- Master Input Box -->
-        <div class="search-card">
-          <div class="url-row">
-            <button class="icon-circle-btn" id="btnPasteUrl" type="button" title="لصق"><i class="fas fa-paste"></i></button>
-            <input class="url-input" id="urlInput" type="url" placeholder="ألصق أي رابط فيديو أو صوت أو ملف..." autocomplete="off">
-            <button class="icon-circle-btn btn-clear" id="btnClearUrl" type="button" title="مسح"><i class="fas fa-times"></i></button>
-            <button class="btn-fetch-primary" id="btnProbeUrl" type="button" onclick="probeUrlInfo(urlInput.value)">
-              <i class="fas fa-magnifying-glass"></i><span>جلب</span>
-            </button>
+        <!-- Iconic Snaptube Circular Platforms Grid -->
+        <div class="snap-card">
+          <div class="section-head">
+            <h2>🌐 المواقع المدعومة (اضغط للتصفح والصيد)</h2>
+            <small onclick="launchSnifferBrowser('https://www.youtube.com')">فتح المتصفح ◀</small>
           </div>
-          <div class="quick-action-strip">
-            <button class="quick-chip snaptube" type="button" onclick="launchSnifferBrowser()">
-              <i class="fas fa-wand-magic-sparkles"></i> متصفح صيد الفيديو (Snaptube Mode)
-            </button>
-            <button class="quick-chip" type="button" onclick="openBatchModal()">
-              <i class="fas fa-file-lines" style="color:var(--primary);"></i> دفعة روابط / .txt
-            </button>
-            <button class="quick-chip" type="button" onclick="checkClipboardSmart(true)">
-              <i class="fas fa-clipboard-check" style="color:var(--green);"></i> فحص الحافظة
-            </button>
-          </div>
-        </div>
-
-        <!-- Quick Platform Tiles -->
-        <div class="platform-grid">
-          <div class="plat-tile" onclick="launchSnifferBrowser('https://www.youtube.com')">
-            <div class="plat-icon" style="background:rgba(239,68,68,0.16); color:#ef4444;"><i class="fab fa-youtube"></i></div>
-            <span>YouTube</span>
-          </div>
-          <div class="plat-tile" onclick="launchSnifferBrowser('https://www.tiktok.com')">
-            <div class="plat-icon" style="background:rgba(255,255,255,0.1); color:#fff;"><i class="fab fa-tiktok"></i></div>
-            <span>TikTok</span>
-          </div>
-          <div class="plat-tile" onclick="launchSnifferBrowser('https://www.instagram.com')">
-            <div class="plat-icon" style="background:rgba(236,72,153,0.16); color:#ec4899;"><i class="fab fa-instagram"></i></div>
-            <span>Instagram</span>
-          </div>
-          <div class="plat-tile" onclick="launchSnifferBrowser('https://www.facebook.com')">
-            <div class="plat-icon" style="background:rgba(59,130,246,0.16); color:#3b82f6;"><i class="fab fa-facebook"></i></div>
-            <span>Facebook</span>
-          </div>
-        </div>
-
-        <!-- Media Configuration Card (Shown after probe or manual fallback) -->
-        <div class="card-box" id="mediaConfigCard">
-          <div id="mediaPreviewBlock" style="display:none; margin-bottom:10px;">
-            <div class="media-header">
-              <img class="media-thumb" id="previewThumb" alt="">
-              <div class="media-info">
-                <div class="media-title" id="previewTitle">جاري الجلب...</div>
-                <div class="media-sub">
-                  <span id="previewAuthor"></span>
-                  <span id="previewDuration"></span>
-                </div>
-              </div>
+          <div class="sites-grid">
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://www.youtube.com')">
+              <div class="site-circle" style="background:#FF0000;"><i class="fab fa-youtube"></i></div>
+              <span>YouTube</span>
             </div>
-          </div>
-
-          <!-- Type Switch -->
-          <div class="seg-control">
-            <button class="seg-btn active" id="btnTypeVideo" type="button" onclick="setFormatType('video')">🎬 فيديو</button>
-            <button class="seg-btn" id="btnTypeAudio" type="button" onclick="setFormatType('audio')">🎵 صوت</button>
-            <button class="seg-btn" id="btnTypeFile" type="button" onclick="setFormatType('file')">📦 ملف مباشر</button>
-          </div>
-
-          <!-- Quality Chips -->
-          <div class="quality-grid" id="videoQualityGrid">
-            <div class="q-pill" data-quality="best" onclick="selectQuality('best')"><strong>Best</strong><small>أعلى متاح</small></div>
-            <div class="q-pill" data-quality="2160" onclick="selectQuality('2160')"><strong>4K</strong><small>2160p</small></div>
-            <div class="q-pill selected" data-quality="1080" onclick="selectQuality('1080')"><strong>Full HD</strong><small>1080p MP4</small></div>
-            <div class="q-pill" data-quality="720" onclick="selectQuality('720')"><strong>HD</strong><small>720p سريع</small></div>
-            <div class="q-pill" data-quality="480" onclick="selectQuality('480')"><strong>SD</strong><small>480p</small></div>
-            <div class="q-pill" data-quality="360" onclick="selectQuality('360')"><strong>خفيف</strong><small>360p</small></div>
-          </div>
-          <div class="quality-grid" id="audioQualityGrid" style="display:none;">
-            <div class="q-pill selected" data-quality="320" onclick="selectQuality('320')"><strong>MP3</strong><small>320 kbps</small></div>
-            <div class="q-pill" data-quality="256" onclick="selectQuality('256')"><strong>MP3</strong><small>256 kbps</small></div>
-            <div class="q-pill" data-quality="192" onclick="selectQuality('192')"><strong>MP3</strong><small>192 kbps</small></div>
-            <div class="q-pill" data-quality="128" onclick="selectQuality('128')"><strong>MP3</strong><small>128 kbps</small></div>
-            <div class="q-pill" data-quality="m4a" onclick="selectQuality('m4a')"><strong>M4A</strong><small>AAC الأصلي</small></div>
-            <div class="q-pill" data-quality="flac" onclick="selectQuality('flac')"><strong>FLAC</strong><small>بدون فقدان</small></div>
-          </div>
-
-          <!-- YTDLnis Quick Modifier Chips -->
-          <div class="feature-chips">
-            <button class="feat-chip" id="chipSponsorBlock" type="button" onclick="toggleHomeChip('sponsorblock', this)"><i class="fas fa-shield-halved"></i> SponsorBlock</button>
-            <button class="feat-chip" id="chipTrim" type="button" onclick="toggleTrimBox(this)"><i class="fas fa-scissors"></i> قص زمني</button>
-            <button class="feat-chip" id="chipChapters" type="button" onclick="toggleHomeChip('split_chapters', this)"><i class="fas fa-code-branch"></i> تقسيم الفصول</button>
-            <button class="feat-chip" id="chipSubtitles" type="button" onclick="toggleHomeChip('download_subtitles', this)"><i class="fas fa-closed-captioning"></i> ترجمة .srt</button>
-            <button class="feat-chip" id="chipThumb" type="button" onclick="toggleHomeChip('embed_thumbnail', this)"><i class="fas fa-image"></i> تضمين الغلاف</button>
-          </div>
-
-          <div class="trim-panel" id="trimPanelBox">
-            <input class="field-input" id="trimStartInp" type="text" placeholder="البداية مثال 00:30" dir="ltr">
-            <input class="field-input" id="trimEndInp" type="text" placeholder="النهاية مثال 02:15" dir="ltr">
-          </div>
-
-          <!-- Playlist Per-Item Editor (YTDLnis) -->
-          <div id="playlistEditorBox" style="display:none; margin-top:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="font-size:0.84rem; color:var(--primary);" id="playlistCountLbl">قائمة التشغيل</strong>
-              <div style="display:flex; gap:6px;">
-                <button class="mini-btn" type="button" onclick="toggleAllPlaylistItems(true)">تحديد الكل</button>
-                <button class="mini-btn" type="button" onclick="toggleAllPlaylistItems(false)">إلغاء</button>
-              </div>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://www.instagram.com')">
+              <div class="site-circle" style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);"><i class="fab fa-instagram"></i></div>
+              <span>Instagram</span>
             </div>
-            <div class="playlist-list" id="playlistItemsContainer"></div>
-          </div>
-
-          <div class="cta-row">
-            <button class="btn-dl-now" type="button" onclick="startDownloadAction()">
-              <i class="fas fa-bolt"></i><span>تنزيل الآن</span>
-            </button>
-            <button class="btn-schedule-sq" type="button" onclick="openScheduleModalForCurrent()">
-              <i class="fas fa-clock"></i> جدولة
-            </button>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://www.facebook.com')">
+              <div class="site-circle" style="background:#1877F2;"><i class="fab fa-facebook-f"></i></div>
+              <span>Facebook</span>
+            </div>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://www.tiktok.com')">
+              <div class="site-circle" style="background:#121318; border:2px solid #25F4EE;"><i class="fab fa-tiktok"></i></div>
+              <span>TikTok</span>
+            </div>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://x.com')">
+              <div class="site-circle" style="background:#000000; border:1px solid #333;"><i class="fab fa-x-twitter"></i></div>
+              <span>X / Twitter</span>
+            </div>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://soundcloud.com')">
+              <div class="site-circle" style="background:#FF5500;"><i class="fab fa-soundcloud"></i></div>
+              <span>SoundCloud</span>
+            </div>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://www.dailymotion.com')">
+              <div class="site-circle" style="background:#00AAFF;"><i class="fas fa-play"></i></div>
+              <span>Dailymotion</span>
+            </div>
+            <div class="site-bubble" onclick="launchSnifferBrowser('https://www.google.com')">
+              <div class="site-circle" style="background:linear-gradient(135deg,#FFC700,#FF8C00); color:#111216;"><i class="fas fa-compass"></i></div>
+              <span>متصفح حر</span>
+            </div>
           </div>
         </div>
 
         <!-- Inline Live Progress Card -->
-        <div class="task-card" id="homeProgressCard" style="display:none;">
-          <div class="task-top">
-            <div class="task-title" id="homeProgTitle">جاري التنزيل...</div>
-            <span class="task-status-badge st-downloading" id="homeProgPct">0%</span>
+        <div class="snap-prog-card" id="homeProgressCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong id="homeProgTitle" style="font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">جاري التنزيل...</strong>
+            <span id="homeProgPct" style="color:var(--yellow); font-weight:900; font-size:0.84rem;">0%</span>
           </div>
           <div class="prog-track"><div class="prog-fill" id="homeProgFill"></div></div>
-          <div class="task-meta">
-            <span id="homeProgSpeed"></span>
-            <button class="mini-btn danger" type="button" onclick="cancelActiveDownload()">إيقاف 🛑</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; color:var(--sub);">
+            <span id="homeProgSpeed">جاري البدء...</span>
+            <button class="mini-btn danger" type="button" onclick="cancelActiveDownload()">إيقاف ✕</button>
           </div>
+        </div>
+
+        <!-- Power Tools Strip -->
+        <div class="tools-strip">
+          <button class="tool-btn" type="button" onclick="openBatchModal()">
+            <i class="fas fa-list-check"></i><span>دفعة .txt</span>
+          </button>
+          <button class="tool-btn" type="button" onclick="checkClipboardSmart(true)">
+            <i class="fas fa-paste"></i><span>فحص الحافظة</span>
+          </button>
+          <button class="tool-btn" type="button" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn')); setFilesTab('queue', document.getElementById('ftQueueBtn'));">
+            <i class="fas fa-clock"></i><span>الطابور والجدولة</span>
+          </button>
+        </div>
+
+        <!-- Recent Activity Card -->
+        <div class="snap-card">
+          <div class="section-head">
+            <h2>⚡ أحدث التنزيلات</h2>
+            <small onclick="switchTab('tabFiles', document.getElementById('navFilesBtn'))">عرض ملفاتي</small>
+          </div>
+          <div id="homeRecentList" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
       </section>
 
-      <!-- TAB 2: IN-APP SNIFFER BROWSER (المتصفح الذكي) -->
-      <section class="tab-view" id="tabBrowser">
-        <div class="card-box">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            <div class="plat-icon" style="background:rgba(245,158,11,0.16); color:var(--amber);"><i class="fas fa-compass"></i></div>
-            <div>
-              <h2 style="font-size:1rem; font-weight:900;">متصفح الصيد الذكي (Snaptube + Cookies)</h2>
-              <p style="font-size:0.75rem; color:var(--sub);">تصفح بدون إعلانات، التقاط تلقائي لبث الفيديو، وحفظ كوكيز الجلسات تلقائياً.</p>
-            </div>
+      <!-- TAB 2: IN-APP BROWSER (المتصفح) -->
+      <section class="tab-page" id="tabBrowser">
+        <div class="snap-card">
+          <h2 style="font-size:1rem; font-weight:900; margin-bottom:6px;">🟡 متصفح سناب تيوب الخالي من الإعلانات</h2>
+          <p style="font-size:0.78rem; color:var(--sub); margin-bottom:12px;">تصفح أي موقع فيديو وشغّل المقطع؛ سيلتقط SDN رابط البث تلقائياً ويظهر لك زر <b>⬇ تحميل</b> الأصفر العائم، مع حفظ الكوكيز تلقائياً.</p>
+          <div class="snap-search-pill" style="margin-bottom:12px;">
+            <input id="browserUrlInp" type="text" placeholder="أدخل رابط الموقع أو ابحث..." dir="ltr">
+            <button class="snap-go-btn" type="button" onclick="launchSnifferBrowser(document.getElementById('browserUrlInp').value)">فتح 🚀</button>
           </div>
-          <div class="url-row" style="margin-bottom:10px;">
-            <input class="url-input" id="browserUrlInp" type="text" placeholder="أدخل رابط موقع أو كلمة بحث..." dir="ltr">
-            <button class="btn-fetch-primary" style="background:linear-gradient(135deg,#f59e0b,#d97706);" type="button" onclick="launchSnifferBrowser(document.getElementById('browserUrlInp').value)">فتح 🚀</button>
-          </div>
-          <div class="platform-grid">
-            <div class="plat-tile" onclick="launchSnifferBrowser('https://www.youtube.com')"><div class="plat-icon" style="background:rgba(239,68,68,0.15);color:#ef4444;"><i class="fab fa-youtube"></i></div><span>يوتيوب</span></div>
-            <div class="plat-tile" onclick="launchSnifferBrowser('https://www.tiktok.com')"><div class="plat-icon" style="background:rgba(255,255,255,0.1);color:#fff;"><i class="fab fa-tiktok"></i></div><span>تيك توك</span></div>
-            <div class="plat-tile" onclick="launchSnifferBrowser('https://www.instagram.com')"><div class="plat-icon" style="background:rgba(236,72,153,0.15);color:#ec4899;"><i class="fab fa-instagram"></i></div><span>انستغرام</span></div>
-            <div class="plat-tile" onclick="launchSnifferBrowser('https://www.google.com')"><div class="plat-icon" style="background:rgba(56,189,248,0.15);color:#38bdf8;"><i class="fab fa-google"></i></div><span>Google</span></div>
-          </div>
+          <button class="snap-cta-yellow" type="button" onclick="launchSnifferBrowser('https://www.youtube.com')">
+            <i class="fab fa-youtube"></i><span>فتح متصفح YouTube الآن</span>
+          </button>
         </div>
 
-        <div class="card-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <strong style="font-size:0.9rem;">🔐 حساب YouTube والكوكيز التلقائية</strong>
-            <span id="ytLoginChip" style="font-size:0.78rem; font-weight:800; color:var(--muted);">⚪ غير متصل</span>
+        <div class="snap-card">
+          <div class="section-head" style="margin-bottom:6px;">
+            <h2>🔐 حساب YouTube والكوكيز</h2>
+            <small id="ytLoginChip" style="color:var(--muted);">⚪ غير متصل</small>
           </div>
-          <p style="font-size:0.76rem; color:var(--sub); margin-bottom:12px;">عند تسجيل دخولك في أي موقع من المتصفح أعلاه، يحفظ SDN الكوكيز تلقائياً للوصول للمحتوى الخاص أو المقيد (+18).</p>
+          <p style="font-size:0.75rem; color:var(--sub); margin-bottom:12px;">لتنزيل قوائمك الخاصة والمحتوى المقيد بالعمر (+18).</p>
           <div style="display:flex; gap:8px;">
-            <button class="btn-dl-now" style="padding:10px; font-size:0.84rem;" type="button" onclick="startYouTubeLogin()">تسجيل دخول YouTube</button>
-            <button class="mini-btn danger" style="padding:0 14px;" type="button" onclick="logoutYouTube()">مسح الجلسة</button>
+            <button class="mini-btn yellow" style="flex:1; padding:10px;" type="button" onclick="startYouTubeLogin()">تسجيل الدخول</button>
+            <button class="mini-btn danger" style="padding:10px 14px;" type="button" onclick="logoutYouTube()">تسجيل خروج</button>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3: QUEUE & SCHEDULER (الطابور والجدولة) -->
-      <section class="tab-view" id="tabQueue">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2 style="font-size:1rem; font-weight:900;">الطابور والجدولة</h2>
-          <div style="display:flex; gap:6px;">
-            <button class="mini-btn" type="button" onclick="openBatchModal()">+ دفعة .txt</button>
-            <button class="mini-btn" type="button" onclick="openSystemDownloadsFolder()">📁 المجلد</button>
-            <button class="mini-btn danger" type="button" onclick="clearFinishedQueue()">مسح السجل</button>
-          </div>
+      <!-- TAB 3: MY FILES (ملفاتي — سناب تيوب) -->
+      <section class="tab-page" id="tabFiles">
+        <div class="files-tabs">
+          <button class="f-tab active" id="ftQueueBtn" type="button" onclick="setFilesTab('queue', this)">جاري التنزيل</button>
+          <button class="f-tab" id="ftVideoBtn" type="button" onclick="setFilesTab('video', this)">فيديو</button>
+          <button class="f-tab" id="ftMusicBtn" type="button" onclick="setFilesTab('music', this)">موسيقى</button>
+          <button class="f-tab" id="ftDoneBtn" type="button" onclick="setFilesTab('history', this)">السجل</button>
         </div>
-        <div class="filter-pills">
-          <button class="f-pill active" type="button" onclick="setQueueFilter('all', this)">الكل</button>
-          <button class="f-pill" type="button" onclick="setQueueFilter('downloading', this)">نشط</button>
-          <button class="f-pill" type="button" onclick="setQueueFilter('scheduled', this)">مجدول</button>
-          <button class="f-pill" type="button" onclick="setQueueFilter('complete', this)">مكتمل</button>
-          <button class="f-pill" type="button" onclick="setQueueFilter('error', this)">فاشل</button>
-        </div>
-        <div id="queueListContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
-      </section>
 
-      <!-- TAB 4: LIBRARY & MUSIC PLAYER (المكتبة والصوت) -->
-      <section class="tab-view" id="tabMusic">
-        <div class="audio-dock">
-          <div class="audio-row">
-            <div class="disc-badge" id="playerDiscArt"><i class="fas fa-music"></i></div>
+        <!-- Mini Audio Player (Shown in Music / when playing) -->
+        <div class="snap-player" id="musicPlayerBox" style="display:none;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="snap-logo" style="width:40px; height:40px;"><i class="fas fa-music"></i></div>
             <div style="flex:1; min-width:0;">
-              <div id="playerTitle" style="font-size:0.88rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</div>
-              <div id="playerArtist" style="font-size:0.72rem; color:var(--sub);">مكتبة SDN المحلية</div>
+              <strong id="playerTitle" style="font-size:0.86rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</strong>
+              <small id="playerArtist" style="font-size:0.72rem; color:#9ca3af;">مكتبة SDN Tube</small>
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button class="icon-circle-btn" type="button" onclick="prevAudioTrack()"><i class="fas fa-backward-step"></i></button>
-              <button class="icon-circle-btn" style="background:var(--primary); color:#04101d;" type="button" onclick="toggleAudioPlayback()"><i class="fas fa-play" id="playPauseIcon"></i></button>
-              <button class="icon-circle-btn" type="button" onclick="nextAudioTrack()"><i class="fas fa-forward-step"></i></button>
-            </div>
+            <button class="mini-btn" type="button" onclick="prevAudioTrack()"><i class="fas fa-backward-step"></i></button>
+            <button class="mini-btn yellow" type="button" onclick="toggleAudioPlayback()"><i class="fas fa-play" id="playPauseIcon"></i></button>
+            <button class="mini-btn" type="button" onclick="nextAudioTrack()"><i class="fas fa-forward-step"></i></button>
           </div>
-          <input type="range" id="audioSeekRange" value="0" min="0" max="100" style="width:100%; accent-color:var(--primary);">
-          <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--sub);">
-            <span id="audioCurrentTime">00:00</span>
-            <span id="audioTotalDuration">00:00</span>
+          <input type="range" id="audioSeekRange" value="0" min="0" max="100" style="width:100%; accent-color:var(--yellow);">
+          <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:#9ca3af;">
+            <span id="audioCurrentTime">00:00</span><span id="audioTotalDuration">00:00</span>
           </div>
           <audio id="nativeAudioPlayer" preload="metadata"></audio>
         </div>
 
-        <div class="url-row">
-          <i class="fas fa-search" style="color:var(--muted); margin:0 6px;"></i>
-          <input class="url-input" id="librarySearchInp" type="text" placeholder="ابحث في ملفاتك المحمّلة..." oninput="renderLibraryList()" style="direction:rtl;">
-          <button class="mini-btn" type="button" onclick="refreshLibraryList()">تحديث ↻</button>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <small id="filesSubLabel" style="color:var(--sub); font-weight:700;">المهام النشطة والمجدولة</small>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-btn" type="button" onclick="openSystemDownloadsFolder()">📁 المجلد</button>
+            <button class="mini-btn danger" type="button" onclick="clearFinishedQueue()">مسح المنتهي</button>
+          </div>
         </div>
 
-        <div id="libraryListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="filesListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
       </section>
 
-      <!-- TAB 5: ADVANCED YTDLNIS SETTINGS (الإعدادات المتقدمة) -->
-      <section class="tab-view" id="tabSettings">
-        <div class="set-group-title">📁 التخزين والأداء المتوازي</div>
-        <div class="card-box">
+      <!-- TAB 4: ME (أنا / الإعدادات) -->
+      <section class="tab-page" id="tabMe">
+        <div class="me-profile">
+          <div class="snap-logo" style="width:52px; height:52px; font-size:1.35rem;"><i class="fas fa-bolt"></i></div>
+          <div style="flex:1;">
+            <strong style="font-size:1rem; display:block;">SDN Tube Ultra</strong>
+            <small style="color:var(--sub); font-size:0.76rem;">إصدار v1.0.73 • محرك yt-dlp + FFmpeg</small>
+          </div>
+          <button class="mini-btn yellow" type="button" onclick="startYouTubeLogin()">الحساب</button>
+        </div>
+
+        <div class="snap-card">
           <div class="set-row">
-            <div class="set-info"><strong>مجلد الحفظ</strong><small id="savePathLabel">Download / SDN Downloader</small></div>
-            <button class="mini-btn" type="button" onclick="pickSaveFolder()">اختيار</button>
+            <div><strong>مجلد الحفظ</strong><small id="savePathLabel">Download / SDN Downloader</small></div>
+            <button class="mini-btn" type="button" onclick="pickSaveFolder()">تغيير</button>
           </div>
           <div class="set-row">
-            <div class="set-info"><strong>السرعة الفائقة (Turbo / Concurrent Fragments)</strong><small>تنزيل عدة أجزاء بالتوازي</small></div>
+            <div><strong>الوضع الليلي / النهاري</strong><small>تبديل ألوان سناب تيوب داكن أو فاتح</small></div>
+            <label class="switch"><input type="checkbox" id="darkThemeSwitch" checked onchange="setSnapTheme(this.checked)"><span class="slider"></span></label>
+          </div>
+          <div class="set-row">
+            <div><strong>التسريع الفائق (Turbo)</strong><small>تجزئة متوازية لتسريع التنزيل</small></div>
             <label class="switch"><input type="checkbox" id="turboSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
           </div>
           <div class="set-row">
-            <div class="set-info"><strong>مراقبة الحافظة الذكية</strong><small>اكتشاف الروابط تلقائياً عند العودة للتطبيق</small></div>
+            <div><strong>لصق الحافظة التلقائي</strong><small>اقتراح التنزيل فور نسخ أي رابط</small></div>
             <label class="switch"><input type="checkbox" id="clipboardAutoSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
           </div>
           <div class="set-row">
-            <div class="set-info"><strong>السماح بالبث المباشر</strong><small>تسجيل البث من بدايته</small></div>
+            <div><strong>تنزيل البث المباشر</strong><small>تفعيل تسجيل البث من بدايته</small></div>
             <label class="switch"><input type="checkbox" id="liveSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
           </div>
         </div>
 
-        <div class="set-group-title">⚙️ خيارات YTDLnis المتقدمة</div>
-        <div class="card-box" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="snap-card" style="display:flex; flex-direction:column; gap:10px;">
+          <strong style="font-size:0.88rem; color:var(--yellow);">⚙️ خيارات YTDLnis المتقدمة</strong>
           <div>
-            <small style="color:var(--sub); font-weight:700;">فئات SponsorBlock (مفصولة بفاصلة):</small>
+            <small style="color:var(--sub); font-weight:700;">فئات SponsorBlock:</small>
             <input class="field-input" id="sbCatsInp" dir="ltr" value="sponsor,selfpromo,interaction,intro,outro" onchange="saveSettingsState()" style="margin-top:4px;">
           </div>
           <div>
-            <small style="color:var(--sub); font-weight:700;">قالب تسمية الملفات (Filename Template):</small>
+            <small style="color:var(--sub); font-weight:700;">قالب تسمية الملفات:</small>
             <input class="field-input" id="tmplInp" dir="ltr" placeholder="%(title)s [%(resolution)s]" onchange="saveSettingsState()" style="margin-top:4px;">
           </div>
           <div>
-            <small style="color:var(--sub); font-weight:700;">أوامر yt-dlp إضافية مخصصة:</small>
+            <small style="color:var(--sub); font-weight:700;">أوامر yt-dlp مخصصة:</small>
             <input class="field-input" id="customArgsInp" dir="ltr" placeholder="--force-keyframes-at-cuts -S res:1080" onchange="saveSettingsState()" style="margin-top:4px;">
           </div>
           <div>
@@ -706,74 +795,113 @@
             <input class="field-input" id="proxyInp" dir="ltr" placeholder="http://127.0.0.1:8080" onchange="saveSettingsState()" style="margin-top:4px;">
           </div>
           <div class="set-row" style="border:none; padding-bottom:0;">
-            <div class="set-info"><strong>ملف الكوكيز (.txt)</strong><small id="cookiePathLabel">غير محدد (تلقائي من المتصفح)</small></div>
-            <button class="mini-btn" type="button" onclick="pickCookieFileAction()">استيراد</button>
+            <div><strong>ملف الكوكيز (.txt)</strong><small id="cookiePathLabel">تلقائي من المتصفح</small></div>
+            <button class="mini-btn" type="button" onclick="pickCookieFileAction()">اختيار</button>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom 5-Tab Bar -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" id="navHomeBtn" type="button" onclick="switchTab('tabHome', this)">
+    <!-- Snaptube 4-Tab Bottom Bar -->
+    <nav class="snap-bottom-nav">
+      <button class="nav-tab-btn active" id="navHomeBtn" type="button" onclick="switchTab('tabHome', this)">
         <i class="fas fa-house"></i><span>الرئيسية</span>
       </button>
-      <button class="nav-item" id="navBrowserBtn" type="button" onclick="switchTab('tabBrowser', this)">
+      <button class="nav-tab-btn" id="navBrowserBtn" type="button" onclick="switchTab('tabBrowser', this)">
         <i class="fas fa-compass"></i><span>المتصفح</span>
       </button>
-      <button class="nav-item" id="navQueueBtn" type="button" onclick="switchTab('tabQueue', this)">
-        <i class="fas fa-layer-group"></i><span>الطابور</span>
+      <button class="nav-tab-btn" id="navFilesBtn" type="button" onclick="switchTab('tabFiles', this)">
+        <i class="fas fa-folder-arrow-down"></i><i class="fas fa-download" style="display:none;"></i><span>ملفاتي</span>
       </button>
-      <button class="nav-item" id="navMusicBtn" type="button" onclick="switchTab('tabMusic', this)">
-        <i class="fas fa-music"></i><span>المكتبة</span>
-      </button>
-      <button class="nav-item" id="navSettingsBtn" type="button" onclick="switchTab('tabSettings', this)">
-        <i class="fas fa-sliders"></i><span>الإعدادات</span>
+      <button class="nav-tab-btn" id="navMeBtn" type="button" onclick="switchTab('tabMe', this)">
+        <i class="fas fa-user"></i><span>أنا</span>
       </button>
     </nav>
 
     <div class="toast-box" id="toastContainer"></div>
   </div>
 
-  <!-- YTDLnis Share / Quick Bottom-Sheet -->
-  <div class="sheet-overlay" id="quickShareSheet" onclick="if(event.target===this)closeSheet('quickShareSheet')">
+  <!-- SNAPTUBE SIGNATURE FORMAT PICKER BOTTOM SHEET -->
+  <div class="sheet-overlay" id="snaptubeSheet" onclick="if(event.target===this)closeSheet('snaptubeSheet')">
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="font-size:1rem; font-weight:900;">⚡ تنزيل سريع (Quick Sheet)</h3>
-        <button class="mini-btn" type="button" onclick="closeSheet('quickShareSheet')">✕</button>
+      <div class="sheet-video-hdr">
+        <img class="sheet-thumb" id="sheetThumb" alt="">
+        <div style="flex:1; min-width:0;">
+          <strong id="sheetTitle" style="font-size:0.9rem; display:block; line-height:1.3;">جاري جلب معلومات الفيديو...</strong>
+          <small id="sheetMeta" style="font-size:0.72rem; color:var(--sub); display:block; margin-top:3px;"></small>
+        </div>
+        <button class="mini-btn" type="button" onclick="closeSheet('snaptubeSheet')">✕</button>
       </div>
-      <p id="sheetUrlLabel" style="font-size:0.76rem; color:var(--primary); direction:ltr; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:12px;"></p>
-      <div class="seg-control">
-        <button class="seg-btn active" id="sheetBtnVideo" type="button" onclick="setSheetType('video')">🎬 فيديو 1080p</button>
-        <button class="seg-btn" id="sheetBtnAudio" type="button" onclick="setSheetType('audio')">🎵 صوت MP3</button>
-        <button class="seg-btn" id="sheetBtnBest" type="button" onclick="setSheetType('best')">👑 أعلى جودة</button>
+
+      <!-- Music Grid (Snaptube Style) -->
+      <div class="sheet-sec-label"><i class="fas fa-music" style="color:var(--yellow);"></i> موسيقى (Audio)</div>
+      <div class="fmt-grid">
+        <div class="fmt-pill" data-type="audio" data-q="128" onclick="selectSheetFmt(this)"><strong>MP3 128K</strong><span>سريع</span></div>
+        <div class="fmt-pill" data-type="audio" data-q="192" onclick="selectSheetFmt(this)"><strong>MP3 192K</strong><span>متوازن</span></div>
+        <div class="fmt-pill" data-type="audio" data-q="320" onclick="selectSheetFmt(this)"><strong>MP3 320K</strong><span>نقي HD</span></div>
+        <div class="fmt-pill" data-type="audio" data-q="m4a" onclick="selectSheetFmt(this)"><strong>M4A AAC</strong><span>أصلي</span></div>
       </div>
-      <div class="feature-chips" style="margin-bottom:12px;">
-        <button class="feat-chip" id="sheetChipSB" type="button" onclick="this.classList.toggle('on')"><i class="fas fa-shield-halved"></i> SponsorBlock</button>
-        <button class="feat-chip" id="sheetChipSub" type="button" onclick="this.classList.toggle('on')"><i class="fas fa-closed-captioning"></i> ترجمة .srt</button>
+
+      <!-- Video Grid (Snaptube Style) -->
+      <div class="sheet-sec-label"><i class="fas fa-video" style="color:var(--orange);"></i> فيديو (Video)</div>
+      <div class="fmt-grid">
+        <div class="fmt-pill" data-type="video" data-q="360" onclick="selectSheetFmt(this)"><strong>360P MP4</strong><span>خفيف</span></div>
+        <div class="fmt-pill" data-type="video" data-q="480" onclick="selectSheetFmt(this)"><strong>480P MP4</strong><span>SD</span></div>
+        <div class="fmt-pill" data-type="video" data-q="720" onclick="selectSheetFmt(this)"><strong>720P HD</strong><span>قياسي</span></div>
+        <div class="fmt-pill selected" data-type="video" data-q="1080" onclick="selectSheetFmt(this)"><strong>1080P FHD</strong><span>الأفضل</span></div>
+        <div class="fmt-pill" data-type="video" data-q="2160" onclick="selectSheetFmt(this)"><strong>4K UHD</strong><span>فائق</span></div>
+        <div class="fmt-pill" data-type="video" data-q="best" onclick="selectSheetFmt(this)"><strong>Best / ملف</strong><span>تلقائي</span></div>
       </div>
-      <div class="cta-row">
-        <button class="btn-dl-now" type="button" onclick="confirmQuickSheetDownload(false)"><i class="fas fa-bolt"></i><span>بدء الآن</span></button>
-        <button class="btn-schedule-sq" type="button" onclick="confirmQuickSheetDownload(true)"><i class="fas fa-magnifying-glass"></i> تفاصيل</button>
+
+      <!-- Playlist Per-Item Selector -->
+      <div id="sheetPlaylistBox" style="display:none; margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:0.8rem; color:var(--yellow);" id="sheetPlLabel">قائمة التشغيل</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-btn" type="button" onclick="toggleSheetPlAll(true)">الكل</button>
+            <button class="mini-btn" type="button" onclick="toggleSheetPlAll(false)">إلغاء</button>
+          </div>
+        </div>
+        <div class="playlist-list" id="sheetPlList"></div>
+      </div>
+
+      <!-- YTDLnis Extra Modifiers -->
+      <div class="chip-row">
+        <button class="adv-chip" id="chipSB" type="button" onclick="this.classList.toggle('on')"><i class="fas fa-shield-halved"></i> SponsorBlock</button>
+        <button class="adv-chip" id="chipTrim" type="button" onclick="toggleSheetTrim(this)"><i class="fas fa-scissors"></i> قص</button>
+        <button class="adv-chip" id="chipChapters" type="button" onclick="this.classList.toggle('on')"><i class="fas fa-code-branch"></i> فصول</button>
+        <button class="adv-chip" id="chipSubs" type="button" onclick="this.classList.toggle('on')"><i class="fas fa-closed-captioning"></i> ترجمة</button>
+        <button class="adv-chip" id="chipThumb" type="button" onclick="this.classList.toggle('on')"><i class="fas fa-image"></i> غلاف</button>
+      </div>
+      <div id="sheetTrimRow" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <input class="field-input" id="trimStartInp" type="text" placeholder="من 00:30" dir="ltr">
+        <input class="field-input" id="trimEndInp" type="text" placeholder="إلى 02:00" dir="ltr">
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="snap-cta-yellow" type="button" onclick="startSheetDownloadNow()">
+          <i class="fas fa-arrow-down"></i><span>تنزيل الآن</span>
+        </button>
+        <button class="mini-btn" style="border-radius:999px; padding:0 16px;" type="button" onclick="openScheduleFromSheet()" title="جدولة"><i class="fas fa-clock" style="color:var(--yellow);"></i></button>
       </div>
     </div>
   </div>
 
-  <!-- Batch .txt & Multi-URL Sheet -->
+  <!-- Batch .txt Sheet -->
   <div class="sheet-overlay" id="batchModal" onclick="if(event.target===this)closeSheet('batchModal')">
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
-      <h3 style="font-size:1rem; font-weight:900; margin-bottom:10px;">📄 تنزيل دفعة روابط أو ملف .txt</h3>
-      <textarea class="field-input" id="batchTextarea" rows="5" dir="ltr" placeholder="ألصق عدة روابط (رابط في كل سطر)..." style="resize:vertical; margin-bottom:10px;"></textarea>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-        <button class="mini-btn" type="button" onclick="pickBatchFileAction()" style="color:var(--primary);">📂 استيراد .txt من الجهاز</button>
-        <select class="field-input" id="batchTypeSel" style="width:auto; flex:1;">
-          <option value="video">🎬 فيديو (1080p MP4)</option>
-          <option value="audio">🎵 صوت (MP3 320k)</option>
+      <h3 style="font-size:0.98rem; font-weight:900; margin-bottom:10px;">📄 تنزيل دفعة روابط أو ملف .txt</h3>
+      <textarea class="field-input" id="batchTextarea" rows="5" dir="ltr" placeholder="ألصق رابطاً في كل سطر..." style="resize:vertical; margin-bottom:10px;"></textarea>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="mini-btn" type="button" onclick="pickBatchFileAction()" style="color:var(--yellow);">📂 استيراد .txt</button>
+        <select class="field-input" id="batchTypeSel" style="flex:1;">
+          <option value="video">🎬 فيديو 1080p MP4</option>
+          <option value="audio">🎵 صوت MP3 320K</option>
         </select>
       </div>
-      <button class="btn-dl-now" type="button" onclick="submitBatchQueue()">🚀 إرسال الكل للطابور</button>
+      <button class="snap-cta-yellow" type="button" onclick="submitBatchQueue()">⬇ بدء تنزيل الكل</button>
     </div>
   </div>
 
@@ -781,26 +909,23 @@
   <div class="sheet-overlay" id="scheduleModal" onclick="if(event.target===this)closeSheet('scheduleModal')">
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
-      <h3 style="font-size:1rem; font-weight:900; margin-bottom:8px;">🕒 جدولة التنزيل</h3>
-      <p style="font-size:0.78rem; color:var(--sub); margin-bottom:10px;">اختر وقت بدء التنزيل تلقائياً:</p>
+      <h3 style="font-size:0.98rem; font-weight:900; margin-bottom:8px;">🕒 جدولة التنزيل</h3>
       <input class="field-input" id="scheduleTimeInp" type="datetime-local" style="margin-bottom:12px;">
-      <button class="btn-dl-now" type="button" onclick="confirmScheduleDownload()">تأكيد الجدولة ✅</button>
+      <button class="snap-cta-yellow" type="button" onclick="confirmScheduleDownload()">تأكيد الجدولة ✅</button>
     </div>
   </div>
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.73';
+    let CURRENT_VERSION = '1.0.74';
 
-    let currentFormatType = 'video';
-    let currentQuality = '1080';
+    let gActiveUrl = '';
     let gProbedData = null;
+    let gSelectedType = 'video';
+    let gSelectedQuality = '1080';
     let gCookiePath = '';
-    let gHomeFlags = { sponsorblock: false, split_chapters: false, download_subtitles: false, embed_thumbnail: false };
-    let gQueueFilter = 'all';
+    let gFilesTab = 'queue';
     let gQueueTasks = JSON.parse(localStorage.getItem('sdn_mobile_queue_v2') || '[]');
-    let gSheetType = 'video';
-    let gSheetUrl = '';
     let gAudioTracks = [];
     let gCurrentTrackIdx = -1;
     let toastTimer = null;
@@ -827,40 +952,44 @@
       return s;
     }
 
-    function toast(msg, icon = 'fas fa-circle-info') {
+    function toast(msg, icon = 'fas fa-bolt') {
       const box = document.getElementById('toastContainer');
       if (!box) return;
       box.innerHTML = '';
       if (toastTimer) clearTimeout(toastTimer);
       const pill = document.createElement('div');
-      pill.className = 'toast-pill';
-      pill.innerHTML = `<i class="${icon}"></i><span>${escapeHtml(msg)}</span>`;
+      pill.className = 'toast-msg';
+      pill.innerHTML = `<i class="${icon}" style="color:var(--yellow);"></i><span>${escapeHtml(msg)}</span>`;
       box.appendChild(pill);
-      toastTimer = setTimeout(() => pill.remove(), 3200);
+      toastTimer = setTimeout(() => pill.remove(), 3000);
     }
 
     function switchTab(tabId, btnEl) {
-      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId)?.classList.add('active');
       btnEl?.classList.add('active');
-      if (tabId === 'tabQueue') renderQueueList();
-      if (tabId === 'tabMusic') refreshLibraryList();
+      if (tabId === 'tabFiles') renderFilesTab();
       if (tabId === 'tabBrowser') checkYouTubeStatus();
+    }
+
+    function setSnapTheme(isDark) {
+      document.body.classList.toggle('light-theme', !isDark);
+      const sw = document.getElementById('darkThemeSwitch');
+      if (sw) sw.checked = isDark;
+      localStorage.setItem('sdn_snap_dark', isDark ? '1' : '0');
+    }
+    function toggleSnapTheme() {
+      setSnapTheme(document.body.classList.contains('light-theme'));
     }
 
     function openSheet(id) { document.getElementById(id)?.classList.add('open'); }
     function closeSheet(id) { document.getElementById(id)?.classList.remove('open'); }
 
-    urlInput.addEventListener('input', () => {
-      btnClearUrl.classList.toggle('visible', urlInput.value.trim().length > 0);
-    });
+    urlInput.addEventListener('input', () => btnClearUrl.classList.toggle('visible', urlInput.value.trim().length > 0));
     btnClearUrl.addEventListener('click', () => {
       urlInput.value = '';
       btnClearUrl.classList.remove('visible');
-      document.getElementById('mediaPreviewBlock').style.display = 'none';
-      document.getElementById('playlistEditorBox').style.display = 'none';
-      gProbedData = null;
     });
     document.getElementById('btnPasteUrl').addEventListener('click', async () => {
       let pasted = '';
@@ -872,50 +1001,95 @@
       if (clean) {
         urlInput.value = clean;
         btnClearUrl.classList.add('visible');
-        probeUrlInfo(clean);
+        openSnaptubeFormatSheet(clean);
       } else {
-        toast('الصق الرابط في الحقل مباشرة', 'fas fa-clipboard');
+        toast('الصق الرابط أو اكتب اسم الفيديو للبحث');
       }
     });
 
-    function setFormatType(type) {
-      currentFormatType = type;
-      ['btnTypeVideo', 'btnTypeAudio', 'btnTypeFile'].forEach(id => document.getElementById(id)?.classList.remove('active'));
-      if (type === 'audio') {
-        document.getElementById('btnTypeAudio')?.classList.add('active');
-        document.getElementById('videoQualityGrid').style.display = 'none';
-        document.getElementById('audioQualityGrid').style.display = 'grid';
-        selectQuality('320');
-      } else if (type === 'file') {
-        document.getElementById('btnTypeFile')?.classList.add('active');
-        document.getElementById('videoQualityGrid').style.display = 'none';
-        document.getElementById('audioQualityGrid').style.display = 'none';
+    function handleTopBarSubmit() {
+      const raw = urlInput.value.trim();
+      if (!raw) { toast('اكتب كلمة بحث أو الصق رابطاً'); return; }
+      const url = normalizeAnyUrl(raw);
+      if (/^https?:\/\//i.test(url)) {
+        urlInput.value = url;
+        btnClearUrl.classList.add('visible');
+        openSnaptubeFormatSheet(url);
       } else {
-        document.getElementById('btnTypeVideo')?.classList.add('active');
-        document.getElementById('videoQualityGrid').style.display = 'grid';
-        document.getElementById('audioQualityGrid').style.display = 'none';
-        selectQuality('1080');
+        launchSnifferBrowser('https://www.youtube.com/results?search_query=' + encodeURIComponent(raw));
       }
     }
 
-    function selectQuality(q) {
-      currentQuality = q;
-      const grid = document.getElementById(currentFormatType === 'audio' ? 'audioQualityGrid' : 'videoQualityGrid');
-      grid?.querySelectorAll('.q-pill').forEach(c => c.classList.toggle('selected', c.dataset.quality === q));
+    function openSnaptubeFormatSheet(url) {
+      gActiveUrl = url;
+      gProbedData = null;
+      document.getElementById('sheetThumb').style.display = 'none';
+      document.getElementById('sheetTitle').textContent = '⏳ جاري جلب خيارات الفيديو...';
+      document.getElementById('sheetMeta').textContent = url;
+      document.getElementById('sheetPlaylistBox').style.display = 'none';
+      openSheet('snaptubeSheet');
+
+      const proxy = document.getElementById('proxyInp')?.value.trim() || '';
+      if (window.androidInterface?.fetchMediaInfoEx) {
+        window.androidInterface.fetchMediaInfoEx(url, gCookiePath || 'none', proxy);
+      } else if (window.androidInterface?.fetchMediaInfo) {
+        window.androidInterface.fetchMediaInfo(url);
+      }
     }
 
-    function toggleHomeChip(flag, el) {
-      gHomeFlags[flag] = !gHomeFlags[flag];
-      el.classList.toggle('on', gHomeFlags[flag]);
+    function selectSheetFmt(el) {
+      document.querySelectorAll('.fmt-pill').forEach(p => p.classList.remove('selected'));
+      el.classList.add('selected');
+      gSelectedType = el.dataset.type || 'video';
+      gSelectedQuality = el.dataset.q || '1080';
     }
-    function toggleTrimBox(el) {
-      const box = document.getElementById('trimPanelBox');
-      const on = box.classList.toggle('show');
-      el.classList.toggle('on', on);
+    function toggleSheetTrim(btn) {
+      btn.classList.toggle('on');
+      const row = document.getElementById('sheetTrimRow');
+      row.style.display = btn.classList.contains('on') ? 'grid' : 'none';
     }
+    function toggleSheetPlAll(state) {
+      document.querySelectorAll('.sheet-pl-chk').forEach(c => { c.checked = state; });
+    }
+
+    window.onAndroidMediaInfo = function(jsonString) {
+      try {
+        const res = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
+        if (res.data) {
+          gProbedData = res.data;
+          if (!document.getElementById('snaptubeSheet').classList.contains('open')) openSheet('snaptubeSheet');
+          const thumb = document.getElementById('sheetThumb');
+          if (res.data.thumbnail) { thumb.src = res.data.thumbnail; thumb.style.display = 'block'; }
+          document.getElementById('sheetTitle').textContent = res.data.title || 'فيديو / وسائط';
+          const dur = res.data.duration ? (Math.floor(res.data.duration / 60) + ':' + String(Math.floor(res.data.duration % 60)).padStart(2, '0')) : '';
+          document.getElementById('sheetMeta').textContent = [res.data.uploader || res.data.channel || '', dur].filter(Boolean).join(' • ');
+
+          const entries = res.data.entries || [];
+          const plBox = document.getElementById('sheetPlaylistBox');
+          const plList = document.getElementById('sheetPlList');
+          if (entries.length > 1) {
+            plBox.style.display = 'block';
+            document.getElementById('sheetPlLabel').textContent = `قائمة تشغيل (${entries.length} عنصر)`;
+            plList.innerHTML = entries.slice(0, 100).map((it, i) => `
+              <label class="pl-item">
+                <input type="checkbox" class="sheet-pl-chk" data-idx="${i + 1}" checked>
+                <span>${i + 1}. ${escapeHtml(it.title || 'مقطع')}</span>
+              </label>
+            `).join('');
+          } else {
+            plBox.style.display = 'none';
+          }
+        } else if (res.error) {
+          document.getElementById('sheetTitle').textContent = '⚠️ ' + res.error;
+          toast(res.error);
+        }
+      } catch (e) { console.error(e); }
+    };
 
     function loadSettingsState() {
       try {
+        const dark = localStorage.getItem('sdn_snap_dark');
+        if (dark !== null) setSnapTheme(dark !== '0');
         const s = JSON.parse(localStorage.getItem('sdn_mobile_cfg_v2') || '{}');
         if (s.sbCats) document.getElementById('sbCatsInp').value = s.sbCats;
         if (s.tmpl) document.getElementById('tmplInp').value = s.tmpl;
@@ -926,10 +1100,7 @@
         if (typeof s.clipAuto === 'boolean') document.getElementById('clipboardAutoSwitch').checked = s.clipAuto;
         if (typeof s.allowLive === 'boolean') document.getElementById('liveSwitch').checked = s.allowLive;
         if (s.savePath) document.getElementById('savePathLabel').textContent = s.savePath;
-        if (s.cookiePath) {
-          gCookiePath = s.cookiePath;
-          document.getElementById('cookiePathLabel').textContent = s.cookiePath;
-        }
+        if (s.cookiePath) { gCookiePath = s.cookiePath; document.getElementById('cookiePathLabel').textContent = s.cookiePath; }
       } catch (_) {}
     }
 
@@ -950,26 +1121,25 @@
     }
 
     function buildDownloadOption(overrides = {}) {
-      const type = overrides.type || currentFormatType;
-      const q = overrides.quality || currentQuality;
+      const type = overrides.type || gSelectedType;
+      const q = overrides.quality || gSelectedQuality;
       const isAudio = type === 'audio';
-      const isFile = type === 'file';
-      const ext = isAudio ? (['m4a', 'flac', 'opus', 'wav'].includes(q) ? q : 'mp3') : (isFile ? (gProbedData?.ext || 'bin') : 'mp4');
+      const ext = isAudio ? (['m4a', 'flac', 'opus', 'wav'].includes(q) ? q : 'mp3') : (gProbedData?.ext || 'mp4');
       return {
         task_id: overrides.task_id || ('sdn_' + Date.now() + '_' + Math.floor(Math.random() * 9999)),
         type: type,
         is_audio: isAudio,
         ext: ext,
         quality: q,
-        quality_tag: overrides.quality_tag || (isAudio ? ext.toUpperCase() : q + 'p'),
+        quality_tag: isAudio ? ext.toUpperCase() : (q === 'best' ? 'Best' : q + 'p'),
         media_title: overrides.media_title || gProbedData?.title || 'SDN_Media',
         turbo: Boolean(document.getElementById('turboSwitch')?.checked),
         allow_live: Boolean(document.getElementById('liveSwitch')?.checked),
-        sponsorblock: overrides.sponsorblock ?? gHomeFlags.sponsorblock,
+        sponsorblock: document.getElementById('chipSB')?.classList.contains('on'),
         sponsorblock_categories: document.getElementById('sbCatsInp')?.value.trim() || '',
-        split_chapters: overrides.split_chapters ?? gHomeFlags.split_chapters,
-        download_subtitles: overrides.download_subtitles ?? gHomeFlags.download_subtitles,
-        embed_thumbnail: overrides.embed_thumbnail ?? gHomeFlags.embed_thumbnail,
+        split_chapters: document.getElementById('chipChapters')?.classList.contains('on'),
+        download_subtitles: document.getElementById('chipSubs')?.classList.contains('on'),
+        embed_thumbnail: document.getElementById('chipThumb')?.classList.contains('on'),
         filename_template: document.getElementById('tmplInp')?.value.trim() || '',
         custom_args: document.getElementById('customArgsInp')?.value.trim() || '',
         po_token: document.getElementById('poTokenInp')?.value.trim() || '',
@@ -982,78 +1152,20 @@
       };
     }
 
-    function probeUrlInfo(raw) {
-      const url = normalizeAnyUrl(raw);
-      if (!url || !/^https?:\/\//i.test(url)) return;
-      urlInput.value = url;
-      btnClearUrl.classList.add('visible');
-      document.getElementById('mediaPreviewBlock').style.display = 'block';
-      document.getElementById('previewTitle').textContent = '⏳ جاري تحليل الرابط...';
-      if (window.androidInterface?.fetchMediaInfoEx) {
-        window.androidInterface.fetchMediaInfoEx(url, gCookiePath || 'none', document.getElementById('proxyInp')?.value.trim() || '');
-      } else if (window.androidInterface?.fetchMediaInfo) {
-        window.androidInterface.fetchMediaInfo(url);
-      }
-    }
-
-    window.onAndroidMediaInfo = function(jsonString) {
-      try {
-        const res = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
-        if (res.data) {
-          gProbedData = res.data;
-          document.getElementById('mediaPreviewBlock').style.display = 'block';
-          const thumb = document.getElementById('previewThumb');
-          if (res.data.thumbnail) { thumb.src = res.data.thumbnail; thumb.style.display = 'block'; } else thumb.style.display = 'none';
-          document.getElementById('previewTitle').textContent = res.data.title || 'مقطع وسائط';
-          document.getElementById('previewAuthor').textContent = res.data.uploader || res.data.channel || '';
-          document.getElementById('previewDuration').textContent = res.data.duration ? (Math.floor(res.data.duration / 60) + ':' + String(Math.floor(res.data.duration % 60)).padStart(2, '0')) : '';
-
-          const entries = res.data.entries || [];
-          const plBox = document.getElementById('playlistEditorBox');
-          const plList = document.getElementById('playlistItemsContainer');
-          if (entries.length > 1) {
-            plBox.style.display = 'block';
-            document.getElementById('playlistCountLbl').textContent = `قائمة تشغيل (${entries.length} عنصر) — خصّص كل فيديو:`;
-            plList.innerHTML = entries.slice(0, 100).map((it, idx) => `
-              <div class="pl-item">
-                <input type="checkbox" class="pl-chk" data-idx="${idx + 1}" data-url="${escapeHtml(it.url || it.webpage_url || '')}" data-title="${escapeHtml(it.title || ('عنصر ' + (idx + 1)))}" checked>
-                <div class="pl-item-title">${idx + 1}. ${escapeHtml(it.title || 'مقطع')}</div>
-                <select class="pl-item-sel" data-idx="${idx + 1}">
-                  <option value="inherit">الافتراضي</option>
-                  <option value="video_1080">فيديو 1080p</option>
-                  <option value="video_720">فيديو 720p</option>
-                  <option value="audio_320">صوت MP3</option>
-                </select>
-              </div>
-            `).join('');
-          } else {
-            plBox.style.display = 'none';
-          }
-          toast('تم جلب بيانات الوسائط ✅', 'fas fa-check-circle');
-        } else if (res.error) {
-          document.getElementById('previewTitle').textContent = '⚠️ ' + res.error;
-          toast(res.error, 'fas fa-exclamation-triangle');
-        }
-      } catch (e) { console.error(e); }
-    };
-
-    function toggleAllPlaylistItems(state) {
-      document.querySelectorAll('.pl-chk').forEach(c => { c.checked = state; });
-    }
-
     function saveQueueState() {
       localStorage.setItem('sdn_mobile_queue_v2', JSON.stringify(gQueueTasks.slice(0, 120)));
       const activeCount = gQueueTasks.filter(t => t.status === 'downloading' || t.status === 'scheduled').length;
-      const badge = document.getElementById('queueBadge');
+      const badge = document.getElementById('headerQueueBadge');
       if (badge) {
         badge.textContent = String(activeCount);
         badge.classList.toggle('show', activeCount > 0);
       }
-      renderQueueList();
+      renderHomeRecent();
+      if (document.getElementById('tabFiles')?.classList.contains('active')) renderFilesTab();
     }
 
     function enqueueAndStartTask(url, option) {
-      const task = {
+      gQueueTasks.unshift({
         task_id: option.task_id,
         url: url,
         title: option.media_title || url,
@@ -1061,58 +1173,33 @@
         quality: option.quality,
         status: 'downloading',
         percent: 0,
-        speed: 'جاري البدء...',
+        speed: 'جاري التحضير...',
         filepath: '',
         option: option,
         created_at: Date.now(),
-      };
-      gQueueTasks.unshift(task);
+      });
       saveQueueState();
-      if (window.androidInterface?.downloadMedia) {
-        window.androidInterface.downloadMedia(url, JSON.stringify(option));
-      }
+      window.androidInterface?.downloadMedia?.(url, JSON.stringify(option));
     }
 
-    function startDownloadAction() {
-      const url = normalizeAnyUrl(urlInput.value);
-      if (!url) { toast('ألصق رابطاً أولاً', 'fas fa-exclamation-circle'); return; }
-
-      const plBox = document.getElementById('playlistEditorBox');
-      if (plBox && plBox.style.display !== 'none') {
-        const checked = Array.from(document.querySelectorAll('.pl-chk:checked'));
-        if (!checked.length) { toast('اختر عنصراً واحداً على الأقل من القائمة'); return; }
-        const customOverride = checked.some(c => document.querySelector(`.pl-item-sel[data-idx="${c.dataset.idx}"]`)?.value !== 'inherit');
-        if (customOverride) {
-          checked.forEach(c => {
-            const itemUrl = c.dataset.url || url;
-            const mode = document.querySelector(`.pl-item-sel[data-idx="${c.dataset.idx}"]`)?.value || 'inherit';
-            let ov = { media_title: c.dataset.title || 'مقطع' };
-            if (mode === 'video_1080') ov = { ...ov, type: 'video', quality: '1080' };
-            else if (mode === 'video_720') ov = { ...ov, type: 'video', quality: '720' };
-            else if (mode === 'audio_320') ov = { ...ov, type: 'audio', quality: '320' };
-            enqueueAndStartTask(itemUrl, buildDownloadOption(ov));
-          });
-          toast(`🚀 تم إرسال ${checked.length} مهام مخصصة للطابور`);
-          return;
-        }
-        const opt = buildDownloadOption();
-        opt.is_playlist = true;
-        opt.playlist_items = checked.map(c => Number(c.dataset.idx));
-        enqueueAndStartTask(url, opt);
-        toast('📚 بدأ تنزيل القائمة في الطابور');
-        return;
-      }
-
+    function startSheetDownloadNow() {
+      if (!gActiveUrl) return;
       const opt = buildDownloadOption();
-      enqueueAndStartTask(url, opt);
-      document.getElementById('homeProgressCard').style.display = 'flex';
+      const plBox = document.getElementById('sheetPlaylistBox');
+      if (plBox && plBox.style.display !== 'none') {
+        const checked = Array.from(document.querySelectorAll('.sheet-pl-chk:checked')).map(c => Number(c.dataset.idx));
+        if (!checked.length) { toast('اختر مقطعاً واحداً على الأقل'); return; }
+        opt.is_playlist = true;
+        opt.playlist_items = checked;
+      }
+      closeSheet('snaptubeSheet');
+      enqueueAndStartTask(gActiveUrl, opt);
+      document.getElementById('homeProgressCard').classList.add('show');
       document.getElementById('homeProgTitle').textContent = opt.media_title;
-      toast('⚡ بدأ التنزيل في الطابور المتوازي');
+      toast('⬇ بدأ التنزيل الآن!');
     }
 
-    function cancelActiveDownload() {
-      if (window.androidInterface?.cancelDownload) window.androidInterface.cancelDownload();
-    }
+    function cancelActiveDownload() { window.androidInterface?.cancelDownload?.(); }
 
     window.updateProgress = function(payload) {
       if (!payload) return;
@@ -1132,7 +1219,7 @@
           t.status = 'complete';
           t.percent = 100;
           t.filepath = payload.filepath || (payload.files && payload.files[0]?.filepath) || '';
-          t.speed = 'مكتمل ✅';
+          t.speed = 'اكتمل ✅';
         } else if (status === 'error' || status === 'cancelled') {
           t.status = status;
           t.speed = payload.error || 'توقف';
@@ -1142,74 +1229,122 @@
 
       const hCard = document.getElementById('homeProgressCard');
       if (status === 'downloading') {
-        if (hCard) hCard.style.display = 'flex';
+        hCard.classList.add('show');
         document.getElementById('homeProgFill').style.width = pct + '%';
         document.getElementById('homeProgPct').textContent = Math.round(pct) + '%';
         document.getElementById('homeProgSpeed').textContent = speedTxt;
         if (payload.item_title) document.getElementById('homeProgTitle').textContent = payload.item_title;
       } else if (status === 'complete' || status === 'finished') {
-        if (hCard) {
-          document.getElementById('homeProgFill').style.width = '100%';
-          document.getElementById('homeProgPct').textContent = '100%';
-          setTimeout(() => { hCard.style.display = 'none'; }, 2500);
-        }
-        toast('🎉 اكتمل التنزيل وحُفظ بنجاح!', 'fas fa-check-circle');
+        document.getElementById('homeProgFill').style.width = '100%';
+        document.getElementById('homeProgPct').textContent = '100%';
+        setTimeout(() => hCard.classList.remove('show'), 2500);
+        toast('🎉 اكتمل التنزيل في ملفاتي!');
       } else if (status === 'error' || status === 'cancelled') {
-        if (hCard) setTimeout(() => { hCard.style.display = 'none'; }, 2500);
-        if (payload.error) toast('❌ ' + payload.error, 'fas fa-triangle-exclamation');
+        setTimeout(() => hCard.classList.remove('show'), 2500);
+        if (payload.error) toast('❌ ' + payload.error);
       }
     };
 
-    function setQueueFilter(f, btn) {
-      gQueueFilter = f;
-      document.querySelectorAll('.f-pill').forEach(p => p.classList.remove('active'));
-      btn?.classList.add('active');
-      renderQueueList();
-    }
-
-    function renderQueueList() {
-      const box = document.getElementById('queueListContainer');
+    function renderHomeRecent() {
+      const box = document.getElementById('homeRecentList');
       if (!box) return;
-      const filtered = gQueueFilter === 'all' ? gQueueTasks : gQueueTasks.filter(t => t.status === gQueueFilter);
-      if (!filtered.length) {
-        box.innerHTML = '<div style="text-align:center; padding:36px 12px; color:var(--muted);">لا توجد مهام في هذا القسم</div>';
+      const recents = gQueueTasks.slice(0, 4);
+      if (!recents.length) {
+        box.innerHTML = '<div style="text-align:center; padding:18px; color:var(--muted); font-size:0.8rem;">الصق أي رابط بالأعلى أو افتح موقعاً من الأيقونات لبدء التنزيل</div>';
         return;
       }
-      box.innerHTML = filtered.map(t => {
-        const cls = t.status === 'complete' ? 'st-complete' : (t.status === 'scheduled' ? 'st-scheduled' : (t.status === 'downloading' ? 'st-downloading' : 'st-error'));
-        const lbl = t.status === 'complete' ? 'مكتمل' : (t.status === 'scheduled' ? 'مجدول' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : (t.status === 'cancelled' ? 'ملغي' : 'فشل')));
-        return `<div class="task-card">
-          <div class="task-top">
-            <div class="task-title">${escapeHtml(t.title)}</div>
-            <span class="task-status-badge ${cls}">${lbl}</span>
+      box.innerHTML = recents.map(t => `
+        <div class="file-row-card">
+          <div class="file-thumb-box"><i class="${t.type === 'audio' ? 'fas fa-music' : 'fas fa-video'}"></i></div>
+          <div class="file-meta">
+            <strong>${escapeHtml(t.title)}</strong>
+            <small>${t.status === 'complete' ? '✅ مكتمل' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '% • ' + escapeHtml(t.speed) : escapeHtml(t.speed))}</small>
           </div>
-          ${t.status === 'downloading' ? `<div class="prog-track"><div class="prog-fill" style="width:${t.percent || 0}%"></div></div>` : ''}
-          <div class="task-meta">
-            <span>${escapeHtml(t.speed || '')}</span>
-            <div class="task-btns">
-              ${t.status === 'downloading' ? `<button class="mini-btn danger" type="button" onclick="cancelQueueItem('${escapeJs(t.task_id)}', 'downloading')">إيقاف</button>` : ''}
-              ${t.status === 'scheduled' ? `<button class="mini-btn danger" type="button" onclick="cancelQueueItem('${escapeJs(t.task_id)}', 'scheduled')">إلغاء الجدولة</button>` : ''}
-              ${t.status === 'complete' && t.filepath ? `<button class="mini-btn" type="button" onclick="openMediaItem('${escapeJs(t.filepath)}')">تشغيل ▶</button><button class="mini-btn" type="button" onclick="shareMediaItem('${escapeJs(t.filepath)}')">مشاركة</button>` : ''}
-              ${t.status === 'error' || t.status === 'cancelled' ? `<button class="mini-btn" type="button" onclick="retryQueueItem('${escapeJs(t.task_id)}')">إعادة ↻</button>` : ''}
-            </div>
-          </div>
-        </div>`;
-      }).join('');
+          ${t.status === 'complete' && t.filepath ? `<button class="mini-btn yellow" type="button" onclick="openMediaItem('${escapeJs(t.filepath)}')">▶</button>` : ''}
+        </div>
+      `).join('');
     }
 
-    function cancelQueueItem(taskId, state) {
-      if (state === 'scheduled' && window.androidInterface?.cancelScheduledDownload) {
-        window.androidInterface.cancelScheduledDownload(taskId);
-        gQueueTasks = gQueueTasks.filter(t => t.task_id !== taskId);
-      } else if (window.androidInterface?.cancelDownloadTask) {
-        window.androidInterface.cancelDownloadTask(taskId);
+    function setFilesTab(tab, btn) {
+      gFilesTab = tab;
+      document.querySelectorAll('.f-tab').forEach(b => b.classList.remove('active'));
+      btn?.classList.add('active');
+      document.getElementById('musicPlayerBox').style.display = (tab === 'music') ? 'flex' : 'none';
+      const labels = { queue: 'المهام النشطة والمجدولة', video: 'ملفات الفيديو المحفوظة', music: 'المكتبة الصوتية', history: 'سجل التحميلات الكامل' };
+      document.getElementById('filesSubLabel').textContent = labels[tab] || '';
+      renderFilesTab();
+    }
+
+    function renderFilesTab() {
+      const box = document.getElementById('filesListContainer');
+      if (!box) return;
+      if (gFilesTab === 'video' || gFilesTab === 'music') {
+        try {
+          const res = JSON.parse(window.androidInterface?.listAudioFiles?.() || '{}');
+          const all = res.tracks || [];
+          const isMusicTab = (gFilesTab === 'music');
+          if (isMusicTab) gAudioTracks = all.filter(x => String(x.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/));
+          const list = isMusicTab ? gAudioTracks : all.filter(x => !String(x.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/));
+          if (!list.length) {
+            box.innerHTML = `<div style="text-align:center;padding:34px;color:var(--muted);">لا توجد ملفات ${isMusicTab ? 'صوتية' : 'فيديو'} بعد</div>`;
+            return;
+          }
+          box.innerHTML = list.map((t, idx) => `
+            <div class="file-row-card">
+              <div class="file-thumb-box"><i class="${isMusicTab ? 'fas fa-music' : 'fas fa-film'}"></i></div>
+              <div class="file-meta" onclick="${isMusicTab ? `playTrackAt(${idx})` : `openMediaItem('${escapeJs(t.filepath || t.url)}')`}">
+                <strong>${escapeHtml(t.title || 'ملف')}</strong>
+                <small>${escapeHtml(t.format || 'MEDIA')}</small>
+              </div>
+              <button class="mini-btn yellow" type="button" onclick="${isMusicTab ? `playTrackAt(${idx})` : `openMediaItem('${escapeJs(t.filepath || t.url)}')`}"><i class="fas fa-play"></i></button>
+              <button class="mini-btn" type="button" onclick="shareMediaItem('${escapeJs(t.filepath || t.url)}')"><i class="fas fa-share-nodes"></i></button>
+              <button class="mini-btn danger" type="button" onclick="deleteLibraryFile('${escapeJs(t.filepath || t.url)}')"><i class="fas fa-trash"></i></button>
+            </div>
+          `).join('');
+          return;
+        } catch (_) {}
+      }
+
+      const items = gFilesTab === 'queue'
+        ? gQueueTasks.filter(t => t.status === 'downloading' || t.status === 'scheduled')
+        : gQueueTasks;
+      if (!items.length) {
+        box.innerHTML = '<div style="text-align:center;padding:34px;color:var(--muted);">لا توجد تنزيلات هنا حالياً</div>';
+        return;
+      }
+      box.innerHTML = items.map(t => `
+        <div class="file-row-card" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+            <strong style="font-size:0.84rem; flex:1;">${escapeHtml(t.title)}</strong>
+            <span style="font-size:0.74rem; font-weight:900; color:var(--yellow);">${t.status === 'complete' ? '✅' : (t.status === 'scheduled' ? '🕒' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : '❌'))}</span>
+          </div>
+          ${t.status === 'downloading' ? `<div class="prog-track"><div class="prog-fill" style="width:${t.percent || 0}%"></div></div>` : ''}
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; color:var(--sub);">
+            <span>${escapeHtml(t.speed || '')}</span>
+            <div style="display:flex; gap:6px;">
+              ${t.status === 'downloading' ? `<button class="mini-btn danger" type="button" onclick="cancelQueueItem('${escapeJs(t.task_id)}','downloading')">إيقاف</button>` : ''}
+              ${t.status === 'scheduled' ? `<button class="mini-btn danger" type="button" onclick="cancelQueueItem('${escapeJs(t.task_id)}','scheduled')">إلغاء</button>` : ''}
+              ${t.status === 'complete' && t.filepath ? `<button class="mini-btn yellow" type="button" onclick="openMediaItem('${escapeJs(t.filepath)}')">تشغيل</button>` : ''}
+              ${t.status === 'error' || t.status === 'cancelled' ? `<button class="mini-btn" type="button" onclick="retryQueueItem('${escapeJs(t.task_id)}')">إعادة</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function cancelQueueItem(tid, state) {
+      if (state === 'scheduled') {
+        window.androidInterface?.cancelScheduledDownload?.(tid);
+        gQueueTasks = gQueueTasks.filter(t => t.task_id !== tid);
+      } else {
+        window.androidInterface?.cancelDownloadTask?.(tid);
       }
       saveQueueState();
     }
-    function retryQueueItem(taskId) {
-      const old = gQueueTasks.find(t => t.task_id === taskId);
+    function retryQueueItem(tid) {
+      const old = gQueueTasks.find(t => t.task_id === tid);
       if (!old) return;
-      gQueueTasks = gQueueTasks.filter(t => t.task_id !== taskId);
+      gQueueTasks = gQueueTasks.filter(t => t.task_id !== tid);
       enqueueAndStartTask(old.url, buildDownloadOption({ ...old.option, task_id: undefined }));
     }
     function clearFinishedQueue() {
@@ -1218,159 +1353,17 @@
     }
     function openMediaItem(path) { window.androidInterface?.openMediaFile?.(path); }
     function shareMediaItem(path) { window.androidInterface?.shareMediaFile?.(path); }
-
-    /* Quick Share Sheet (YTDLnis Style) */
-    window.handleSharedUrl = function(url) {
-      const clean = normalizeAnyUrl(url);
-      if (!clean) return;
-      gSheetUrl = clean;
-      document.getElementById('sheetUrlLabel').textContent = clean;
-      openSheet('quickShareSheet');
-    };
-    function setSheetType(t) {
-      gSheetType = t;
-      ['sheetBtnVideo', 'sheetBtnAudio', 'sheetBtnBest'].forEach(id => document.getElementById(id)?.classList.remove('active'));
-      if (t === 'audio') document.getElementById('sheetBtnAudio')?.classList.add('active');
-      else if (t === 'best') document.getElementById('sheetBtnBest')?.classList.add('active');
-      else document.getElementById('sheetBtnVideo')?.classList.add('active');
-    }
-    function confirmQuickSheetDownload(openFullDetails) {
-      closeSheet('quickShareSheet');
-      urlInput.value = gSheetUrl;
-      btnClearUrl.classList.add('visible');
-      if (openFullDetails) {
-        switchTab('tabHome', document.getElementById('navHomeBtn'));
-        probeUrlInfo(gSheetUrl);
-        return;
-      }
-      const isAudio = gSheetType === 'audio';
-      const opt = buildDownloadOption({
-        type: isAudio ? 'audio' : 'video',
-        quality: isAudio ? '320' : (gSheetType === 'best' ? 'best' : '1080'),
-        sponsorblock: document.getElementById('sheetChipSB')?.classList.contains('on'),
-        download_subtitles: document.getElementById('sheetChipSub')?.classList.contains('on'),
-        media_title: gSheetUrl.slice(0, 60),
-      });
-      enqueueAndStartTask(gSheetUrl, opt);
-      toast('⚡ تم بدء التنزيل من البطاقة السريعة');
+    function deleteLibraryFile(path) {
+      if (confirm('حذف الملف؟') && window.androidInterface?.deleteFile?.(path)) renderFilesTab();
     }
 
-    /* Browser Sniffer & Cookies */
-    function launchSnifferBrowser(targetUrl) {
-      const u = normalizeAnyUrl(targetUrl || 'https://www.youtube.com');
-      const finalDest = /^https?:\/\//i.test(u) ? u : ('https://www.google.com/search?q=' + encodeURIComponent(targetUrl || ''));
-      if (window.androidInterface?.openInAppBrowser) window.androidInterface.openInAppBrowser(finalDest);
-      else if (window.androidInterface?.openYouTubeBrowser) window.androidInterface.openYouTubeBrowser(finalDest);
-    }
-    window.onBrowserQuickDownload = function(url) {
-      window.handleSharedUrl(url);
-    };
-    window.onBrowserSendUrl = function(url) {
-      switchTab('tabHome', document.getElementById('navHomeBtn'));
-      probeUrlInfo(url);
-    };
-    function startYouTubeLogin() { window.androidInterface?.startYouTubeLogin?.(); }
-    function logoutYouTube() { window.androidInterface?.logoutYouTube?.(); checkYouTubeStatus(); }
-    function checkYouTubeStatus() {
-      const chip = document.getElementById('ytLoginChip');
-      if (chip && window.androidInterface?.isYouTubeLoggedIn) {
-        const ok = window.androidInterface.isYouTubeLoggedIn();
-        chip.textContent = ok ? '🟢 متصل بالجلسة' : '⚪ غير متصل';
-        chip.style.color = ok ? 'var(--green)' : 'var(--muted)';
-      }
-    }
-    window.onYouTubeLoginComplete = () => checkYouTubeStatus();
-
-    /* Batch .txt & Schedule */
-    function openBatchModal() { openSheet('batchModal'); }
-    function pickBatchFileAction() { window.androidInterface?.pickBatchTxtFile?.(); }
-    window.handleBatchTxtUrls = function(urls) {
-      if (!Array.isArray(urls) || !urls.length) { toast('لم يتم العثور على روابط في الملف'); return; }
-      const area = document.getElementById('batchTextarea');
-      area.value = (area.value ? area.value + '\n' : '') + urls.join('\n');
-      toast(`✅ تم استيراد ${urls.length} رابط`);
-    };
-    function submitBatchQueue() {
-      const urls = (document.getElementById('batchTextarea')?.value || '').split(/\r?\n/).map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
-      if (!urls.length) { toast('أدخل رابطاً واحداً على الأقل'); return; }
-      const t = document.getElementById('batchTypeSel')?.value || 'video';
-      urls.forEach(u => {
-        enqueueAndStartTask(u, buildDownloadOption({ type: t, quality: t === 'audio' ? '320' : '1080', media_title: u.slice(0, 60) }));
-      });
-      closeSheet('batchModal');
-      switchTab('tabQueue', document.getElementById('navQueueBtn'));
-      toast(`🚀 تم إرسال ${urls.length} روابط للطابور`);
-    }
-
-    function openScheduleModalForCurrent() {
-      if (!normalizeAnyUrl(urlInput.value)) { toast('أدخل رابطاً أولاً'); return; }
-      const d = new Date(Date.now() + 10 * 60000);
-      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-      document.getElementById('scheduleTimeInp').value = d.toISOString().slice(0, 16);
-      openSheet('scheduleModal');
-    }
-    function confirmScheduleDownload() {
-      const url = normalizeAnyUrl(urlInput.value);
-      const val = document.getElementById('scheduleTimeInp')?.value;
-      const ms = val ? new Date(val).getTime() : (Date.now() + 60000);
-      if (!url || isNaN(ms)) return;
-      const opt = buildDownloadOption();
-      gQueueTasks.unshift({
-        task_id: opt.task_id, url: url, title: opt.media_title, status: 'scheduled',
-        percent: 0, speed: '🕒 ' + new Date(ms).toLocaleString('ar-EG'), option: opt,
-      });
-      saveQueueState();
-      window.androidInterface?.scheduleDownload?.(opt.task_id, url, JSON.stringify(opt), ms);
-      closeSheet('scheduleModal');
-      switchTab('tabQueue', document.getElementById('navQueueBtn'));
-      toast('🕒 تمت جدولة التنزيل بنجاح');
-    }
-    window.onScheduledTaskStarted = function(tid) {
-      const t = gQueueTasks.find(x => x.task_id === tid);
-      if (t) { t.status = 'downloading'; t.speed = 'بدأ الموعد المجدول ⚡'; saveQueueState(); }
-    };
-
-    /* Library & Music Player */
-    function refreshLibraryList() {
-      if (!window.androidInterface?.listAudioFiles) return;
-      try {
-        const res = JSON.parse(window.androidInterface.listAudioFiles() || '{}');
-        gAudioTracks = res.tracks || [];
-        renderLibraryList();
-      } catch (_) {}
-    }
-    function renderLibraryList() {
-      const box = document.getElementById('libraryListContainer');
-      const q = (document.getElementById('librarySearchInp')?.value || '').trim().toLowerCase();
-      const items = q ? gAudioTracks.filter(t => (t.title || '').toLowerCase().includes(q)) : gAudioTracks;
-      if (!items.length) {
-        box.innerHTML = '<div style="text-align:center; padding:32px; color:var(--muted);">لا توجد ملفات وسائط بعد</div>';
-        return;
-      }
-      box.innerHTML = items.map((t, i) => `
-        <div class="task-card" style="flex-direction:row; align-items:center; justify-content:space-between;">
-          <div style="min-width:0; flex:1;" onclick="playTrackAt(${i})">
-            <div class="task-title">${escapeHtml(t.title || 'ملف')}</div>
-            <div style="font-size:0.72rem; color:var(--sub);">${escapeHtml(t.format || 'MEDIA')}</div>
-          </div>
-          <div style="display:flex; gap:6px;">
-            <button class="mini-btn" type="button" onclick="playTrackAt(${i})"><i class="fas fa-play"></i></button>
-            <button class="mini-btn" type="button" onclick="shareMediaItem('${escapeJs(t.filepath || t.url)}')"><i class="fas fa-share-nodes"></i></button>
-            <button class="mini-btn danger" type="button" onclick="deleteLibraryFile('${escapeJs(t.filepath || t.url)}')"><i class="fas fa-trash"></i></button>
-          </div>
-        </div>
-      `).join('');
-    }
+    /* Audio Player */
     function playTrackAt(idx) {
       const t = gAudioTracks[idx];
       if (!t) return;
-      if (!String(t.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/)) {
-        openMediaItem(t.filepath || t.url);
-        return;
-      }
       gCurrentTrackIdx = idx;
-      document.getElementById('playerTitle').textContent = t.title || 'مقطع صوتي';
-      document.getElementById('playerArtist').textContent = t.uploader || 'SDN Library';
+      document.getElementById('playerTitle').textContent = t.title || 'صوت';
+      document.getElementById('playerArtist').textContent = t.uploader || 'SDN Tube';
       nativeAudio.src = t.url || t.filepath;
       nativeAudio.play().catch(() => {});
       document.getElementById('playPauseIcon').className = 'fas fa-pause';
@@ -1382,29 +1375,97 @@
     }
     function nextAudioTrack() { if (gAudioTracks.length) playTrackAt((gCurrentTrackIdx + 1) % gAudioTracks.length); }
     function prevAudioTrack() { if (gAudioTracks.length) playTrackAt((gCurrentTrackIdx - 1 + gAudioTracks.length) % gAudioTracks.length); }
-    function deleteLibraryFile(path) {
-      if (confirm('حذف الملف نهائياً؟') && window.androidInterface?.deleteFile?.(path)) refreshLibraryList();
-    }
     nativeAudio.addEventListener('timeupdate', () => {
       if (!nativeAudio.duration) return;
       document.getElementById('audioSeekRange').value = (nativeAudio.currentTime / nativeAudio.duration) * 100;
-      const fmt = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
-      document.getElementById('audioCurrentTime').textContent = fmt(nativeAudio.currentTime);
-      document.getElementById('audioTotalDuration').textContent = fmt(nativeAudio.duration);
+      const f = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+      document.getElementById('audioCurrentTime').textContent = f(nativeAudio.currentTime);
+      document.getElementById('audioTotalDuration').textContent = f(nativeAudio.duration);
     });
     document.getElementById('audioSeekRange').addEventListener('input', e => {
       if (nativeAudio.duration) nativeAudio.currentTime = (e.target.value / 100) * nativeAudio.duration;
     });
 
-    /* Folder / Cookies / Clipboard / Init */
+    /* Browser & Share Intents */
+    function launchSnifferBrowser(targetUrl) {
+      const u = normalizeAnyUrl(targetUrl || 'https://www.youtube.com');
+      const finalUrl = /^https?:\/\//i.test(u) ? u : ('https://www.google.com/search?q=' + encodeURIComponent(targetUrl || ''));
+      if (window.androidInterface?.openInAppBrowser) window.androidInterface.openInAppBrowser(finalUrl);
+      else if (window.androidInterface?.openYouTubeBrowser) window.androidInterface.openYouTubeBrowser(finalUrl);
+    }
+    window.handleSharedUrl = function(url) {
+      const clean = normalizeAnyUrl(url);
+      if (clean) openSnaptubeFormatSheet(clean);
+    };
+    window.onBrowserQuickDownload = function(url) {
+      const clean = normalizeAnyUrl(url);
+      if (clean) openSnaptubeFormatSheet(clean);
+    };
+    window.onBrowserSendUrl = function(url) {
+      const clean = normalizeAnyUrl(url);
+      if (clean) openSnaptubeFormatSheet(clean);
+    };
+
+    function startYouTubeLogin() { window.androidInterface?.startYouTubeLogin?.(); }
+    function logoutYouTube() { window.androidInterface?.logoutYouTube?.(); checkYouTubeStatus(); }
+    function checkYouTubeStatus() {
+      const chip = document.getElementById('ytLoginChip');
+      if (chip && window.androidInterface?.isYouTubeLoggedIn) {
+        const ok = window.androidInterface.isYouTubeLoggedIn();
+        chip.textContent = ok ? '🟢 متصل' : '⚪ غير متصل';
+        chip.style.color = ok ? 'var(--green)' : 'var(--muted)';
+      }
+    }
+    window.onYouTubeLoginComplete = () => checkYouTubeStatus();
+
+    /* Batch .txt & Schedule */
+    function openBatchModal() { openSheet('batchModal'); }
+    function pickBatchFileAction() { window.androidInterface?.pickBatchTxtFile?.(); }
+    window.handleBatchTxtUrls = function(urls) {
+      if (!Array.isArray(urls) || !urls.length) { toast('لا توجد روابط في الملف'); return; }
+      const area = document.getElementById('batchTextarea');
+      area.value = (area.value ? area.value + '\n' : '') + urls.join('\n');
+      toast(`✅ تم استيراد ${urls.length} رابط`);
+    };
+    function submitBatchQueue() {
+      const urls = (document.getElementById('batchTextarea')?.value || '').split(/\r?\n/).map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
+      if (!urls.length) { toast('أدخل رابطاً واحداً على الأقل'); return; }
+      const t = document.getElementById('batchTypeSel')?.value || 'video';
+      urls.forEach(u => enqueueAndStartTask(u, buildDownloadOption({ type: t, quality: t === 'audio' ? '320' : '1080', media_title: u.slice(0, 60) })));
+      closeSheet('batchModal');
+      switchTab('tabFiles', document.getElementById('navFilesBtn'));
+      setFilesTab('queue', document.getElementById('ftQueueBtn'));
+    }
+
+    function openScheduleFromSheet() {
+      if (!gActiveUrl) return;
+      const d = new Date(Date.now() + 10 * 60000);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      document.getElementById('scheduleTimeInp').value = d.toISOString().slice(0, 16);
+      openSheet('scheduleModal');
+    }
+    function confirmScheduleDownload() {
+      const val = document.getElementById('scheduleTimeInp')?.value;
+      const ms = val ? new Date(val).getTime() : (Date.now() + 60000);
+      if (!gActiveUrl || isNaN(ms)) return;
+      const opt = buildDownloadOption();
+      gQueueTasks.unshift({ task_id: opt.task_id, url: gActiveUrl, title: opt.media_title, status: 'scheduled', percent: 0, speed: '🕒 ' + new Date(ms).toLocaleString('ar-EG'), option: opt });
+      saveQueueState();
+      window.androidInterface?.scheduleDownload?.(opt.task_id, gActiveUrl, JSON.stringify(opt), ms);
+      closeSheet('scheduleModal');
+      closeSheet('snaptubeSheet');
+      toast('🕒 تمت الجدولة بنجاح');
+    }
+    window.onScheduledTaskStarted = function(tid) {
+      const t = gQueueTasks.find(x => x.task_id === tid);
+      if (t) { t.status = 'downloading'; t.speed = 'بدأ الموعد المجدول ⬇'; saveQueueState(); }
+    };
+
+    /* System Pickers & Clipboard */
     function pickSaveFolder() { window.androidInterface?.pickFolder?.(); }
-    window.handleSelectedFolder = function(path) {
-      if (path) { document.getElementById('savePathLabel').textContent = path; saveSettingsState(); }
-    };
+    window.handleSelectedFolder = path => { if (path) { document.getElementById('savePathLabel').textContent = path; saveSettingsState(); } };
     function pickCookieFileAction() { window.androidInterface?.pickCookieFile?.(); }
-    window.handleCookieFileSelected = function(path) {
-      if (path) { gCookiePath = path; document.getElementById('cookiePathLabel').textContent = path; saveSettingsState(); toast('تم حفظ ملف الكوكيز ✅'); }
-    };
+    window.handleCookieFileSelected = path => { if (path) { gCookiePath = path; document.getElementById('cookiePathLabel').textContent = path; saveSettingsState(); toast('تم حفظ ملف الكوكيز'); } };
     function openSystemDownloadsFolder() { window.androidInterface?.openDownloads?.(); }
 
     let gLastClipShown = '';
@@ -1421,13 +1482,13 @@
         document.getElementById('clipBannerUrl').textContent = clean;
         document.getElementById('clipBanner').classList.add('show');
       } else if (manual) {
-        toast('لا يوجد رابط في الحافظة حالياً');
+        toast('لا يوجد رابط في الحافظة');
       }
     }
     function useClipboardBannerUrl() {
       const u = document.getElementById('clipBannerUrl').textContent;
       document.getElementById('clipBanner').classList.remove('show');
-      if (u) probeUrlInfo(u);
+      if (u) openSnaptubeFormatSheet(u);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -1441,7 +1502,7 @@
         window.handleSharedUrl(window.pendingSharedUrl);
         window.pendingSharedUrl = null;
       }
-      setTimeout(() => checkClipboardSmart(false), 700);
+      setTimeout(() => checkClipboardSmart(false), 600);
       window.addEventListener('focus', () => checkClipboardSmart(false));
     });
   </script>
