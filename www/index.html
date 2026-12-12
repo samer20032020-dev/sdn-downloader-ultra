@@ -552,10 +552,13 @@
           <div class="snap-logo"><i class="fas fa-arrow-down"></i></div>
           <div class="snap-brand-txt">
             <strong>SDN Tube</strong>
-            <small>SDN Ultra v1.0.74</small>
+            <small>SDN Ultra v1.0.75</small>
           </div>
         </div>
         <div class="snap-header-btns">
+          <button id="mobileUpdateBtn" type="button" onclick="triggerDirectUpdate(true)" style="display:none; border:none; border-radius:999px; background:linear-gradient(135deg,#10B981,#059669); color:#fff; font-weight:900; font-size:0.74rem; padding:6px 11px; align-items:center; gap:5px; cursor:pointer; box-shadow:0 4px 12px rgba(16,185,129,0.35);">
+            <i class="fas fa-arrow-up"></i><span id="mobileUpdateBtnTxt">تحديث</span>
+          </button>
           <button class="snap-circle-action" type="button" onclick="toggleSnapTheme()" title="تبديل المظهر">
             <i class="fas fa-circle-half-stroke"></i>
           </button>
@@ -744,9 +747,23 @@
           <div class="snap-logo" style="width:52px; height:52px; font-size:1.35rem;"><i class="fas fa-bolt"></i></div>
           <div style="flex:1;">
             <strong style="font-size:1rem; display:block;">SDN Tube Ultra</strong>
-            <small style="color:var(--sub); font-size:0.76rem;">إصدار v1.0.73 • محرك yt-dlp + FFmpeg</small>
+            <small style="color:var(--sub); font-size:0.76rem;">SDN Ultra v1.0.75 • محرك yt-dlp + FFmpeg</small>
           </div>
           <button class="mini-btn yellow" type="button" onclick="startYouTubeLogin()">الحساب</button>
+        </div>
+
+        <div class="snap-card" id="updateSectionCard">
+          <div class="set-row" style="border:none; padding:0;">
+            <div>
+              <strong>🚀 التحديث الفوري للتطبيق</strong>
+              <small id="updateStatusLabel">فحص تلقائي لأحدث إصدار من GitHub</small>
+            </div>
+            <button class="mini-btn yellow" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث 🔄</button>
+          </div>
+          <div id="updateProgWrap" style="display:none; margin-top:10px;">
+            <div class="prog-track"><div class="prog-fill" id="updateProgFill"></div></div>
+            <small id="updateProgTxt" style="display:block; margin-top:5px; font-size:0.74rem; color:var(--yellow); font-weight:700;"></small>
+          </div>
         </div>
 
         <div class="snap-card">
@@ -917,7 +934,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.74';
+    let CURRENT_VERSION = '1.0.75';
 
     let gActiveUrl = '';
     let gProbedData = null;
@@ -1491,6 +1508,143 @@
       if (u) openSnaptubeFormatSheet(u);
     }
 
+    /* Direct 1-Tap App Self-Update (Android APK / GitHub Releases) */
+    let gUpdateDownloadUrl = '';
+    let gUpdateSha256 = '';
+    let gUpdateTag = '';
+    let gUpdateBusy = false;
+
+    function compareVersions(a, b) {
+      const pa = String(a || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    }
+
+    async function checkMobileAppUpdate(manual = false) {
+      const statusLbl = document.getElementById('updateStatusLabel');
+      const meBtn = document.getElementById('btnDirectUpdate');
+      const hdrBtn = document.getElementById('mobileUpdateBtn');
+      const hdrTxt = document.getElementById('mobileUpdateBtnTxt');
+      if (manual && statusLbl) statusLbl.textContent = '⏳ جاري البحث عن تحديث جديد...';
+
+      let latestTag = '';
+      let apkUrl = '';
+      let apkSha = '';
+      let pageUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
+
+      try {
+        const resp = await fetch('https://api.github.com/repos/samer20032020-dev/sdn-downloader-ultra/releases/latest', { cache: 'no-store' });
+        if (resp.ok) {
+          const rel = await resp.json();
+          latestTag = String(rel.tag_name || '').replace(/^v/i, '');
+          if (rel.html_url) pageUrl = rel.html_url;
+          const apkAsset = (rel.assets || []).find(a => a.name === 'SDN_Downloader_Ultra.apk');
+          if (apkAsset && apkAsset.browser_download_url) {
+            apkUrl = apkAsset.browser_download_url;
+            const dg = String(apkAsset.digest || '');
+            if (dg.startsWith('sha256:')) apkSha = dg.slice(7);
+          }
+        }
+      } catch (_) {}
+
+      if (!latestTag) {
+        try {
+          const raw = await fetch('https://raw.githubusercontent.com/samer20032020-dev/sdn-downloader-ultra/main/version.py', { cache: 'no-store' });
+          if (raw.ok) {
+            const txt = await raw.text();
+            const m = txt.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);
+            if (m) {
+              latestTag = m[1].replace(/^v/i, '');
+              apkUrl = `https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/download/v${latestTag}/SDN_Downloader_Ultra.apk`;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (latestTag && compareVersions(latestTag, CURRENT_VERSION) > 0 && apkUrl) {
+        gUpdateTag = latestTag;
+        gUpdateDownloadUrl = apkUrl;
+        gUpdateSha256 = apkSha;
+        if (hdrBtn) hdrBtn.style.display = 'inline-flex';
+        if (hdrTxt) hdrTxt.textContent = `تحديث v${latestTag}`;
+        if (statusLbl) statusLbl.textContent = `🚀 يتوفر إصدار جديد v${latestTag} (الحالي v${CURRENT_VERSION})`;
+        if (meBtn) meBtn.textContent = `⬇ حدّث الآن v${latestTag}`;
+        toast(`🚀 يتوفر تحديث جديد v${latestTag} — اضغط زر التحديث للتثبيت فوراً!`);
+        return true;
+      } else {
+        if (hdrBtn) hdrBtn.style.display = 'none';
+        if (statusLbl) statusLbl.textContent = `✅ تطبيقك محدّث (v${CURRENT_VERSION})`;
+        if (meBtn) meBtn.textContent = 'فحص التحديث 🔄';
+        if (manual) toast(`✅ أنت تستخدم أحدث إصدار (v${CURRENT_VERSION})`);
+        return false;
+      }
+    }
+
+    function triggerDirectUpdate(startImmediately = true) {
+      if (gUpdateBusy) {
+        toast('⏳ جاري تنزيل التحديث بالفعل...');
+        return;
+      }
+      if (!gUpdateDownloadUrl) {
+        checkMobileAppUpdate(true);
+        return;
+      }
+      if (window.androidInterface?.downloadUpdate) {
+        gUpdateBusy = true;
+        document.getElementById('updateProgWrap').style.display = 'block';
+        document.getElementById('updateProgTxt').textContent = `⏳ جاري تحميل التحديث v${gUpdateTag}...`;
+        const ok = window.androidInterface.downloadUpdate(gUpdateDownloadUrl, gUpdateSha256 || '');
+        if (ok) {
+          toast(`⬇️ بدأ تنزيل التحديث v${gUpdateTag} وسيفتح المثبّت تلقائياً فور الاكتمال`);
+        } else {
+          gUpdateBusy = false;
+          toast('❌ تعذر بدء تحميل التحديث');
+        }
+      } else {
+        window.open(gUpdateDownloadUrl, '_blank');
+      }
+    }
+
+    function onDirectUpdateBtnClick() {
+      if (gUpdateDownloadUrl && gUpdateTag && compareVersions(gUpdateTag, CURRENT_VERSION) > 0) {
+        triggerDirectUpdate(true);
+      } else {
+        checkMobileAppUpdate(true).then(found => {
+          if (found) triggerDirectUpdate(true);
+        });
+      }
+    }
+
+    window.onUpdateProgress = function(payload) {
+      if (!payload) return;
+      const wrap = document.getElementById('updateProgWrap');
+      const fill = document.getElementById('updateProgFill');
+      const txt = document.getElementById('updateProgTxt');
+      const hdrTxt = document.getElementById('mobileUpdateBtnTxt');
+      if (payload.status === 'downloading') {
+        if (wrap) wrap.style.display = 'block';
+        const pct = Math.max(0, Math.min(100, Number(payload.pct || 0)));
+        if (fill) fill.style.width = pct + '%';
+        if (txt) txt.textContent = `⬇️ جاري تنزيل التحديث... ${pct}%`;
+        if (hdrTxt) hdrTxt.textContent = `${pct}%`;
+      } else if (payload.status === 'complete') {
+        gUpdateBusy = false;
+        if (fill) fill.style.width = '100%';
+        if (txt) txt.textContent = '✅ اكتمل التنزيل! جاري فتح مثبّت الأندرويد...';
+        if (hdrTxt) hdrTxt.textContent = 'تثبيت ✅';
+        toast('✅ اكتمل تنزيل التحديث، اختر «تثبيت» عند ظهور النافذة');
+      } else if (payload.status === 'error') {
+        gUpdateBusy = false;
+        if (txt) txt.textContent = '❌ ' + (payload.error || 'فشل تنزيل التحديث');
+        if (hdrTxt) hdrTxt.textContent = `تحديث v${gUpdateTag || ''}`;
+        toast('❌ ' + (payload.error || 'تعذر تنزيل التحديث'));
+      }
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
       loadSettingsState();
       saveQueueState();
@@ -1503,6 +1657,7 @@
         window.pendingSharedUrl = null;
       }
       setTimeout(() => checkClipboardSmart(false), 600);
+      setTimeout(() => checkMobileAppUpdate(false), 1200);
       window.addEventListener('focus', () => checkClipboardSmart(false));
     });
   </script>
