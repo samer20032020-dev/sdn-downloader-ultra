@@ -1872,15 +1872,15 @@ public class MainActivity extends BridgeActivity {
                     CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
                 }
 
-                // Snaptube-style Rounded Yellow Pill Floating Download Button
+                // Soft Floating Download Pill Button
                 android.graphics.drawable.GradientDrawable fabBg = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{Color.parseColor("#FFC700"), Color.parseColor("#FF9900")}
+                    new int[]{Color.parseColor("#38BDF8"), Color.parseColor("#6366F1")}
                 );
                 fabBg.setCornerRadius(999f);
                 Button floatingDlBtn = new Button(this);
-                floatingDlBtn.setText("⬇ تحميل");
-                floatingDlBtn.setTextColor(Color.parseColor("#111216"));
+                floatingDlBtn.setText("⬇ تنزيل");
+                floatingDlBtn.setTextColor(Color.WHITE);
                 floatingDlBtn.setTextSize(14);
                 floatingDlBtn.setTypeface(null, Typeface.BOLD);
                 floatingDlBtn.setBackground(fabBg);
