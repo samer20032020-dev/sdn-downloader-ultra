@@ -3,6 +3,10 @@ package com.sdn.downloader.ultra;
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentResolver;
@@ -48,6 +52,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.app.NotificationCompat;
 import androidx.core.content.FileProvider;
 import androidx.documentfile.provider.DocumentFile;
 
@@ -109,6 +114,9 @@ public class MainActivity extends BridgeActivity {
     private static final String PREFS_TREE_URI = "sdn_tree_uri";
     private static final String PREFS_SCHEDULED_TASKS = "sdn_scheduled_tasks_v1";
     private static final String PUBLIC_FOLDER_NAME = "SDN Downloader";
+    private static final String EXTRA_INSTALL_UPDATE_APK = "sdn_install_update_apk";
+    private static final String UPDATE_READY_CHANNEL_ID = "sdn_update_ready";
+    private static final int UPDATE_READY_NOTIFICATION_ID = 4421;
     private static final String ANDROID_CHROME_UA =
         "Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36";
 
@@ -119,14 +127,17 @@ public class MainActivity extends BridgeActivity {
 
     private final ExecutorService mediaExecutor = Executors.newFixedThreadPool(3);
     private final ExecutorService fetchExecutor = Executors.newCachedThreadPool();
-    private final ExecutorService updateExecutor = Executors.newSingleThreadExecutor();
+    private static final ExecutorService UPDATE_EXECUTOR = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService schedulerExecutor = Executors.newScheduledThreadPool(1);
     private final AtomicBoolean mediaBusy = new AtomicBoolean(false);
+    private static final AtomicBoolean updateBusy = new AtomicBoolean(false);
     private final AtomicInteger activeDownloadCount = new AtomicInteger(0);
     private final AtomicBoolean cancellationRequested = new AtomicBoolean(false);
+    private volatile boolean appInForeground = false;
     private volatile boolean mediaEngineReady = false;
     private volatile String activeProcessId = "";
     private volatile long lastNotifyAt = 0L;
+    private File pendingInstallApk = null;
     private String pendingSharedUrl = null;
 
     @Override
@@ -148,7 +159,20 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        appInForeground = true;
         setupAndroidBridge();
+        if (pendingInstallApk != null && pendingInstallApk.exists()
+            && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
+            File apk = pendingInstallApk;
+            pendingInstallApk = null;
+            installApkFile(apk);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        appInForeground = false;
+        super.onPause();
     }
 
     @Override
@@ -163,7 +187,6 @@ public class MainActivity extends BridgeActivity {
             mediaExecutor.shutdownNow();
         }
         fetchExecutor.shutdownNow();
-        updateExecutor.shutdownNow();
         schedulerExecutor.shutdownNow();
         super.onDestroy();
     }
@@ -572,6 +595,10 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean downloadUpdate(String url, String sha256) {
             if (!isValidWebUrl(url)) return false;
+            requestRuntimePermissions();
+            if (!updateBusy.compareAndSet(false, true)) {
+                return true;
+            }
             downloadUpdateInternal(url.trim(), sha256 == null ? "" : sha256.trim());
             return true;
         }
@@ -2372,13 +2399,14 @@ public class MainActivity extends BridgeActivity {
 
     private void startDownloadService(String title) {
         try {
-            Intent intent = new Intent(this, DownloadForegroundService.class);
+            Context appCtx = getApplicationContext();
+            Intent intent = new Intent(appCtx, DownloadForegroundService.class);
             intent.setAction(DownloadForegroundService.ACTION_START);
             intent.putExtra(DownloadForegroundService.EXTRA_TITLE, title);
             intent.putExtra(DownloadForegroundService.EXTRA_TEXT, "يبدأ التنزيل الآن...");
             intent.putExtra(DownloadForegroundService.EXTRA_PERCENT, 0);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
-            else startService(intent);
+            if (Build.VERSION.SDK_INT >= 26) appCtx.startForegroundService(intent);
+            else appCtx.startService(intent);
         } catch (Exception exception) {
             Log.w(TAG, "Foreground service start failed", exception);
         }
@@ -2389,19 +2417,22 @@ public class MainActivity extends BridgeActivity {
         if (now - lastNotifyAt < 1000) return;
         lastNotifyAt = now;
         try {
-            Intent intent = new Intent(this, DownloadForegroundService.class);
+            Context appCtx = getApplicationContext();
+            Intent intent = new Intent(appCtx, DownloadForegroundService.class);
             intent.setAction(DownloadForegroundService.ACTION_UPDATE);
             intent.putExtra(DownloadForegroundService.EXTRA_TITLE, title);
             intent.putExtra(DownloadForegroundService.EXTRA_TEXT, text);
             intent.putExtra(DownloadForegroundService.EXTRA_PERCENT, percent);
-            startService(intent);
+            appCtx.startService(intent);
         } catch (Exception ignored) {
         }
     }
 
     private void stopDownloadService() {
+        if (activeDownloadCount.get() > 0 || updateBusy.get()) return;
         try {
-            stopService(new Intent(this, DownloadForegroundService.class));
+            Context appCtx = getApplicationContext();
+            appCtx.stopService(new Intent(appCtx, DownloadForegroundService.class));
         } catch (Exception ignored) {
         }
     }
@@ -2565,16 +2596,28 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void downloadUpdateInternal(String url, String expectedSha256) {
-        updateExecutor.execute(() -> {
-            File updatesDir = new File(getCacheDir(), "updates");
+        final Context appCtx = getApplicationContext();
+        startDownloadService("تحديث تطبيق SDN");
+        UPDATE_EXECUTOR.execute(() -> {
+            File updatesDir = new File(appCtx.getCacheDir(), "updates");
             if (!updatesDir.exists() && !updatesDir.mkdirs()) {
+                updateBusy.set(false);
+                stopDownloadService();
                 sendUpdateError("تعذر تجهيز مجلد التحديث");
                 return;
             }
             File apkFile = new File(updatesDir, "SDN_Update.apk");
             HttpURLConnection connection = null;
+            boolean succeeded = false;
             try {
+                NotificationManager mgr = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (mgr != null) mgr.cancel(UPDATE_READY_NOTIFICATION_ID);
+
                 connection = openFollowingRedirects(new URL(url));
+                int status = connection.getResponseCode();
+                if (status >= 400) {
+                    throw new IOException("HTTP " + status);
+                }
                 long total = connection.getContentLengthLong();
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 long downloaded = 0L;
@@ -2590,27 +2633,87 @@ public class MainActivity extends BridgeActivity {
                         long now = System.currentTimeMillis();
                         if (now - lastSent > 400) {
                             lastSent = now;
-                            int percent = total > 0 ? (int) (downloaded * 100 / total) : 50;
-                            sendUpdateProgress(percent, downloaded, total);
+                            int percent = total > 0 ? (int) (downloaded * 100 / total) : -1;
+                            sendUpdateProgress(percent >= 0 ? percent : 50, downloaded, total);
+                            String noteText = total > 0
+                                ? String.format(Locale.US, "%d%% • %.1f / %.1f MB", Math.max(0, Math.min(percent, 100)), downloaded / (1024.0 * 1024.0), total / (1024.0 * 1024.0))
+                                : String.format(Locale.US, "%.1f MB", downloaded / (1024.0 * 1024.0));
+                            updateDownloadService("تحديث تطبيق SDN", noteText, percent);
                         }
                     }
+                }
+                if (apkFile.length() < 100_000L) {
+                    throw new IOException("ملف التحديث غير مكتمل");
                 }
                 String actualSha = toHex(digest.digest());
                 if (!expectedSha256.isEmpty() && !actualSha.equalsIgnoreCase(expectedSha256)) {
                     apkFile.delete();
                     sendUpdateError("فشل التحقق من بصمة ملف التحديث");
+                    if (!appInForeground) postUpdateStatusNotification(appCtx, "❌ تعذر التحقق من التحديث", "اضغط هنا لإعادة المحاولة", null);
                     return;
                 }
-                sendUpdateComplete();
-                installApkFile(apkFile);
+                succeeded = true;
             } catch (Exception exception) {
                 Log.e(TAG, "Update download failed", exception);
                 apkFile.delete();
-                sendUpdateError("تعذر تنزيل التحديث: " + exception.getLocalizedMessage());
+                String errMsg = "تعذر تنزيل التحديث: " + exception.getLocalizedMessage();
+                sendUpdateError(errMsg);
+                if (!appInForeground) {
+                    postUpdateStatusNotification(appCtx, "❌ تعذر تنزيل التحديث", "اضغط هنا لإعادة المحاولة", null);
+                }
             } finally {
                 if (connection != null) connection.disconnect();
+                updateBusy.set(false);
+                stopDownloadService();
+            }
+            if (succeeded) {
+                sendUpdateComplete();
+                postUpdateStatusNotification(appCtx, "✅ التحديث جاهز للتثبيت", "اضغط هنا لتثبيت الإصدار الجديد من SDN الآن", apkFile);
+                if (appInForeground && !isFinishing() && !isDestroyed()) {
+                    installApkFile(apkFile);
+                }
             }
         });
+    }
+
+    private void postUpdateStatusNotification(Context appCtx, String title, String body, File apkFile) {
+        try {
+            NotificationManager manager = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel channel = new NotificationChannel(
+                    UPDATE_READY_CHANNEL_ID,
+                    "تحديثات SDN",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("إشعار جاهزية التحديث للتثبيت الفوري");
+                manager.createNotificationChannel(channel);
+            }
+            Intent tapIntent = new Intent(appCtx, MainActivity.class);
+            if (apkFile != null) {
+                tapIntent.setAction("com.sdn.downloader.ultra.ACTION_INSTALL_UPDATE");
+                tapIntent.putExtra(EXTRA_INSTALL_UPDATE_APK, apkFile.getAbsolutePath());
+            } else {
+                tapIntent.setAction(Intent.ACTION_MAIN);
+            }
+            tapIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pendingIntent = PendingIntent.getActivity(appCtx, UPDATE_READY_NOTIFICATION_ID, tapIntent, piFlags);
+            int iconRes = apkFile != null ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error;
+            Notification notification = new NotificationCompat.Builder(appCtx, UPDATE_READY_CHANNEL_ID)
+                .setSmallIcon(iconRes)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setDefaults(Notification.DEFAULT_ALL)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build();
+            manager.notify(UPDATE_READY_NOTIFICATION_ID, notification);
+        } catch (Exception exception) {
+            Log.w(TAG, "Update status notification failed", exception);
+        }
     }
 
     private HttpURLConnection openFollowingRedirects(URL url) throws IOException {
@@ -2634,6 +2737,7 @@ public class MainActivity extends BridgeActivity {
         runOnUiThread(() -> {
             try {
                 if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    pendingInstallApk = apkFile;
                     Intent settingsIntent = new Intent(
                         Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName())
@@ -2642,11 +2746,14 @@ public class MainActivity extends BridgeActivity {
                     startActivity(settingsIntent);
                     Toast.makeText(
                         this,
-                        "اسمح بتثبيت التطبيقات من SDN ثم أعد المحاولة",
+                        "اسمح بتثبيت التطبيقات من SDN ثم ارجع وسيتابع التثبيت تلقائياً",
                         Toast.LENGTH_LONG
                     ).show();
                     return;
                 }
+                pendingInstallApk = null;
+                NotificationManager mgr = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (mgr != null) mgr.cancel(UPDATE_READY_NOTIFICATION_ID);
                 Uri apkUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
                 Intent installIntent = new Intent(Intent.ACTION_VIEW);
                 installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
@@ -2917,6 +3024,17 @@ public class MainActivity extends BridgeActivity {
 
     private void handleIntent(Intent intent) {
         if (intent == null) return;
+        String installApkPath = intent.getStringExtra(EXTRA_INSTALL_UPDATE_APK);
+        if (installApkPath != null && !installApkPath.isEmpty()) {
+            intent.removeExtra(EXTRA_INSTALL_UPDATE_APK);
+            File apkFile = new File(installApkPath);
+            if (apkFile.exists() && apkFile.length() > 100_000L) {
+                installApkFile(apkFile);
+            } else {
+                sendUpdateError("ملف التحديث غير موجود أو تالف، أعد المحاولة");
+            }
+            return;
+        }
         String action = intent.getAction();
         if (Intent.ACTION_SEND.equals(action)) {
             String type = intent.getType();

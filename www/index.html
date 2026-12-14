@@ -679,7 +679,7 @@
             <div class="set-item">
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.76</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.77</small>
               </div>
               <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
             </div>
@@ -897,7 +897,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.76';
+    let CURRENT_VERSION = '1.0.77';
 
     let gActiveUrl = '';
     let gProbedData = null;
@@ -1522,9 +1522,14 @@
       if (window.androidInterface?.downloadUpdate) {
         gUpdateBusy = true;
         document.getElementById('updateProgWrap').style.display = 'block';
-        document.getElementById('updateProgTxt').textContent = `جاري تحميل التحديث v${gUpdateTag}...`;
+        document.getElementById('updateProgTxt').textContent = `جاري تنزيل التحديث v${gUpdateTag} (يكتمل في الخلفية وسيصلك إشعار للتثبيت)...`;
         const ok = window.androidInterface.downloadUpdate(gUpdateDownloadUrl, gUpdateSha256 || '');
-        if (!ok) { gUpdateBusy = false; toast('تعذر بدء التحديث'); }
+        if (!ok) {
+          gUpdateBusy = false;
+          toast('تعذر بدء التحديث');
+        } else {
+          toast('بدأ تنزيل التحديث بالخلفية — يمكنك الخروج وسيصلك إشعار للتثبيت');
+        }
       } else {
         window.open(gUpdateDownloadUrl, '_blank');
       }
