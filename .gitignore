@@ -63,6 +63,10 @@ yarn-error.log*
 .env.local
 .env.*.local
 *.secret
+*.jks
+*.keystore
+*.p12
+keystore.properties
 
 # === Temp & Cache ===
 *.tmp

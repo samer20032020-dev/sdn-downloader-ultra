@@ -53,16 +53,44 @@ jobs:
           npm install
           npx cap sync android
 
+      - name: Configure Release Signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/sdn-release.p12
+            {
+              echo "storeFile=sdn-release.p12"
+              echo "storePassword=$STORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > android/keystore.properties
+            echo "RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_SIGNING=false" >> "$GITHUB_ENV"
+          fi
+
       - name: Build Android APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug -Dorg.gradle.java.home="${JAVA_HOME}" --no-daemon --stacktrace
+          if [ "${{ env.RELEASE_SIGNING }}" = "true" ]; then
+            ./gradlew assembleRelease -Dorg.gradle.java.home="${JAVA_HOME}" --no-daemon --stacktrace
+          else
+            ./gradlew assembleDebug -Dorg.gradle.java.home="${JAVA_HOME}" --no-daemon --stacktrace
+          fi
 
       - name: Package APK as SDN_Downloader_Ultra.apk
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/SDN_Downloader_Ultra.apk
+          if [ "${{ env.RELEASE_SIGNING }}" = "true" ] && [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk dist/SDN_Downloader_Ultra.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/SDN_Downloader_Ultra.apk
+          fi
           ls -lh dist/SDN_Downloader_Ultra.apk
 
       - name: Upload APK build artifact
