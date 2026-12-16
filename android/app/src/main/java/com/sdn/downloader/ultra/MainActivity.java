@@ -234,7 +234,7 @@ public class MainActivity extends BridgeActivity {
             FFmpeg.getInstance().init(this);
             ffmpegReady = true;
             Log.i(TAG, "FFmpeg initialized");
-        } catch (YoutubeDLException exception) {
+        } catch (Exception exception) {
             Log.w(TAG, "FFmpeg init failed", exception);
         }
     }
