@@ -1209,7 +1209,7 @@ public class MainActivity extends BridgeActivity {
 
             if (!finalUrl.equals(sourceUrl)) {
                 try {
-                    JSONObject redirectedInfo = runYtdlpInfo(finalUrl, probeOptions, sourceUrl, cookies);
+                    JSONObject redirectedInfo = runYtdlpInfo(finalUrl, probeOptions, sourceUrl, cookies, null);
                     if (redirectedInfo != null) {
                         JSONObject cacheMeta = new JSONObject();
                         cacheMeta.put("target_url", finalUrl);
