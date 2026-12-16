@@ -679,7 +679,7 @@
             <div class="set-item">
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.78</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.79</small>
               </div>
               <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
             </div>
@@ -897,10 +897,11 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.78';
+    let CURRENT_VERSION = '1.0.79';
 
     let gActiveUrl = '';
     let gProbedData = null;
+    let gProbeActive = false;
     let gSheetMode = 'video';
     let gSelectedQuality = '1080';
     let gCookiePath = '';
@@ -973,7 +974,10 @@
     }
 
     function openSheet(id) { document.getElementById(id)?.classList.add('open'); }
-    function closeSheet(id) { document.getElementById(id)?.classList.remove('open'); }
+    function closeSheet(id) {
+      document.getElementById(id)?.classList.remove('open');
+      if (id === 'downloadSheet') gProbeActive = false;
+    }
 
     urlInput.addEventListener('input', () => btnClearUrl.classList.toggle('visible', urlInput.value.trim().length > 0));
     btnClearUrl.addEventListener('click', () => { urlInput.value = ''; btnClearUrl.classList.remove('visible'); });
@@ -1009,6 +1013,7 @@
     function openDownloadSheet(url) {
       gActiveUrl = url;
       gProbedData = null;
+      gProbeActive = true;
       document.getElementById('sheetThumb').style.display = 'none';
       document.getElementById('sheetTitle').textContent = 'جاري جلب التفاصيل...';
       document.getElementById('sheetMeta').textContent = url;
@@ -1050,8 +1055,18 @@
       try {
         const res = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
         if (res.data) {
+          if (res.data.title) {
+            const matchingTask = gQueueTasks.find(t => t.status === 'downloading' && t.title === 'SDN_Media' && (!res.source_url || t.url === res.source_url));
+            if (matchingTask) {
+              matchingTask.title = res.data.title;
+              if (document.getElementById('homeProgTitle')?.textContent === 'SDN_Media') {
+                document.getElementById('homeProgTitle').textContent = res.data.title;
+              }
+              saveQueueState();
+            }
+          }
+          if (!gProbeActive) return;
           gProbedData = res.data;
-          if (!document.getElementById('downloadSheet').classList.contains('open')) openSheet('downloadSheet');
           const thumb = document.getElementById('sheetThumb');
           if (res.data.thumbnail) { thumb.src = res.data.thumbnail; thumb.style.display = 'block'; }
           document.getElementById('sheetTitle').textContent = res.data.title || 'وسائط جاهزة';
@@ -1074,8 +1089,10 @@
             plBox.style.display = 'none';
           }
         } else if (res.error) {
-          document.getElementById('sheetTitle').textContent = res.error;
-          toast(res.error);
+          if (gProbeActive) {
+            document.getElementById('sheetTitle').textContent = res.error;
+            toast(res.error);
+          }
         }
       } catch (e) { console.error(e); }
     };
@@ -1290,11 +1307,23 @@
       if (!box) return;
       if (gFilesFilter === 'video' || gFilesFilter === 'audio') {
         try {
-          const res = JSON.parse(window.androidInterface?.listAudioFiles?.() || '{}');
-          const all = res.tracks || [];
           const isAudioTab = (gFilesFilter === 'audio');
-          if (isAudioTab) gAudioTracks = all.filter(x => String(x.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/));
-          const list = isAudioTab ? gAudioTracks : all.filter(x => !String(x.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/));
+          const rawJson = isAudioTab
+            ? (window.androidInterface?.listAudioFiles?.() || '{}')
+            : (window.androidInterface?.listVideoFiles?.() || window.androidInterface?.listAudioFiles?.() || '{}');
+          const res = JSON.parse(rawJson);
+          let list = res.tracks || [];
+          if (isAudioTab) {
+            gAudioTracks = list.filter(x => String(x.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/));
+            list = gAudioTracks;
+          } else {
+            list = list.filter(x => !String(x.format || '').toLowerCase().match(/mp3|m4a|aac|flac|ogg|opus|wav/));
+            if (!list.length) {
+              list = gQueueTasks
+                .filter(t => t.status === 'complete' && t.type !== 'audio' && t.filepath)
+                .map(t => ({ title: t.title, filepath: t.filepath, url: t.filepath, format: (t.option?.ext || 'MP4').toUpperCase() }));
+            }
+          }
           if (!list.length) {
             box.innerHTML = `<div style="text-align:center;padding:42px;color:var(--muted);">لا توجد ملفات هنا بعد</div>`;
             return;
@@ -1372,7 +1401,10 @@
       document.getElementById('playerTitle').textContent = t.title || 'صوت';
       document.getElementById('playerArtist').textContent = t.uploader || 'SDN';
       nativeAudio.src = t.url || t.filepath;
-      nativeAudio.play().catch(() => {});
+      nativeAudio.play().catch(() => {
+        document.getElementById('playPauseIcon').className = 'fas fa-play';
+        openMediaItem(t.filepath || t.url);
+      });
       document.getElementById('playPauseIcon').className = 'fas fa-pause';
     }
     function toggleAudioPlayback() {
