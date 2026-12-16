@@ -21,6 +21,7 @@ import re
 import secrets
 import shutil
 import tempfile
+import itertools
 from pathlib import Path
 from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
 
@@ -38,6 +39,9 @@ TRUSTED_UPDATE_HOSTS = {
 
 # رمز مصادقة سري لنقطة IPC الداخلية (يمنع الاستدعاء عن بعد غير المصرح به)
 _NATIVE_IPC_SECRET = secrets.token_urlsafe(32)
+
+
+_QUEUE_SEQ = itertools.count(1)
 
 
 def _release_asset_details(assets, asset_name):
@@ -2439,7 +2443,7 @@ class DownloaderBridgeAPI:
                 if os.path.normcase(os.path.normpath(str(existing.get('filepath') or ''))) != item_path
             ]
         history.insert(0, item)
-        history = history[:200]
+        history = history[:2000]
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
         try:
             with open(config_path, 'w', encoding='utf-8') as f:
@@ -3284,7 +3288,7 @@ class DownloaderBridgeAPI:
                     for item in data:
                         if item.get('status') == 'downloading':
                             item['status'] = 'queued'
-                    return data[-200:]
+                    return data[:5000]
         except Exception:
             pass
         return []
@@ -3292,7 +3296,7 @@ class DownloaderBridgeAPI:
     def _save_queue_items(self):
         try:
             with open(self._get_queue_file(), 'w', encoding='utf-8') as f:
-                json.dump(self._queue_items[-200:], f, ensure_ascii=False, indent=2)
+                json.dump(self._queue_items[:5000], f, ensure_ascii=False, indent=2)
         except Exception as e:
             _log.debug(f"Save queue failed: {e}")
 
@@ -3342,17 +3346,15 @@ class DownloaderBridgeAPI:
                     self._save_queue_items()
                 self._notify_queue_updated()
 
-    def enqueue_download(self, url, option, browser_cookies='none', schedule_at_ms=None):
-        clean_u = str(url or '').strip()
-        if not clean_u:
-            return {'ok': False, 'error': 'رابط غير صالح'}
+    def _make_queue_item(self, clean_u, option, browser_cookies='none', schedule_at_ms=None):
         now_ms = int(time.time() * 1000)
         sched_ms = int(schedule_at_ms or 0)
-        item_id = f"q_{now_ms}_{abs(hash(clean_u)) % 10000}"
-        item = {
+        seq = next(_QUEUE_SEQ)
+        item_id = f"q_{now_ms}_{seq}"
+        return {
             'id': item_id,
             'url': clean_u,
-            'title': (option or {}).get('media_title') or (option or {}).get('title') or clean_u[:80],
+            'title': (option or {}).get('media_title') or (option or {}).get('title') or clean_u,
             'option': dict(option or {}),
             'cookies': browser_cookies or 'none',
             'schedule_at_ms': sched_ms,
@@ -3360,6 +3362,12 @@ class DownloaderBridgeAPI:
             'created_at_ms': now_ms,
             'error': '',
         }
+
+    def enqueue_download(self, url, option, browser_cookies='none', schedule_at_ms=None):
+        clean_u = str(url or '').strip()
+        if not clean_u:
+            return {'ok': False, 'error': 'رابط غير صالح'}
+        item = self._make_queue_item(clean_u, option, browser_cookies=browser_cookies, schedule_at_ms=schedule_at_ms)
         with self._queue_lock:
             self._queue_items.insert(0, item)
             self._save_queue_items()
@@ -3369,16 +3377,23 @@ class DownloaderBridgeAPI:
         return {'ok': True, 'item': item}
 
     def enqueue_batch_downloads(self, urls, option, browser_cookies='none', schedule_at_ms=None):
-        added = 0
+        new_items = []
         for raw_u in (urls or []):
             u = str(raw_u or '').strip()
             if u.startswith(('http://', 'https://')):
                 opt_copy = dict(option or {})
                 opt_copy['allow_duplicate'] = True
-                res = self.enqueue_download(u, opt_copy, browser_cookies=browser_cookies, schedule_at_ms=schedule_at_ms)
-                if res.get('ok'):
-                    added += 1
-        return {'ok': True, 'added': added}
+                new_items.append(self._make_queue_item(u, opt_copy, browser_cookies=browser_cookies, schedule_at_ms=schedule_at_ms))
+        if not new_items:
+            return {'ok': True, 'added': 0}
+        has_immediate = any(it['status'] == 'queued' for it in new_items)
+        with self._queue_lock:
+            self._queue_items = new_items + self._queue_items
+            self._save_queue_items()
+        self._notify_queue_updated()
+        if has_immediate:
+            threading.Thread(target=self._dispatch_next_queue_item, daemon=True).start()
+        return {'ok': True, 'added': len(new_items)}
 
     def get_download_queue(self):
         with self._queue_lock:
@@ -4549,11 +4564,14 @@ class DownloaderBridgeAPI:
                 })
             
             if self._active_queue_id:
+                resolved_q_title = (downloaded_files[0].get('title') if downloaded_files else None) or ''
                 with self._queue_lock:
                     for qx in self._queue_items:
                         if qx.get('id') == self._active_queue_id:
                             qx['status'] = 'completed'
                             qx['filepath'] = result.get('filepath') or ''
+                            if resolved_q_title and not str(resolved_q_title).startswith(('http://', 'https://')):
+                                qx['title'] = resolved_q_title
                     self._save_queue_items()
                 self._notify_queue_updated()
 

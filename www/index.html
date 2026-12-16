@@ -304,7 +304,7 @@
       flex-shrink: 0;
     }
     .media-txt { flex: 1; min-width: 0; }
-    .media-txt strong { display: block; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .media-txt strong { display: block; font-size: 0.86rem; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.45; }
     .media-txt small { display: block; font-size: 0.73rem; color: var(--sub); margin-top: 2px; }
 
     .soft-btn {
@@ -679,7 +679,7 @@
             <div class="set-item">
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.83</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.84</small>
               </div>
               <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
             </div>
@@ -897,7 +897,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.83';
+    let CURRENT_VERSION = '1.0.84';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
@@ -906,6 +906,8 @@
     let gSelectedQuality = '1080';
     let gCookiePath = '';
     let gFilesFilter = 'all';
+    let gTaskSeq = 0;
+    let gQueueRenderLimit = 120;
     let gQueueTasks = JSON.parse(localStorage.getItem('sdn_mobile_queue_v2') || '[]');
     let gAudioTracks = [];
     let gCurrentTrackIdx = -1;
@@ -998,6 +1000,14 @@
     function handleTopBarSubmit() {
       const raw = urlInput.value.trim();
       if (!raw) { toast('ألصق رابطاً أو اكتب ما تريد البحث عنه'); return; }
+      const multiUrls = raw.match(/https?:\/\/[^\s<>"'`]+/gi) || [];
+      if (multiUrls.length > 1) {
+        const cleanUrls = multiUrls.map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
+        document.getElementById('batchTextarea').value = cleanUrls.join('\n');
+        openSheet('batchModal');
+        toast(`تم رصد ${cleanUrls.length} رابط — اضغط بدء تنزيل الكل`);
+        return;
+      }
       const url = normalizeAnyUrl(raw);
       if (/^https?:\/\//i.test(url)) {
         urlInput.value = url;
@@ -1124,7 +1134,7 @@
       const isAudio = type === 'audio';
       const ext = isAudio ? (['m4a', 'flac', 'opus', 'wav'].includes(q) ? q : 'mp3') : (gProbedData?.ext || 'mp4');
       return {
-        task_id: overrides.task_id || ('sdn_' + Date.now() + '_' + Math.floor(Math.random() * 9999)),
+        task_id: overrides.task_id || ('sdn_' + Date.now() + '_' + (++gTaskSeq)),
         type: type,
         is_audio: isAudio,
         ext: ext,
@@ -1151,7 +1161,17 @@
     }
 
     function saveQueueState() {
-      localStorage.setItem('sdn_mobile_queue_v2', JSON.stringify(gQueueTasks.slice(0, 100)));
+      const capped = gQueueTasks.slice(0, 2000);
+      try {
+        localStorage.setItem('sdn_mobile_queue_v2', JSON.stringify(capped));
+      } catch (_) {
+        try {
+          const compact = capped.map(t => (t.status === 'downloading' || t.status === 'scheduled')
+            ? t
+            : { task_id: t.task_id, url: t.url, title: t.title, type: t.type, quality: t.quality, status: t.status, percent: t.percent, speed: t.speed, filepath: t.filepath, created_at: t.created_at });
+          localStorage.setItem('sdn_mobile_queue_v2', JSON.stringify(compact));
+        } catch (__) {}
+      }
       renderHomeRecent();
       if (document.getElementById('tabFiles')?.classList.contains('active')) renderFilesTab();
     }
@@ -1202,16 +1222,20 @@
       const speedTxt = payload.speed_str || payload.msg || '';
 
       let t = gQueueTasks.find(x => (tid && x.task_id === tid)) || gQueueTasks.find(x => x.status === 'downloading');
+      const resolvedTitle = (payload.item_title && payload.item_title !== 'SDN_Media' && !String(payload.item_title).startsWith('http'))
+        ? payload.item_title
+        : ((payload.files && payload.files[0]?.title && payload.files[0].title !== 'SDN_Media' && !String(payload.files[0].title).startsWith('http')) ? payload.files[0].title : '');
       if (t) {
         if (status === 'downloading' || status === 'processing') {
           t.status = 'downloading';
           t.percent = pct;
           t.speed = speedTxt;
-          if (payload.item_title) t.title = payload.item_title;
+          if (resolvedTitle) t.title = resolvedTitle;
         } else if (status === 'complete' || status === 'finished') {
           t.status = 'complete';
           t.percent = 100;
           t.filepath = payload.filepath || (payload.files && payload.files[0]?.filepath) || '';
+          if (resolvedTitle) t.title = resolvedTitle;
           t.speed = 'مكتمل';
         } else if (status === 'error' || status === 'cancelled') {
           t.status = status;
@@ -1298,11 +1322,17 @@
         box.innerHTML = '<div style="text-align:center;padding:42px;color:var(--muted);">لا توجد تنزيلات حتى الآن</div>';
         return;
       }
-      box.innerHTML = gQueueTasks.map(t => `
+      const activeCnt = gQueueTasks.filter(x => x.status === 'downloading' || x.status === 'scheduled').length;
+      const doneCnt = gQueueTasks.filter(x => x.status === 'complete').length;
+      const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:12px;background:var(--surface-soft);font-size:0.75rem;color:var(--sub);margin-bottom:6px;">
+        <span>الإجمالي: <strong>${gQueueTasks.length}</strong> • قيد التنفيذ/الانتظار: <strong>${activeCnt}</strong> • مكتمل: <strong>${doneCnt}</strong></span>
+      </div>`;
+      const slice = gQueueTasks.slice(0, gQueueRenderLimit);
+      const rowsHtml = slice.map(t => `
         <div class="media-row" style="flex-direction:column; align-items:stretch;">
-          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
-            <strong style="font-size:0.85rem; flex:1;">${escapeHtml(t.title)}</strong>
-            <span style="font-size:0.74rem; font-weight:800; color:var(--accent-1);">${t.status === 'complete' ? 'مكتمل' : (t.status === 'scheduled' ? 'مجدول' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : 'متوقف'))}</span>
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
+            <strong style="font-size:0.85rem; flex:1; min-width:0; white-space:normal; word-break:break-word; overflow-wrap:anywhere; line-height:1.45;">${escapeHtml(t.title)}</strong>
+            <span style="font-size:0.74rem; font-weight:800; color:var(--accent-1); flex-shrink:0;">${t.status === 'complete' ? 'مكتمل' : (t.status === 'scheduled' ? 'مجدول' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : 'متوقف'))}</span>
           </div>
           ${t.status === 'downloading' ? `<div class="prog-track"><div class="prog-fill" style="width:${t.percent || 0}%"></div></div>` : ''}
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.73rem; color:var(--sub);">
@@ -1316,6 +1346,10 @@
           </div>
         </div>
       `).join('');
+      const moreHtml = gQueueTasks.length > gQueueRenderLimit
+        ? `<button class="soft-btn" type="button" style="width:100%;padding:12px;margin-top:4px;" onclick="gQueueRenderLimit+=200;renderFilesTab();">عرض المزيد (${gQueueTasks.length - gQueueRenderLimit} عنصر متبقي)</button>`
+        : '';
+      box.innerHTML = summaryHtml + rowsHtml + moreHtml;
     }
 
     function cancelQueueItem(tid, state) {
@@ -1408,9 +1442,39 @@
       const urls = (document.getElementById('batchTextarea')?.value || '').split(/\r?\n/).map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
       if (!urls.length) { toast('أدخل رابطاً واحداً على الأقل'); return; }
       const t = document.getElementById('batchTypeSel')?.value || 'video';
-      urls.forEach(u => enqueueAndStartTask(u, buildDownloadOption({ type: t, quality: t === 'audio' ? '320' : '1080', media_title: u.slice(0, 60) })));
+      const batchPayload = [];
+      const newTasks = [];
+      const now = Date.now();
+      for (const u of urls) {
+        const option = buildDownloadOption({ type: t, quality: t === 'audio' ? '320' : '1080', media_title: '' });
+        option.media_title = '';
+        newTasks.push({
+          task_id: option.task_id,
+          url: u,
+          title: u,
+          type: option.type,
+          quality: option.quality,
+          status: 'downloading',
+          percent: 0,
+          speed: 'في الطابور...',
+          filepath: '',
+          option: option,
+          created_at: now,
+        });
+        batchPayload.push({ url: u, optionJson: JSON.stringify(option) });
+      }
+      gQueueTasks = newTasks.concat(gQueueTasks);
+      saveQueueState();
+      if (window.androidInterface?.downloadMediaBatch) {
+        window.androidInterface.downloadMediaBatch(JSON.stringify(batchPayload));
+      } else if (window.androidInterface?.downloadMedia) {
+        for (const item of batchPayload) {
+          window.androidInterface.downloadMedia(item.url, item.optionJson);
+        }
+      }
       closeSheet('batchModal');
       switchTab('tabFiles', document.getElementById('navFilesBtn'));
+      toast(`تمت إضافة ${urls.length} رابط إلى الطابور`);
     }
 
     function openScheduleFromSheet() {

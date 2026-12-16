@@ -408,34 +408,35 @@ public class MainActivity extends BridgeActivity {
             if (!isValidWebUrl(norm)) return false;
             cancellationRequested.set(false);
             requestRuntimePermissions();
-            final String taskId;
-            String tmpId = "sdn-" + System.currentTimeMillis();
-            try {
-                JSONObject o = new JSONObject(optionJson == null ? "{}" : optionJson);
-                String providedId = o.optString("task_id", "").trim();
-                if (!providedId.isEmpty()) tmpId = providedId;
-            } catch (Exception ignored) {}
-            taskId = tmpId;
-            cancelledTasks.remove(taskId);
-            activeDownloadCount.incrementAndGet();
-            mediaBusy.set(true);
-            mediaExecutor.execute(() -> {
-                try {
-                    downloadMediaInternal(norm, optionJson, taskId);
-                } catch (Exception fatal) {
-                    Log.e(TAG, "Unexpected download failure", fatal);
-                    sendTaskProgress(taskId, "error", 0, cleanAndroidError(fatal), null, 0);
-                } finally {
-                    activeProcessIds.remove(taskId);
-                    if (activeDownloadCount.decrementAndGet() <= 0) {
-                        activeDownloadCount.set(0);
-                        mediaBusy.set(false);
-                        activeProcessId = "";
-                        stopDownloadService();
-                    }
-                }
-            });
+            enqueueMediaTask(norm, optionJson, extractTaskId(optionJson));
             return true;
+        }
+
+        @JavascriptInterface
+        public int downloadMediaBatch(String itemsJson) {
+            if (itemsJson == null || itemsJson.trim().isEmpty()) return 0;
+            cancellationRequested.set(false);
+            requestRuntimePermissions();
+            int count = 0;
+            try {
+                JSONArray arr = new JSONArray(itemsJson);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item == null) continue;
+                    String norm = normalizeInputUrl(item.optString("url", ""));
+                    if (!isValidWebUrl(norm)) continue;
+                    String optStr = item.optString("optionJson", "{}");
+                    if (optStr.isEmpty() && item.has("option")) {
+                        JSONObject optObj = item.optJSONObject("option");
+                        if (optObj != null) optStr = optObj.toString();
+                    }
+                    enqueueMediaTask(norm, optStr, extractTaskId(optStr));
+                    count++;
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "downloadMediaBatch failed", e);
+            }
+            return count;
         }
 
         @JavascriptInterface
@@ -1250,9 +1251,10 @@ public class MainActivity extends BridgeActivity {
                 .replace("\\u0026", "&")
                 .replace("&amp;", "&");
             Pattern[] mediaPats = new Pattern[]{
-                Pattern.compile("(?i)<meta[^>]+(?:property|name)=[\"'](?:og:video(?::secure_url|:url)?|twitter:player:stream)[\"'][^>]+content=[\"']([^\"']+)[\"']"),
-                Pattern.compile("(?i)<(?:video|audio|source)\\b[^>]*?\\b(?:src|data-src|data-url|data-hd|data-sd|data-video)=[\"']([^\"']+)[\"']"),
-                Pattern.compile("(?i)(?:video_alt_url\\d*|video_url_hd|video_url|hls_url|hls|stream_url|videoUrl|mp4|file|src)\\s*[\"']?\\s*[:=]\\s*[\"']((?:function/\\d+/)?(?:https?:|//|/)[^\"'\\s<>]+?\\.(?:m3u8|mpd|mp4|webm|mkv|mov|mp3|m4a)(?:[/?#&][^\"'\\s<>]*)?)[\"']"),
+                Pattern.compile("(?i)<meta[^>]+(?:property|name|itemprop)=[\"'](?:og:video(?::secure_url|:url)?|twitter:player:stream|contentUrl)[\"'][^>]+content=[\"']([^\"']+)[\"']"),
+                Pattern.compile("(?i)<(?:video|audio|source)\\b[^>]*?\\b(?:src|data-src|data-url|data-hd|data-sd|data-video|data-file)=[\"']([^\"']+)[\"']"),
+                Pattern.compile("(?i)\"(?:contentUrl|embedUrl|playbackUrl|streamUrl|videoUrl|video_url_hd|video_url|mp4_url|hls_url)\"\\s*:\\s*\"((?:https?:|//)[^\"\\\\]+)\""),
+                Pattern.compile("(?i)(?:video_alt_url\\d*|video_url_hd|video_url|hls_url|hls|stream_url|videoUrl|mp4|file|src)\\s*[\"']?\\s*[:=]\\s*[\"']((?:function/\\d+/)?(?:https?:|//|/)[^\"'\\s<>]+?(?:\\.(?:m3u8|mpd|mp4|webm|mkv|mov|mp3|m4a)|/get_file/[^\"'\\s<>]+)(?:[/?#&][^\"'\\s<>]*)?)[\"']"),
                 Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:m3u8|mpd)(?:[/?#&][^\\s\"'<>\\\\]*)?)"),
                 Pattern.compile("(?i)((?:https?:)?//[^\\s\"'<>\\\\]+\\.(?:mp4|webm|mkv|mov|m4v|mp3|m4a|aac|ogg|wav|flac)(?:[/?#&][^\\s\"'<>\\\\]*)?)"),
             };
@@ -1817,27 +1819,88 @@ public class MainActivity extends BridgeActivity {
         return request;
     }
 
+    private String extractTaskId(String optionJson) {
+        String tmpId = "sdn-" + System.nanoTime();
+        try {
+            JSONObject o = new JSONObject(optionJson == null ? "{}" : optionJson);
+            String providedId = o.optString("task_id", "").trim();
+            if (!providedId.isEmpty()) tmpId = providedId;
+        } catch (Exception ignored) {
+        }
+        return tmpId;
+    }
+
+    private void enqueueMediaTask(String norm, String optionJson, String taskId) {
+        cancelledTasks.remove(taskId);
+        activeDownloadCount.incrementAndGet();
+        mediaBusy.set(true);
+        mediaExecutor.execute(() -> {
+            try {
+                downloadMediaInternal(norm, optionJson, taskId);
+            } catch (Exception fatal) {
+                Log.e(TAG, "Unexpected download failure", fatal);
+                sendTaskProgress(taskId, "error", 0, cleanAndroidError(fatal), null, 0);
+            } finally {
+                activeProcessIds.remove(taskId);
+                if (activeDownloadCount.decrementAndGet() <= 0) {
+                    activeDownloadCount.set(0);
+                    mediaBusy.set(false);
+                    activeProcessId = "";
+                    stopDownloadService();
+                }
+            }
+        });
+    }
+
+    private String cleanDisplayTitle(String fileStem, String preferredTitle, File cachedInfoFile) {
+        if (cachedInfoFile != null && cachedInfoFile.isFile()) {
+            try (FileInputStream fis = new FileInputStream(cachedInfoFile)) {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = fis.read(buf)) != -1) baos.write(buf, 0, n);
+                String t = new JSONObject(baos.toString(StandardCharsets.UTF_8.name())).optString("title", "").trim();
+                if (!t.isEmpty() && !"SDN_Media".equals(t) && !t.startsWith("http")) return t;
+            } catch (Exception ignored) {
+            }
+        }
+        if (preferredTitle != null) {
+            String pt = preferredTitle.trim();
+            if (!pt.isEmpty() && !"SDN_Media".equals(pt) && !pt.startsWith("http://") && !pt.startsWith("https://")) {
+                return pt;
+            }
+        }
+        String cleaned = fileStem == null ? "" : fileStem.trim();
+        for (int i = 0; i < 3; i++) {
+            cleaned = cleaned.replaceFirst("\\s*\\[[^\\]]+\\]\\s*$", "").trim();
+        }
+        return cleaned.isEmpty() ? (fileStem != null ? fileStem : "SDN_Media") : cleaned;
+    }
+
     private void emitDirectDownloadComplete(
         String taskId,
         File directOut,
         String mediaType,
-        long startedAt
+        long startedAt,
+        String displayTitle
     ) throws Exception {
         List<File> singleList = Collections.singletonList(directOut);
         List<String> exportedPaths = exportFinishedFiles(singleList);
+        String finalTitle = cleanDisplayTitle(stripExtension(directOut.getName()), displayTitle, null);
         JSONObject completed = new JSONObject();
         completed.put("task_id", taskId);
         completed.put("status", "complete");
         completed.put("count", exportedPaths.size());
         completed.put("is_playlist", false);
         completed.put("media_type", mediaType);
+        completed.put("item_title", finalTitle);
         completed.put("directory", publicDirectoryLabel());
         completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
         completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
         JSONArray filesJson = new JSONArray();
         JSONObject fj = new JSONObject();
         fj.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
-        fj.put("title", stripExtension(directOut.getName()));
+        fj.put("title", finalTitle);
         fj.put("playable_url", "");
         filesJson.put(fj);
         completed.put("files", filesJson);
@@ -1866,6 +1929,11 @@ public class MainActivity extends BridgeActivity {
 
             String targetUrl = cleanMediaUrl(url);
             JSONObject cached = resolvedSourceCache.get(targetUrl);
+            if ((itemTitle.isEmpty() || "SDN_Media".equals(itemTitle) || itemTitle.startsWith("http")) && cached != null) {
+                String ct = cached.optString("title", "").trim();
+                if (!ct.isEmpty()) itemTitle = ct;
+            }
+            final String displayTitle = itemTitle;
             String activeUrl = option.optString("direct_url", "").trim();
             if (activeUrl.isEmpty() && cached != null) activeUrl = cached.optString("target_url", "");
             if (activeUrl.isEmpty()) activeUrl = targetUrl;
@@ -1875,7 +1943,7 @@ public class MainActivity extends BridgeActivity {
             startDownloadService(isPlaylist ? "تنزيل القائمة" : "تنزيل الوسائط");
             JSONObject initExtra = new JSONObject();
             try {
-                initExtra.put("item_title", itemTitle);
+                if (!displayTitle.isEmpty() && !"SDN_Media".equals(displayTitle)) initExtra.put("item_title", displayTitle);
                 initExtra.put("speed_str", "جاري الاتصال بالمصدر...");
             } catch (Exception ignored) {
             }
@@ -1886,11 +1954,11 @@ public class MainActivity extends BridgeActivity {
                 try {
                     File directOut = downloadDirectHttpAndroid(
                         activeUrl, downloadRoot,
-                        itemTitle,
+                        displayTitle,
                         extension, activeReferer, activeCookies, option.optString("proxy", ""),
                         runToken, strictDirectFile, taskId
                     );
-                    emitDirectDownloadComplete(taskId, directOut, isFile ? "video" : (isAudio ? "audio" : "video"), startedAt);
+                    emitDirectDownloadComplete(taskId, directOut, isFile ? "video" : (isAudio ? "audio" : "video"), startedAt, displayTitle);
                     return;
                 } catch (Exception fastErr) {
                     if (strictDirectFile || cancellationRequested.get() || cancelledTasks.contains(taskId)) {
@@ -1910,14 +1978,16 @@ public class MainActivity extends BridgeActivity {
                 JSONObject extra = new JSONObject();
                 try {
                     extra.put("task_id", taskId);
-                    extra.put("item_title", itemTitle);
+                    if (!displayTitle.isEmpty() && !"SDN_Media".equals(displayTitle) && !displayTitle.startsWith("http")) {
+                        extra.put("item_title", displayTitle);
+                    }
                     extra.put("eta_str", eta != null ? eta + " ثانية" : "");
                     extra.put("speed_str", line == null ? "" : line);
                 } catch (Exception ignored) {
                 }
                 float value = progress == null ? 0 : progress;
                 sendTaskProgress(taskId, "downloading", value, "جاري التنزيل", extra, 0);
-                updateDownloadService(itemTitle, Math.round(value) + "%", Math.round(value));
+                updateDownloadService(displayTitle, Math.round(value) + "%", Math.round(value));
                 return Unit.INSTANCE;
             };
 
@@ -1948,23 +2018,37 @@ public class MainActivity extends BridgeActivity {
                 if (cached == null) {
                     probeUniversalAndroid(targetUrl, option, option.optString("proxy", ""), null, 0);
                     cached = resolvedSourceCache.get(targetUrl);
+                    if (cached == null) {
+                        sniffMediaViaAndroidWebView(targetUrl);
+                        cached = resolvedSourceCache.get(targetUrl);
+                    }
                 }
                 String fallbackDirect = cached != null ? cached.optString("target_url", activeUrl) : activeUrl;
                 String fallbackRef = cached != null ? cached.optString("referer", targetUrl) : activeReferer;
                 String fallbackCookie = cached != null ? cached.optString("cookies", "") : activeCookies;
-                File directOut = downloadDirectHttpAndroid(
-                    fallbackDirect, downloadRoot,
-                    itemTitle,
-                    isAudio ? extension : (cached != null ? cached.optString("ext", extension) : extension),
-                    fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken, false, taskId
-                );
-                emitDirectDownloadComplete(taskId, directOut, isAudio ? "audio" : "video", startedAt);
-                return;
+                String fallbackTitle = cached != null && !cached.optString("title", "").isEmpty() ? cached.optString("title") : displayTitle;
+                if (fallbackDirect.toLowerCase(Locale.ROOT).matches(".*\\.(m3u8|mpd)([/?#&].*)?$") && !fallbackDirect.equals(activeUrl)) {
+                    YoutubeDLRequest streamReq = buildConfiguredYtdlpRequest(
+                        fallbackDirect, null, option, isAudio, extension, downloadRoot,
+                        false, qualityTag, runToken, targetUrl, fallbackRef, fallbackCookie
+                    );
+                    YoutubeDL.getInstance().execute(streamReq, pid, callback);
+                } else {
+                    File directOut = downloadDirectHttpAndroid(
+                        fallbackDirect, downloadRoot,
+                        fallbackTitle,
+                        isAudio ? extension : (cached != null ? cached.optString("ext", extension) : extension),
+                        fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken, false, taskId
+                    );
+                    emitDirectDownloadComplete(taskId, directOut, isAudio ? "audio" : "video", startedAt, fallbackTitle);
+                    return;
+                }
             }
             List<File> outputFiles = findRunFiles(downloadRoot, runToken, startedAt);
             if (outputFiles.isEmpty()) throw new Exception("اكتمل الأمر لكن لم يتم العثور على الملف النهائي.");
 
             List<String> exportedPaths = exportFinishedFiles(outputFiles);
+            String resolvedTitle = isPlaylist ? displayTitle : cleanDisplayTitle(stripExtension(outputFiles.get(0).getName()), displayTitle, cachedInfoFile);
 
             JSONObject completed = new JSONObject();
             completed.put("task_id", taskId);
@@ -1972,6 +2056,7 @@ public class MainActivity extends BridgeActivity {
             completed.put("count", exportedPaths.size());
             completed.put("is_playlist", isPlaylist);
             completed.put("media_type", isAudio ? "audio" : "video");
+            completed.put("item_title", resolvedTitle);
             completed.put("directory", publicDirectoryLabel());
             completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
             completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
@@ -1979,7 +2064,10 @@ public class MainActivity extends BridgeActivity {
             for (int index = 0; index < exportedPaths.size(); index++) {
                 JSONObject fileJson = new JSONObject();
                 fileJson.put("filepath", exportedPaths.get(index));
-                fileJson.put("title", stripExtension(outputFiles.get(index).getName()));
+                String perFileTitle = isPlaylist
+                    ? cleanDisplayTitle(stripExtension(outputFiles.get(index).getName()), "", null)
+                    : resolvedTitle;
+                fileJson.put("title", perFileTitle);
                 fileJson.put("playable_url", "");
                 filesJson.put(fileJson);
             }

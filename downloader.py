@@ -3054,16 +3054,26 @@ class MediaDownloader:
         actual_new = [p for p in final_files if p not in actual_skipped]
 
         directory = target_save_dir if is_playlist else (os.path.dirname(final_files[0]) if final_files else save_dir)
-        file_items = [
-            {
+        info_entries = info.get("entries") if isinstance(info, dict) and isinstance(info.get("entries"), list) else []
+        opt_title = str(option.get("media_title") or option.get("title") or "").strip()
+        if opt_title.startswith(("http://", "https://")) or opt_title == "SDN_Media":
+            opt_title = ""
+        file_items = []
+        for idx, path in enumerate(final_files):
+            resolved_title = ""
+            if is_playlist and idx < len(info_entries) and isinstance(info_entries[idx], dict):
+                resolved_title = str(info_entries[idx].get("title") or "").strip()
+            elif not is_playlist and isinstance(info, dict):
+                resolved_title = str(info.get("title") or info.get("fulltitle") or "").strip()
+            if not resolved_title:
+                resolved_title = opt_title or Path(path).stem
+            file_items.append({
                 "filepath": path,
                 "playable_url": _path_to_uri(path) if Path(path).suffix.lower() in {
                     ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".wma"
                 } else "",
-                "title": Path(path).stem,
-            }
-            for path in final_files
-        ]
+                "title": resolved_title,
+            })
         return {
             "filepath": final_files[0] if final_files else "",
             "files": file_items,
@@ -3272,6 +3282,9 @@ class MediaDownloader:
             status_callback(f"🎵 {clean_title}")
 
         final_files = [dest_path]
+        raw_full_title = str(title or "").strip()
+        if not raw_full_title or raw_full_title.startswith(("http://", "https://")) or raw_full_title == "SDN_Media":
+            raw_full_title = Path(dest_path).stem
         return {
             "filepath": dest_path,
             "files": [
@@ -3280,7 +3293,7 @@ class MediaDownloader:
                     "playable_url": _path_to_uri(dest_path)
                     if Path(dest_path).suffix.lower() in AUDIO_EXTENSIONS
                     else "",
-                    "title": Path(dest_path).stem,
+                    "title": raw_full_title,
                 }
             ],
             "count": 1,
