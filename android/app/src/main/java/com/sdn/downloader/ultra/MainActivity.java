@@ -76,6 +76,7 @@ import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -91,9 +92,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -120,9 +123,25 @@ public class MainActivity extends BridgeActivity {
     private static final String ANDROID_CHROME_UA =
         "Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36";
 
+    private static final long INFO_JSON_CACHE_TTL_MS = 4L * 60L * 1000L;
+
+    private static final class CachedInfoEntry {
+        final File file;
+        final long savedAtMs;
+        final String cookiesKey;
+        final String proxyKey;
+
+        CachedInfoEntry(File file, long savedAtMs, String cookiesKey, String proxyKey) {
+            this.file = file;
+            this.savedAtMs = savedAtMs;
+            this.cookiesKey = cookiesKey;
+            this.proxyKey = proxyKey;
+        }
+    }
+
     private final Map<String, JSONObject> resolvedSourceCache = new ConcurrentHashMap<>();
+    private final Map<String, CachedInfoEntry> infoJsonCache = new ConcurrentHashMap<>();
     private final Map<String, String> activeProcessIds = new ConcurrentHashMap<>();
-    private final Set<String> activeTaskIds = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Set<String> cancelledTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Map<String, ScheduledFuture<?>> scheduledFutures = new ConcurrentHashMap<>();
 
@@ -136,6 +155,7 @@ public class MainActivity extends BridgeActivity {
     private final AtomicBoolean cancellationRequested = new AtomicBoolean(false);
     private volatile boolean appInForeground = false;
     private volatile boolean mediaEngineReady = false;
+    private volatile boolean ffmpegReady = false;
     private volatile String activeProcessId = "";
     private volatile long lastNotifyAt = 0L;
     private File pendingInstallApk = null;
@@ -146,7 +166,10 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         handleIntent(getIntent());
         setupAndroidBridge();
-        fetchExecutor.execute(this::initializeMediaEngine);
+        fetchExecutor.execute(() -> {
+            if (initializeMediaEngine()) ensureFfmpegReady();
+        });
+        schedulerExecutor.schedule(this::maybeUpdateYoutubeDL, 10, TimeUnit.SECONDS);
         restoreScheduledDownloads();
     }
 
@@ -192,23 +215,28 @@ public class MainActivity extends BridgeActivity {
         super.onDestroy();
     }
 
-    private boolean initializeMediaEngine() {
+    private synchronized boolean initializeMediaEngine() {
         if (mediaEngineReady) return true;
-        synchronized (this) {
-            if (mediaEngineReady) return true;
-            try {
-                YoutubeDL.getInstance().init(this);
-                FFmpeg.getInstance().init(this);
-                mediaEngineReady = true;
-                Log.i(TAG, "yt-dlp and FFmpeg initialized");
-            } catch (YoutubeDLException exception) {
-                Log.e(TAG, "Failed to initialize Android media engine", exception);
-                return false;
-            }
+        try {
+            YoutubeDL.getInstance().init(this);
+            mediaEngineReady = true;
+            Log.i(TAG, "yt-dlp initialized");
+            return true;
+        } catch (YoutubeDLException exception) {
+            Log.e(TAG, "Failed to initialize Android media engine", exception);
+            return false;
         }
-        // Run yt-dlp self-update asynchronously so it never blocks downloads or metadata probes on slow/VPN networks.
-        UPDATE_EXECUTOR.execute(this::maybeUpdateYoutubeDL);
-        return true;
+    }
+
+    private synchronized void ensureFfmpegReady() {
+        if (ffmpegReady) return;
+        try {
+            FFmpeg.getInstance().init(this);
+            ffmpegReady = true;
+            Log.i(TAG, "FFmpeg initialized");
+        } catch (YoutubeDLException exception) {
+            Log.w(TAG, "FFmpeg init failed", exception);
+        }
     }
 
     private void maybeUpdateYoutubeDL() {
@@ -389,7 +417,6 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {}
             taskId = tmpId;
             cancelledTasks.remove(taskId);
-            activeTaskIds.add(taskId);
             activeDownloadCount.incrementAndGet();
             mediaBusy.set(true);
             mediaExecutor.execute(() -> {
@@ -400,7 +427,6 @@ public class MainActivity extends BridgeActivity {
                     sendTaskProgress(taskId, "error", 0, cleanAndroidError(fatal), null, 0);
                 } finally {
                     activeProcessIds.remove(taskId);
-                    activeTaskIds.remove(taskId);
                     if (activeDownloadCount.decrementAndGet() <= 0) {
                         activeDownloadCount.set(0);
                         mediaBusy.set(false);
@@ -421,7 +447,6 @@ public class MainActivity extends BridgeActivity {
                     if (pid != null && !pid.isEmpty()) {
                         YoutubeDL.getInstance().destroyProcessById(pid);
                     }
-                    sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
                     return true;
                 }
             } catch (Exception ignored) {}
@@ -433,11 +458,6 @@ public class MainActivity extends BridgeActivity {
             boolean any = false;
             try {
                 cancellationRequested.set(true);
-                for (String tid : activeTaskIds) {
-                    cancelledTasks.add(tid);
-                    sendTaskProgress(tid, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
-                    any = true;
-                }
                 for (Map.Entry<String, String> e : activeProcessIds.entrySet()) {
                     cancelledTasks.add(e.getKey());
                     try {
@@ -507,11 +527,6 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public String listAudioFiles() {
             return buildAudioLibraryJson().toString();
-        }
-
-        @JavascriptInterface
-        public String listVideoFiles() {
-            return buildVideoLibraryJson().toString();
         }
 
         @JavascriptInterface
@@ -736,6 +751,89 @@ public class MainActivity extends BridgeActivity {
         return url;
     }
 
+    private boolean isMajorPlatformAndroid(String url) {
+        if (url == null) return false;
+        String low = url.toLowerCase(Locale.ROOT);
+        return low.matches("^https?://(?:[^/]+\\.)?(?:youtube\\.com|youtu\\.be|tiktok\\.com|instagram\\.com|facebook\\.com|fb\\.watch|twitter\\.com|x\\.com|soundcloud\\.com|vimeo\\.com|twitch\\.tv|reddit\\.com|dailymotion\\.com|snapchat\\.com|pinterest\\.com|threads\\.net|pornhub\\.com|xvideos\\.com|xnxx\\.com|xhamster\\.com|vk\\.com|bilibili\\.com)(?:/.*|\\?.*|$)");
+    }
+
+    private boolean isDirectMediaOrFileUrl(String url) {
+        if (url == null) return false;
+        try {
+            String path = Uri.parse(url).getPath();
+            if (path == null) return false;
+            return path.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|m4v|mov|webm|mkv|avi|flv|mp3|m4a|aac|flac|ogg|opus|wav|m3u8|mpd|zip|rar|7z|pdf|apk|exe|jpg|jpeg|png|webp|gif)$");
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean looksLikeDirectDownloadableStream(String url) {
+        if (url == null) return false;
+        try {
+            String path = Uri.parse(url).getPath();
+            if (path == null) return false;
+            return path.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|m4v|mov|webm|mkv|avi|flv|mp3|m4a|aac|flac|ogg|opus|wav|zip|rar|7z|pdf|apk)$");
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean isDirectHttpStreamEligible(String activeUrl, JSONObject option, boolean isAudio, boolean isPlaylist) {
+        if (isAudio || isPlaylist || isYouTubeUrl(activeUrl)) return false;
+        if (!looksLikeDirectDownloadableStream(activeUrl)) return false;
+        if (!option.optString("trim_start", "").trim().isEmpty() || !option.optString("trim_end", "").trim().isEmpty()) return false;
+        if (option.optBoolean("sponsorblock", false) || option.optBoolean("split_chapters", false)) return false;
+        if (option.optBoolean("download_subtitles", false) || option.optBoolean("embed_thumbnail", false)) return false;
+        if (!option.optString("custom_args", "").trim().isEmpty() || !option.optString("filename_template", "").trim().isEmpty()) return false;
+        return true;
+    }
+
+    private void cacheInfoJson(String sourceUrl, String jsonText, JSONObject parsed, JSONObject probeOptions) {
+        try {
+            if (parsed.has("entries") || parsed.optBoolean("is_live", false)) return;
+            if (!parsed.has("formats") && !parsed.has("url")) return;
+            File cacheDir = new File(getCacheDir(), "info_cache");
+            if (!cacheDir.exists() && !cacheDir.mkdirs()) return;
+            if (infoJsonCache.size() > 20) {
+                long now = System.currentTimeMillis();
+                for (Map.Entry<String, CachedInfoEntry> e : infoJsonCache.entrySet()) {
+                    if (now - e.getValue().savedAtMs > INFO_JSON_CACHE_TTL_MS) {
+                        if (e.getValue().file.exists()) e.getValue().file.delete();
+                        infoJsonCache.remove(e.getKey());
+                    }
+                }
+            }
+            String fileName = toHex(MessageDigest.getInstance("SHA-256").digest(sourceUrl.getBytes(StandardCharsets.UTF_8))).substring(0, 24) + ".json";
+            File infoFile = new File(cacheDir, fileName);
+            try (FileOutputStream fos = new FileOutputStream(infoFile)) {
+                fos.write(jsonText.getBytes(StandardCharsets.UTF_8));
+            }
+            String ck = probeOptions != null ? probeOptions.optString("cookies", "none") : "none";
+            String pk = probeOptions != null ? probeOptions.optString("proxy", "") : "";
+            infoJsonCache.put(sourceUrl, new CachedInfoEntry(infoFile, System.currentTimeMillis(), ck, pk));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private File getCachedInfoJsonFile(String sourceUrl, JSONObject option, boolean isPlaylist) {
+        if (isPlaylist) return null;
+        if (!option.optString("po_token", "").trim().isEmpty() || !option.optString("yt_player_client", "").trim().isEmpty()) {
+            return null;
+        }
+        CachedInfoEntry entry = infoJsonCache.get(sourceUrl);
+        if (entry == null || !entry.file.isFile()) return null;
+        if (System.currentTimeMillis() - entry.savedAtMs > INFO_JSON_CACHE_TTL_MS) {
+            infoJsonCache.remove(sourceUrl);
+            entry.file.delete();
+            return null;
+        }
+        String ck = option.optString("cookies", "none");
+        String pk = option.optString("proxy", "");
+        if (!entry.cookiesKey.equals(ck) || !entry.proxyKey.equals(pk)) return null;
+        return entry.file;
+    }
+
     private void fetchMediaInfoInternal(String url, String cookies, String proxy) {
         JSONObject response = new JSONObject();
         String targetUrl = cleanMediaUrl(url);
@@ -747,15 +845,91 @@ public class MainActivity extends BridgeActivity {
 
             JSONObject resolvedData = null;
             Exception primaryFailure = null;
-            try {
-                resolvedData = runYtdlpInfo(targetUrl, probeOptions, null, null);
-            } catch (Exception firstErr) {
-                primaryFailure = firstErr;
-            }
+            boolean isDirectExt = isDirectMediaOrFileUrl(targetUrl);
+            boolean isMajor = isMajorPlatformAndroid(targetUrl);
 
-            if (resolvedData == null && !isYouTubeUrl(targetUrl)) {
+            if (isDirectExt) {
                 resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
                 if (resolvedData == null) {
+                    try {
+                        resolvedData = runYtdlpInfo(targetUrl, probeOptions, null, null, null);
+                    } catch (Exception firstErr) {
+                        primaryFailure = firstErr;
+                    }
+                }
+            } else if (isMajor) {
+                try {
+                    resolvedData = runYtdlpInfo(targetUrl, probeOptions, null, null, null);
+                } catch (Exception firstErr) {
+                    primaryFailure = firstErr;
+                }
+                if (resolvedData == null && !isYouTubeUrl(targetUrl)) {
+                    resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
+                    if (resolvedData == null) {
+                        resolvedData = sniffMediaViaAndroidWebView(targetUrl);
+                    }
+                }
+            } else {
+                final String infoPid = "probe-" + System.nanoTime();
+                Future<JSONObject> universalFuture = fetchExecutor.submit(
+                    () -> probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0)
+                );
+                Future<JSONObject> ytdlpFuture = fetchExecutor.submit(
+                    () -> runYtdlpInfo(targetUrl, probeOptions, null, null, infoPid)
+                );
+                long deadline = System.currentTimeMillis() + 8000L;
+                JSONObject fastUniversal = null;
+                boolean ytdlpDone = false;
+                while (System.currentTimeMillis() < deadline) {
+                    if (ytdlpFuture.isDone()) {
+                        ytdlpDone = true;
+                        try {
+                            resolvedData = ytdlpFuture.get();
+                        } catch (Exception firstErr) {
+                            primaryFailure = firstErr;
+                        }
+                        if (resolvedData != null) {
+                            universalFuture.cancel(true);
+                            break;
+                        }
+                    }
+                    if (universalFuture.isDone() && fastUniversal == null) {
+                        try {
+                            fastUniversal = universalFuture.get();
+                        } catch (Exception ignored) {
+                        }
+                        if (fastUniversal != null) {
+                            // Give yt-dlp up to 1.2s in case a dedicated extractor is finishing with multi-quality data
+                            try {
+                                resolvedData = ytdlpFuture.get(1200, TimeUnit.MILLISECONDS);
+                            } catch (TimeoutException te) {
+                                try { YoutubeDL.getInstance().destroyProcessById(infoPid); } catch (Exception ignored) {}
+                                ytdlpFuture.cancel(true);
+                                resolvedData = fastUniversal;
+                            } catch (Exception firstErr) {
+                                primaryFailure = firstErr;
+                                resolvedData = fastUniversal;
+                            }
+                            break;
+                        }
+                    }
+                    if (ytdlpDone && universalFuture.isDone()) break;
+                    Thread.sleep(60);
+                }
+                if (resolvedData == null) {
+                    if (fastUniversal != null) {
+                        resolvedData = fastUniversal;
+                    } else if (universalFuture.isDone()) {
+                        try { resolvedData = universalFuture.get(); } catch (Exception ignored) {}
+                    } else {
+                        try { resolvedData = universalFuture.get(3000, TimeUnit.MILLISECONDS); } catch (Exception ignored) {}
+                    }
+                }
+                if (resolvedData == null && !ytdlpFuture.isDone()) {
+                    try { resolvedData = ytdlpFuture.get(4000, TimeUnit.MILLISECONDS); } catch (Exception firstErr) { primaryFailure = firstErr; }
+                }
+                if (resolvedData == null) {
+                    try { YoutubeDL.getInstance().destroyProcessById(infoPid); } catch (Exception ignored) {}
                     resolvedData = sniffMediaViaAndroidWebView(targetUrl);
                 }
             }
@@ -781,15 +955,22 @@ public class MainActivity extends BridgeActivity {
         String url,
         JSONObject probeOptions,
         String referer,
-        String cookieHeader
+        String cookieHeader,
+        String processId
     ) throws Exception {
+        boolean isMajor = isMajorPlatformAndroid(url);
         YoutubeDLRequest request = new YoutubeDLRequest(url);
         request.addOption("--dump-single-json");
         request.addOption("--flat-playlist");
         request.addOption("--skip-download");
         request.addOption("--no-warnings");
-        request.addOption("--socket-timeout", "6");
-        request.addOption("--retries", "1");
+        request.addOption("--no-check-certificates");
+        request.addOption("--socket-timeout", isMajor ? "6" : "4");
+        request.addOption("--retries", isMajor ? "1" : "0");
+        if (!isMajor) {
+            request.addOption("--extractor-retries", "0");
+            request.addOption("--no-playlist");
+        }
         if (url.matches("(?i).*([?&]list=(?:RD|UL|PU)[^&]*).*")) {
             request.addOption("--playlist-end", 50);
         }
@@ -801,10 +982,16 @@ public class MainActivity extends BridgeActivity {
             request.addOption("--add-header", "Cookie:" + cookieHeader);
         }
         applyAccessOptions(request, probeOptions);
-        String output = YoutubeDL.getInstance().execute(request).getOut();
+        String output = (processId != null && !processId.isEmpty())
+            ? YoutubeDL.getInstance().execute(request, processId, null).getOut()
+            : YoutubeDL.getInstance().execute(request).getOut();
         String jsonText = extractJsonObject(output);
         if (jsonText.isEmpty()) return null;
-        return new JSONObject(jsonText);
+        JSONObject parsed = new JSONObject(jsonText);
+        if (referer == null && cookieHeader == null) {
+            cacheInfoJson(url, jsonText, parsed, probeOptions);
+        }
+        return parsed;
     }
 
     private Proxy buildJavaProxy(String proxyStr) {
@@ -864,8 +1051,8 @@ public class MainActivity extends BridgeActivity {
                     conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
                         ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
                     conn.setInstanceFollowRedirects(false);
-                    conn.setConnectTimeout(5000);
-                    conn.setReadTimeout(5000);
+                    conn.setConnectTimeout(3500);
+                    conn.setReadTimeout(3500);
                     conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
                     conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,video/*,audio/*,*/*;q=0.8");
                     conn.setRequestProperty("Accept-Language", "ar,en-US;q=0.9,en;q=0.8");
@@ -945,6 +1132,9 @@ public class MainActivity extends BridgeActivity {
                         return out;
                     }
                     conn.disconnect();
+                    if (code == 401 || code == 403) {
+                        return null;
+                    }
                     break;
                 } catch (Exception ignored) {
                     if (conn != null) conn.disconnect();
@@ -1116,7 +1306,7 @@ public class MainActivity extends BridgeActivity {
             if (depth == 0) {
                 for (String ifr : iframeCands) {
                     try {
-                        JSONObject yInfo = runYtdlpInfo(ifr, probeOptions, finalUrl, cookies);
+                        JSONObject yInfo = runYtdlpInfo(ifr, probeOptions, finalUrl, cookies, null);
                         if (yInfo != null) {
                             JSONObject cacheMeta = new JSONObject();
                             cacheMeta.put("target_url", ifr);
@@ -1239,7 +1429,7 @@ public class MainActivity extends BridgeActivity {
         });
 
         try {
-            latch.await(10, TimeUnit.SECONDS);
+            latch.await(6, TimeUnit.SECONDS);
         } catch (InterruptedException ignored) {
         }
 
@@ -1342,7 +1532,6 @@ public class MainActivity extends BridgeActivity {
     }
 
     private File downloadDirectHttpAndroid(
-        String taskId,
         String targetUrl,
         File downloadRoot,
         String title,
@@ -1351,7 +1540,8 @@ public class MainActivity extends BridgeActivity {
         String cookies,
         String proxyStr,
         String runToken,
-        boolean isDirectFile
+        boolean isDirectFile,
+        String taskId
     ) throws Exception {
         Proxy javaProxy = buildJavaProxy(proxyStr);
         String safeTitle = sanitizeFileName(title == null || title.isEmpty() ? "SDN_Media" : title);
@@ -1362,7 +1552,7 @@ public class MainActivity extends BridgeActivity {
         HttpURLConnection conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
             ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
         conn.setInstanceFollowRedirects(true);
-        conn.setConnectTimeout(20000);
+        conn.setConnectTimeout(15000);
         conn.setReadTimeout(30000);
         conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
         if (referer != null && !referer.isEmpty()) conn.setRequestProperty("Referer", referer);
@@ -1380,10 +1570,10 @@ public class MainActivity extends BridgeActivity {
         }
         long total = conn.getContentLengthLong();
         boolean checkedMagic = false;
+        long lastUiSent = 0L;
         try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(outFile)) {
-            byte[] buf = new byte[32768];
+            byte[] buf = new byte[65536];
             long downloaded = 0;
-            long lastUiSent = 0L;
             int read;
             while ((read = is.read(buf)) != -1) {
                 if (cancellationRequested.get() || (taskId != null && cancelledTasks.contains(taskId))) {
@@ -1392,7 +1582,7 @@ public class MainActivity extends BridgeActivity {
                 if (!checkedMagic) {
                     checkedMagic = true;
                     if (!isDirectFile) {
-                        String head = new String(buf, 0, Math.min(read, 256), java.nio.charset.StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT);
+                        String head = new String(buf, 0, Math.min(read, 256), StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT);
                         if (head.startsWith("<!doctype") || head.startsWith("<html") || head.startsWith("<head") || head.startsWith("<script") || head.startsWith("#extm3u")) {
                             throw new Exception("الرابط لم يرجع ملف فيديو صالحاً.");
                         }
@@ -1401,11 +1591,20 @@ public class MainActivity extends BridgeActivity {
                 fos.write(buf, 0, read);
                 downloaded += read;
                 long now = System.currentTimeMillis();
-                if (now - lastUiSent >= 250L) {
+                if (now - lastUiSent >= 250 || (total > 0 && downloaded >= total)) {
                     lastUiSent = now;
                     float pct = total > 0 ? Math.min(99.5f, (downloaded * 100f) / total) : 50f;
-                    sendTaskProgress(taskId, "downloading", pct, "جاري التنزيل", null, 0);
-                    updateDownloadService(title == null || title.isEmpty() ? "جاري التنزيل" : title, Math.round(pct) + "%", Math.round(pct));
+                    String sizeMsg = total > 0
+                        ? String.format(Locale.US, "%.1f / %.1f MB", downloaded / (1024.0 * 1024.0), total / (1024.0 * 1024.0))
+                        : String.format(Locale.US, "%.1f MB", downloaded / (1024.0 * 1024.0));
+                    JSONObject extra = new JSONObject();
+                    try {
+                        extra.put("item_title", title);
+                        extra.put("speed_str", sizeMsg);
+                    } catch (Exception ignored) {
+                    }
+                    sendTaskProgress(taskId == null ? "" : taskId, "downloading", pct, "جاري التنزيل السريع", extra, 0);
+                    updateDownloadService(title, Math.round(pct) + "% • " + sizeMsg, Math.round(pct));
                 }
             }
         } catch (Exception e) {
@@ -1530,10 +1729,125 @@ public class MainActivity extends BridgeActivity {
         return out;
     }
 
+    private YoutubeDLRequest buildConfiguredYtdlpRequest(
+        String activeUrl,
+        File infoJsonFile,
+        JSONObject option,
+        boolean isAudio,
+        String extension,
+        File downloadRoot,
+        boolean isPlaylist,
+        String qualityTag,
+        String runToken,
+        String targetUrl,
+        String activeReferer,
+        String activeCookies
+    ) {
+        YoutubeDLRequest request = infoJsonFile != null
+            ? new YoutubeDLRequest(Collections.emptyList())
+            : new YoutubeDLRequest(activeUrl);
+        if (infoJsonFile != null) {
+            request.addOption("--load-info-json", infoJsonFile.getAbsolutePath());
+        }
+        request.addOption("--no-mtime");
+        request.addOption("--no-check-certificates");
+        request.addOption("--socket-timeout", "8");
+        request.addOption("--continue");
+        request.addOption("--retries", 15);
+        request.addOption("--fragment-retries", 15);
+        int cf = option.optInt("concurrent_fragments", option.optBoolean("turbo", true) ? 16 : 8);
+        cf = Math.max(1, Math.min(32, cf));
+        request.addOption("--concurrent-fragments", String.valueOf(cf));
+        request.addOption("--buffer-size", "512k");
+        request.addOption("--http-chunk-size", "10M");
+        request.addOption("--no-overwrites");
+        request.addOption("--windows-filenames");
+        if (!isYouTubeUrl(activeUrl)) {
+            request.addOption("--user-agent", ANDROID_CHROME_UA);
+            if (!activeReferer.isEmpty()) request.addOption("--referer", activeReferer);
+            if (!activeCookies.isEmpty()) request.addOption("--add-header", "Cookie:" + activeCookies);
+        }
+
+        long rateLimit = option.optLong("ratelimit", 0);
+        if (rateLimit > 0) request.addOption("--limit-rate", String.valueOf(rateLimit));
+
+        if (option.optBoolean("allow_live", true)) {
+            request.addOption("--live-from-start");
+        } else {
+            request.addOption("--match-filter", "!is_live");
+        }
+
+        applyTrimOptions(request, option);
+
+        String format = option.optString("format_id");
+        if (format.isEmpty()) format = fallbackFormat(option, isAudio);
+        request.addOption("-f", format);
+
+        if (isAudio) {
+            request.addOption("--extract-audio");
+            request.addOption("--audio-format", extension);
+            if ("mp3".equals(extension)) {
+                request.addOption("--audio-quality", option.optString("quality", "320") + "K");
+            }
+            request.addOption("--add-metadata");
+        } else {
+            request.addOption("--merge-output-format", "mp4");
+            request.addOption("--add-metadata");
+        }
+
+        JSONArray selectedItems = option.optJSONArray("playlist_items");
+        if (isPlaylist) {
+            request.addOption("--ignore-errors");
+            if (selectedItems != null && selectedItems.length() > 0) {
+                List<String> indices = new ArrayList<>();
+                for (int i = 0; i < selectedItems.length(); i++) {
+                    int index = selectedItems.optInt(i, 0);
+                    if (index > 0) indices.add(String.valueOf(index));
+                }
+                if (!indices.isEmpty()) request.addOption("--playlist-items", String.join(",", indices));
+            } else if (targetUrl.matches("(?i).*([?&]list=(?:RD|UL|PU)[^&]*).*")) {
+                request.addOption("--playlist-end", 50);
+            }
+        } else {
+            request.addOption("--no-playlist");
+        }
+
+        applyYtdlnisOptions(request, option, isAudio, extension, downloadRoot, isPlaylist, qualityTag, runToken);
+        applyAccessOptions(request, option);
+        return request;
+    }
+
+    private void emitDirectDownloadComplete(
+        String taskId,
+        File directOut,
+        String mediaType,
+        long startedAt
+    ) throws Exception {
+        List<File> singleList = Collections.singletonList(directOut);
+        List<String> exportedPaths = exportFinishedFiles(singleList);
+        JSONObject completed = new JSONObject();
+        completed.put("task_id", taskId);
+        completed.put("status", "complete");
+        completed.put("count", exportedPaths.size());
+        completed.put("is_playlist", false);
+        completed.put("media_type", mediaType);
+        completed.put("directory", publicDirectoryLabel());
+        completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+        completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
+        JSONArray filesJson = new JSONArray();
+        JSONObject fj = new JSONObject();
+        fj.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+        fj.put("title", stripExtension(directOut.getName()));
+        fj.put("playable_url", "");
+        filesJson.put(fj);
+        completed.put("files", filesJson);
+        dispatchJsonObjectCallback("updateProgress", completed);
+    }
+
     private void downloadMediaInternal(String url, String optionJson, String taskId) {
         long startedAt = System.currentTimeMillis();
-        File downloadRoot = null;
         try {
+            if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
             JSONObject option = new JSONObject(optionJson == null ? "{}" : optionJson);
             boolean isAudio = "audio".equals(option.optString("type"));
             boolean isFile = "file".equals(option.optString("type"));
@@ -1544,14 +1858,8 @@ public class MainActivity extends BridgeActivity {
             );
             String runToken = String.valueOf(startedAt);
             String itemTitle = option.optString("media_title", "SDN_Media");
-            sendTaskProgress(taskId, "downloading", 0, "جاري الاتصال بالمصدر...", null, 0);
-            if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
-            if (cancellationRequested.get() || cancelledTasks.contains(taskId)) {
-                sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
-                return;
-            }
 
-            downloadRoot = new File(getWorkingDirectory(), "run_" + runToken);
+            File downloadRoot = getWorkingDirectory();
             if (!downloadRoot.exists() && !downloadRoot.mkdirs()) {
                 throw new Exception("تعذر إنشاء مجلد العمل المؤقت.");
             }
@@ -1561,120 +1869,44 @@ public class MainActivity extends BridgeActivity {
             String activeUrl = option.optString("direct_url", "").trim();
             if (activeUrl.isEmpty() && cached != null) activeUrl = cached.optString("target_url", "");
             if (activeUrl.isEmpty()) activeUrl = targetUrl;
-            String activeReferer = option.optString("referer", "").trim();
-            if (activeReferer.isEmpty() && cached != null) activeReferer = cached.optString("referer", "");
+            String activeReferer = option.optString("referer", cached != null ? cached.optString("referer", targetUrl) : "");
             String activeCookies = cached != null ? cached.optString("cookies", "") : "";
 
             startDownloadService(isPlaylist ? "تنزيل القائمة" : "تنزيل الوسائط");
-
-            if (isFile || (cached != null && cached.optBoolean("is_direct_file", false))) {
-                File directOut = downloadDirectHttpAndroid(
-                    taskId, activeUrl, downloadRoot,
-                    itemTitle,
-                    extension, activeReferer, activeCookies, option.optString("proxy", ""), runToken, true
-                );
-                List<File> singleList = Collections.singletonList(directOut);
-                List<String> exportedPaths = exportFinishedFiles(singleList);
-                JSONObject completed = new JSONObject();
-                completed.put("task_id", taskId);
-                completed.put("status", "complete");
-                completed.put("count", exportedPaths.size());
-                completed.put("is_playlist", false);
-                completed.put("media_type", "video");
-                completed.put("directory", publicDirectoryLabel());
-                completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
-                completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
-                JSONArray filesJson = new JSONArray();
-                JSONObject fj = new JSONObject();
-                fj.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
-                fj.put("title", stripExtension(directOut.getName()));
-                fj.put("playable_url", "");
-                filesJson.put(fj);
-                completed.put("files", filesJson);
-                dispatchJsonObjectCallback("updateProgress", completed);
-                return;
+            JSONObject initExtra = new JSONObject();
+            try {
+                initExtra.put("item_title", itemTitle);
+                initExtra.put("speed_str", "جاري الاتصال بالمصدر...");
+            } catch (Exception ignored) {
             }
+            sendTaskProgress(taskId, "downloading", 1f, "جاري الاتصال بالمصدر...", initExtra, 0);
 
-            YoutubeDLRequest request = new YoutubeDLRequest(activeUrl);
-            request.addOption("--no-mtime");
-            request.addOption("--continue");
-            request.addOption("--socket-timeout", "15");
-            request.addOption("--retries", 10);
-            request.addOption("--fragment-retries", 10);
-            int cf = option.optInt("concurrent_fragments", option.optBoolean("turbo", true) ? 16 : 8);
-            cf = Math.max(1, Math.min(32, cf));
-            request.addOption("--concurrent-fragments", String.valueOf(cf));
-            request.addOption("--buffer-size", "512k");
-            request.addOption("--http-chunk-size", "10M");
-            request.addOption("--no-overwrites");
-            request.addOption("--windows-filenames");
-            if (!isYouTubeUrl(activeUrl) && (!activeReferer.isEmpty() || !activeCookies.isEmpty() || cached != null)) {
-                request.addOption("--user-agent", ANDROID_CHROME_UA);
-                if (!activeReferer.isEmpty()) request.addOption("--referer", activeReferer);
-                if (!activeCookies.isEmpty()) request.addOption("--add-header", "Cookie:" + activeCookies);
-            }
-
-            long rateLimit = option.optLong("ratelimit", 0);
-            if (rateLimit > 0) request.addOption("--limit-rate", String.valueOf(rateLimit));
-
-            if (option.optBoolean("allow_live", true)) {
-                request.addOption("--live-from-start");
-            } else {
-                request.addOption("--match-filter", "!is_live");
-            }
-
-            applyTrimOptions(request, option);
-
-            String format = option.optString("format_id");
-            if (format.isEmpty()) format = fallbackFormat(option, isAudio);
-            request.addOption("-f", format);
-
-            if (isAudio) {
-                request.addOption("--extract-audio");
-                request.addOption("--audio-format", extension);
-                if ("mp3".equals(extension)) {
-                    request.addOption("--audio-quality", option.optString("quality", "320") + "K");
-                }
-                request.addOption("--add-metadata");
-            } else {
-                request.addOption("--merge-output-format", "mp4");
-                request.addOption("--add-metadata");
-            }
-
-            JSONArray selectedItems = option.optJSONArray("playlist_items");
-            if (isPlaylist) {
-                request.addOption("--ignore-errors");
-                if (selectedItems != null && selectedItems.length() > 0) {
-                    List<String> indices = new ArrayList<>();
-                    for (int i = 0; i < selectedItems.length(); i++) {
-                        int index = selectedItems.optInt(i, 0);
-                        if (index > 0) indices.add(String.valueOf(index));
+            boolean strictDirectFile = isFile || (cached != null && cached.optBoolean("is_direct_file", false));
+            if (strictDirectFile || isDirectHttpStreamEligible(activeUrl, option, isAudio, isPlaylist)) {
+                try {
+                    File directOut = downloadDirectHttpAndroid(
+                        activeUrl, downloadRoot,
+                        itemTitle,
+                        extension, activeReferer, activeCookies, option.optString("proxy", ""),
+                        runToken, strictDirectFile, taskId
+                    );
+                    emitDirectDownloadComplete(taskId, directOut, isFile ? "video" : (isAudio ? "audio" : "video"), startedAt);
+                    return;
+                } catch (Exception fastErr) {
+                    if (strictDirectFile || cancellationRequested.get() || cancelledTasks.contains(taskId)) {
+                        throw fastErr;
                     }
-                    if (!indices.isEmpty()) request.addOption("--playlist-items", String.join(",", indices));
-                } else if (targetUrl.matches("(?i).*([?&]list=(?:RD|UL|PU)[^&]*).*")) {
-                    request.addOption("--playlist-end", 50);
+                    Log.w(TAG, "Direct HTTP stream fast-path fell back to yt-dlp", fastErr);
                 }
-            } else {
-                request.addOption("--no-playlist");
             }
 
-            applyYtdlnisOptions(request, option, isAudio, extension, downloadRoot, isPlaylist, qualityTag, runToken);
-            applyAccessOptions(request, option);
+            ensureFfmpegReady();
+            File cachedInfoFile = getCachedInfoJsonFile(targetUrl, option, isPlaylist);
 
             String pid = "sdn-" + taskId + "-" + runToken;
             activeProcessId = pid;
             activeProcessIds.put(taskId, pid);
-            final long[] lastProgressAt = new long[]{0L};
-            final int[] lastPctBucket = new int[]{-1};
             Function3<Float, Long, String, Unit> callback = (progress, eta, line) -> {
-                float value = progress == null ? 0f : Math.max(0f, progress);
-                int bucket = Math.round(value);
-                long now = System.currentTimeMillis();
-                if (now - lastProgressAt[0] < 250L && bucket == lastPctBucket[0] && value < 99f) {
-                    return Unit.INSTANCE;
-                }
-                lastProgressAt[0] = now;
-                lastPctBucket[0] = bucket;
                 JSONObject extra = new JSONObject();
                 try {
                     extra.put("task_id", taskId);
@@ -1683,13 +1915,32 @@ public class MainActivity extends BridgeActivity {
                     extra.put("speed_str", line == null ? "" : line);
                 } catch (Exception ignored) {
                 }
+                float value = progress == null ? 0 : progress;
                 sendTaskProgress(taskId, "downloading", value, "جاري التنزيل", extra, 0);
                 updateDownloadService(itemTitle, Math.round(value) + "%", Math.round(value));
                 return Unit.INSTANCE;
             };
 
             try {
-                YoutubeDL.getInstance().execute(request, pid, callback);
+                YoutubeDLRequest request = buildConfiguredYtdlpRequest(
+                    activeUrl, cachedInfoFile, option, isAudio, extension, downloadRoot,
+                    isPlaylist, qualityTag, runToken, targetUrl, activeReferer, activeCookies
+                );
+                try {
+                    YoutubeDL.getInstance().execute(request, pid, callback);
+                } catch (Exception cachedErr) {
+                    if (cachedInfoFile != null && !cancellationRequested.get() && !cancelledTasks.contains(taskId)) {
+                        infoJsonCache.remove(targetUrl);
+                        Log.w(TAG, "Cached info_json run failed, retrying live extraction", cachedErr);
+                        YoutubeDLRequest liveRequest = buildConfiguredYtdlpRequest(
+                            activeUrl, null, option, isAudio, extension, downloadRoot,
+                            isPlaylist, qualityTag, runToken, targetUrl, activeReferer, activeCookies
+                        );
+                        YoutubeDL.getInstance().execute(liveRequest, pid, callback);
+                    } else {
+                        throw cachedErr;
+                    }
+                }
             } catch (Exception ytdlpErr) {
                 if (cancellationRequested.get() || cancelledTasks.contains(taskId) || isYouTubeUrl(targetUrl) || isPlaylist) {
                     throw ytdlpErr;
@@ -1697,44 +1948,17 @@ public class MainActivity extends BridgeActivity {
                 if (cached == null) {
                     probeUniversalAndroid(targetUrl, option, option.optString("proxy", ""), null, 0);
                     cached = resolvedSourceCache.get(targetUrl);
-                    if (cached == null) {
-                        sniffMediaViaAndroidWebView(targetUrl);
-                        cached = resolvedSourceCache.get(targetUrl);
-                    }
-                }
-                boolean looksDirectMedia = activeUrl.toLowerCase(Locale.ROOT)
-                    .matches(".*\\.(mp4|mkv|webm|mov|m4v|mp3|m4a|aac|ogg|wav|flac)(\\?.*)?$");
-                if (cached == null && !looksDirectMedia) {
-                    throw ytdlpErr;
                 }
                 String fallbackDirect = cached != null ? cached.optString("target_url", activeUrl) : activeUrl;
                 String fallbackRef = cached != null ? cached.optString("referer", targetUrl) : activeReferer;
                 String fallbackCookie = cached != null ? cached.optString("cookies", "") : activeCookies;
                 File directOut = downloadDirectHttpAndroid(
-                    taskId, fallbackDirect, downloadRoot,
+                    fallbackDirect, downloadRoot,
                     itemTitle,
                     isAudio ? extension : (cached != null ? cached.optString("ext", extension) : extension),
-                    fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken, false
+                    fallbackRef, fallbackCookie, option.optString("proxy", ""), runToken, false, taskId
                 );
-                List<File> singleList = Collections.singletonList(directOut);
-                List<String> exportedPaths = exportFinishedFiles(singleList);
-                JSONObject completed = new JSONObject();
-                completed.put("task_id", taskId);
-                completed.put("status", "complete");
-                completed.put("count", exportedPaths.size());
-                completed.put("is_playlist", false);
-                completed.put("media_type", isAudio ? "audio" : "video");
-                completed.put("directory", publicDirectoryLabel());
-                completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
-                completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
-                JSONArray filesJson = new JSONArray();
-                JSONObject fj = new JSONObject();
-                fj.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
-                fj.put("title", stripExtension(directOut.getName()));
-                fj.put("playable_url", "");
-                filesJson.put(fj);
-                completed.put("files", filesJson);
-                dispatchJsonObjectCallback("updateProgress", completed);
+                emitDirectDownloadComplete(taskId, directOut, isAudio ? "audio" : "video", startedAt);
                 return;
             }
             List<File> outputFiles = findRunFiles(downloadRoot, runToken, startedAt);
@@ -1768,8 +1992,6 @@ public class MainActivity extends BridgeActivity {
             } else {
                 sendTaskProgress(taskId, "error", 0, cleanAndroidError(exception), null, 0);
             }
-        } finally {
-            deleteRecursively(downloadRoot);
         }
     }
 
@@ -2503,128 +2725,12 @@ public class MainActivity extends BridgeActivity {
             if (child.isDirectory()) {
                 collectRunFiles(child, runToken, startedAt, result);
             } else if (
-                (child.getName().contains(runToken) || (directory.getName().equals("run_" + runToken)))
+                child.getName().contains(runToken)
                     && child.lastModified() >= startedAt - 5000
                     && isMediaFile(child)
             ) {
                 result.add(child);
             }
-        }
-    }
-
-    private void deleteRecursively(File target) {
-        if (target == null || !target.exists()) return;
-        if (target.isDirectory()) {
-            File[] children = target.listFiles();
-            if (children != null) {
-                for (File child : children) deleteRecursively(child);
-            }
-        }
-        try {
-            target.delete();
-        } catch (Exception ignored) {
-        }
-    }
-
-    private JSONObject buildVideoLibraryJson() {
-        JSONObject result = new JSONObject();
-        try {
-            List<JSONObject> items = new ArrayList<>();
-            Set<String> seen = new HashSet<>();
-            collectLocalVideoFiles(getWorkingDirectory(), items, seen);
-            collectMediaStoreVideoFiles(items, seen);
-            items.sort((left, right) -> Long.compare(
-                right.optLong("modified", 0L),
-                left.optLong("modified", 0L)
-            ));
-            JSONArray array = new JSONArray();
-            int maximum = Math.min(items.size(), 500);
-            for (int i = 0; i < maximum; i++) array.put(items.get(i));
-            result.put("tracks", array);
-            result.put("folder", publicDirectoryLabel());
-        } catch (Exception exception) {
-            try {
-                result.put("tracks", new JSONArray());
-                result.put("error", exception.getLocalizedMessage());
-            } catch (Exception ignored) {
-            }
-        }
-        return result;
-    }
-
-    private void collectLocalVideoFiles(File directory, List<JSONObject> items, Set<String> seen) {
-        if (directory == null || !directory.isDirectory()) return;
-        File[] children = directory.listFiles();
-        if (children == null) return;
-        for (File child : children) {
-            if (child.isDirectory()) {
-                collectLocalVideoFiles(child, items, seen);
-            } else if (isMediaFile(child) && !isAudioFile(child)) {
-                addAudioTrack(items, seen, child.getAbsolutePath(), child.getName(),
-                    child.getParentFile() != null ? child.getParentFile().getName() : "الجهاز",
-                    child.length(), child.lastModified());
-            }
-        }
-    }
-
-    private void collectMediaStoreVideoFiles(List<JSONObject> items, Set<String> seen) {
-        Cursor cursor = null;
-        try {
-            ContentResolver resolver = getContentResolver();
-            String[] projection = Build.VERSION.SDK_INT >= 29
-                ? new String[]{
-                    MediaStore.Video.Media._ID,
-                    MediaStore.Video.Media.DISPLAY_NAME,
-                    MediaStore.Video.Media.SIZE,
-                    MediaStore.Video.Media.DATE_MODIFIED,
-                    MediaStore.Video.Media.RELATIVE_PATH,
-                }
-                : new String[]{
-                    MediaStore.Video.Media._ID,
-                    MediaStore.Video.Media.DISPLAY_NAME,
-                    MediaStore.Video.Media.SIZE,
-                    MediaStore.Video.Media.DATE_MODIFIED,
-                    MediaStore.Video.Media.DATA,
-                };
-            cursor = resolver.query(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                projection,
-                MediaStore.Video.Media.SIZE + " > 0",
-                null,
-                MediaStore.Video.Media.DATE_MODIFIED + " DESC"
-            );
-            if (cursor == null) return;
-            int idIndex = cursor.getColumnIndex(MediaStore.Video.Media._ID);
-            int nameIndex = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME);
-            int sizeIndex = cursor.getColumnIndex(MediaStore.Video.Media.SIZE);
-            int dateIndex = cursor.getColumnIndex(MediaStore.Video.Media.DATE_MODIFIED);
-            int extraIndex = cursor.getColumnIndex(
-                Build.VERSION.SDK_INT >= 29 ? MediaStore.Video.Media.RELATIVE_PATH : MediaStore.Video.Media.DATA
-            );
-            while (cursor.moveToNext()) {
-                String name = nameIndex >= 0 ? cursor.getString(nameIndex) : null;
-                if (name == null || isAudioName(name)) continue;
-                String relOrData = extraIndex >= 0 ? cursor.getString(extraIndex) : "";
-                if (relOrData != null && !relOrData.isEmpty() && !relOrData.contains(PUBLIC_FOLDER_NAME)) {
-                    continue;
-                }
-                long size = sizeIndex >= 0 ? cursor.getLong(sizeIndex) : 0;
-                long modified = dateIndex >= 0 ? cursor.getLong(dateIndex) * 1000L : 0L;
-                String path;
-                if (Build.VERSION.SDK_INT >= 29) {
-                    long id = idIndex >= 0 ? cursor.getLong(idIndex) : -1;
-                    if (id < 0) continue;
-                    path = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString();
-                } else {
-                    path = relOrData;
-                    if (path == null || path.isEmpty()) continue;
-                }
-                addAudioTrack(items, seen, path, name, PUBLIC_FOLDER_NAME, size, modified);
-            }
-        } catch (Exception exception) {
-            Log.w(TAG, "MediaStore video query failed", exception);
-        } finally {
-            if (cursor != null) cursor.close();
         }
     }
 
