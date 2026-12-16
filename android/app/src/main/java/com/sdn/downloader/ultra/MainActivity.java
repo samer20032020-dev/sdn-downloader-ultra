@@ -122,6 +122,7 @@ public class MainActivity extends BridgeActivity {
 
     private final Map<String, JSONObject> resolvedSourceCache = new ConcurrentHashMap<>();
     private final Map<String, String> activeProcessIds = new ConcurrentHashMap<>();
+    private final Set<String> activeTaskIds = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Set<String> cancelledTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Map<String, ScheduledFuture<?>> scheduledFutures = new ConcurrentHashMap<>();
 
@@ -191,19 +192,23 @@ public class MainActivity extends BridgeActivity {
         super.onDestroy();
     }
 
-    private synchronized boolean initializeMediaEngine() {
+    private boolean initializeMediaEngine() {
         if (mediaEngineReady) return true;
-        try {
-            YoutubeDL.getInstance().init(this);
-            FFmpeg.getInstance().init(this);
-            mediaEngineReady = true;
-            maybeUpdateYoutubeDL();
-            Log.i(TAG, "yt-dlp and FFmpeg initialized");
-            return true;
-        } catch (YoutubeDLException exception) {
-            Log.e(TAG, "Failed to initialize Android media engine", exception);
-            return false;
+        synchronized (this) {
+            if (mediaEngineReady) return true;
+            try {
+                YoutubeDL.getInstance().init(this);
+                FFmpeg.getInstance().init(this);
+                mediaEngineReady = true;
+                Log.i(TAG, "yt-dlp and FFmpeg initialized");
+            } catch (YoutubeDLException exception) {
+                Log.e(TAG, "Failed to initialize Android media engine", exception);
+                return false;
+            }
         }
+        // Run yt-dlp self-update asynchronously so it never blocks downloads or metadata probes on slow/VPN networks.
+        UPDATE_EXECUTOR.execute(this::maybeUpdateYoutubeDL);
+        return true;
     }
 
     private void maybeUpdateYoutubeDL() {
@@ -384,6 +389,7 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {}
             taskId = tmpId;
             cancelledTasks.remove(taskId);
+            activeTaskIds.add(taskId);
             activeDownloadCount.incrementAndGet();
             mediaBusy.set(true);
             mediaExecutor.execute(() -> {
@@ -394,6 +400,7 @@ public class MainActivity extends BridgeActivity {
                     sendTaskProgress(taskId, "error", 0, cleanAndroidError(fatal), null, 0);
                 } finally {
                     activeProcessIds.remove(taskId);
+                    activeTaskIds.remove(taskId);
                     if (activeDownloadCount.decrementAndGet() <= 0) {
                         activeDownloadCount.set(0);
                         mediaBusy.set(false);
@@ -414,6 +421,7 @@ public class MainActivity extends BridgeActivity {
                     if (pid != null && !pid.isEmpty()) {
                         YoutubeDL.getInstance().destroyProcessById(pid);
                     }
+                    sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
                     return true;
                 }
             } catch (Exception ignored) {}
@@ -425,6 +433,11 @@ public class MainActivity extends BridgeActivity {
             boolean any = false;
             try {
                 cancellationRequested.set(true);
+                for (String tid : activeTaskIds) {
+                    cancelledTasks.add(tid);
+                    sendTaskProgress(tid, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
+                    any = true;
+                }
                 for (Map.Entry<String, String> e : activeProcessIds.entrySet()) {
                     cancelledTasks.add(e.getKey());
                     try {
@@ -1509,7 +1522,6 @@ public class MainActivity extends BridgeActivity {
     private void downloadMediaInternal(String url, String optionJson, String taskId) {
         long startedAt = System.currentTimeMillis();
         try {
-            if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
             JSONObject option = new JSONObject(optionJson == null ? "{}" : optionJson);
             boolean isAudio = "audio".equals(option.optString("type"));
             boolean isFile = "file".equals(option.optString("type"));
@@ -1520,6 +1532,12 @@ public class MainActivity extends BridgeActivity {
             );
             String runToken = String.valueOf(startedAt);
             String itemTitle = option.optString("media_title", "SDN_Media");
+            sendTaskProgress(taskId, "downloading", 0, "جاري الاتصال بالمصدر...", null, 0);
+            if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
+            if (cancellationRequested.get() || cancelledTasks.contains(taskId)) {
+                sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
+                return;
+            }
 
             File downloadRoot = getWorkingDirectory();
             if (!downloadRoot.exists() && !downloadRoot.mkdirs()) {
@@ -1567,8 +1585,9 @@ public class MainActivity extends BridgeActivity {
             YoutubeDLRequest request = new YoutubeDLRequest(activeUrl);
             request.addOption("--no-mtime");
             request.addOption("--continue");
-            request.addOption("--retries", 15);
-            request.addOption("--fragment-retries", 15);
+            request.addOption("--socket-timeout", "15");
+            request.addOption("--retries", 10);
+            request.addOption("--fragment-retries", 10);
             int cf = option.optInt("concurrent_fragments", option.optBoolean("turbo", true) ? 16 : 8);
             cf = Math.max(1, Math.min(32, cf));
             request.addOption("--concurrent-fragments", String.valueOf(cf));

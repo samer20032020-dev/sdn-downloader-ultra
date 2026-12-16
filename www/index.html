@@ -679,7 +679,7 @@
             <div class="set-item">
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.77</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.78</small>
               </div>
               <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
             </div>
@@ -897,7 +897,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.77';
+    let CURRENT_VERSION = '1.0.78';
 
     let gActiveUrl = '';
     let gProbedData = null;
@@ -905,7 +905,9 @@
     let gSelectedQuality = '1080';
     let gCookiePath = '';
     let gFilesFilter = 'all';
-    let gQueueTasks = JSON.parse(localStorage.getItem('sdn_mobile_queue_v2') || '[]');
+    let gQueueTasks = JSON.parse(localStorage.getItem('sdn_mobile_queue_v2') || '[]').map(t => (
+      t && t.status === 'downloading' ? { ...t, status: 'error', speed: 'توقف' } : t
+    ));
     let gAudioTracks = [];
     let gCurrentTrackIdx = -1;
     let toastTimer = null;
@@ -1151,7 +1153,7 @@
     }
 
     function enqueueAndStartTask(url, option) {
-      gQueueTasks.unshift({
+      const task = {
         task_id: option.task_id,
         url: url,
         title: option.media_title || url,
@@ -1163,9 +1165,19 @@
         filepath: '',
         option: option,
         created_at: Date.now(),
-      });
+      };
+      const started = window.androidInterface?.downloadMedia?.(url, JSON.stringify(option));
+      if (!started) {
+        task.status = 'error';
+        task.speed = 'تعذر بدء التنزيل';
+        gQueueTasks.unshift(task);
+        saveQueueState();
+        toast('تعذر بدء التنزيل — تحقق من الرابط أو صلاحيات التطبيق');
+        return false;
+      }
+      gQueueTasks.unshift(task);
       saveQueueState();
-      window.androidInterface?.downloadMedia?.(url, JSON.stringify(option));
+      return true;
     }
 
     function startSheetDownloadNow() {
@@ -1179,13 +1191,29 @@
         opt.playlist_items = checked;
       }
       closeSheet('downloadSheet');
-      enqueueAndStartTask(gActiveUrl, opt);
-      document.getElementById('homeProgressCard').classList.add('show');
-      document.getElementById('homeProgTitle').textContent = opt.media_title;
-      toast('بدأ التنزيل');
+      if (enqueueAndStartTask(gActiveUrl, opt)) {
+        document.getElementById('homeProgressCard').classList.add('show');
+        document.getElementById('homeProgTitle').textContent = opt.media_title;
+        document.getElementById('homeProgPct').textContent = '0%';
+        document.getElementById('homeProgFill').style.width = '0%';
+        document.getElementById('homeProgSpeed').textContent = 'جاري البدء...';
+        toast('بدأ التنزيل');
+      }
     }
 
-    function cancelActiveDownload() { window.androidInterface?.cancelDownload?.(); }
+    function cancelActiveDownload() {
+      const cancelled = window.androidInterface?.cancelDownload?.();
+      if (!cancelled) {
+        gQueueTasks.forEach(t => {
+          if (t.status === 'downloading') {
+            t.status = 'cancelled';
+            t.speed = 'تم الإيقاف';
+          }
+        });
+        saveQueueState();
+        document.getElementById('homeProgressCard')?.classList.remove('show');
+      }
+    }
 
     window.updateProgress = function(payload) {
       if (!payload) return;
