@@ -330,15 +330,15 @@ html, body {
       <div class="ring-outer"></div>
       <div class="hero-logo">⚡</div>
     </div>
-    <div class="hero-title" id="heroTitle">SDN Downloader ⚡ Ultra <span class="badge-ver" id="heroVerBadge" style="font-size:11px; vertical-align:middle; margin-right:6px; background:rgba(0,242,254,0.18); border:1px solid rgba(0,242,254,0.35); color:#38bdf8;">v1.0.87</span></div>
-    <div class="hero-sub" id="heroSub">المثبت الذكي فائق السرعة — الإصدار v1.0.87</div>
+    <div class="hero-title" id="heroTitle">SDN Downloader ⚡ Ultra <span class="badge-ver" id="heroVerBadge" style="font-size:11px; vertical-align:middle; margin-right:6px; background:rgba(0,242,254,0.18); border:1px solid rgba(0,242,254,0.35); color:#38bdf8;">v1.0.89</span></div>
+    <div class="hero-sub" id="heroSub">المثبت الذكي فائق السرعة — الإصدار v1.0.89</div>
   </div>
 
   <div class="update-banner" id="updateBanner" style="display: none;">
     <div class="update-badge-pill">
       <span class="pulse-dot"></span>
       <span id="updateModeTitle">الترقية إلى الإصدار الجديد:</span>
-      <span class="badge-ver" id="prevVerBadge" style="background:rgba(16,185,129,0.25); color:#a7f3d0; border-color:rgba(16,185,129,0.4);">v1.0.87</span>
+      <span class="badge-ver" id="prevVerBadge" style="background:rgba(16,185,129,0.25); color:#a7f3d0; border-color:rgba(16,185,129,0.4);">v1.0.89</span>
     </div>
     <div class="update-banner-desc" id="updateBannerDesc">
       تم العثور على البرنامج مثبت مسبقاً — سيتم التحديث إلى الإصدار الأحدث v1.0.84 في نفس المسار مع الحفاظ الكامل على إعداداتك وبياناتك.
@@ -389,7 +389,7 @@ function applyInstallInfo(info) {
 
   isUpdateMode = (typeof info === 'object') && Boolean(info.is_update);
   const existingVer = (typeof info === 'object' && info.existing_version) ? String(info.existing_version).replace(/^v/i, '') : '';
-  const appVer = (typeof info === 'object' && info.app_version) ? String(info.app_version).replace(/^v/i, '') : '1.0.87';
+  const appVer = (typeof info === 'object' && info.app_version) ? String(info.app_version).replace(/^v/i, '') : '1.0.89';
 
   const brandText = document.getElementById('brandText');
   const heroSub = document.getElementById('heroSub');

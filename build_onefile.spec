@@ -11,9 +11,11 @@ binaries = []
 if os.path.exists('ffmpeg.exe'):
     binaries.append(('ffmpeg.exe', '.'))
 hiddenimports = [
-    'requests', 'urllib.parse', 'http.server', 'wsgiref.simple_server',
+    'requests', 'urllib.parse', 'urllib.request', 'urllib.error',
+    'http.server', 'http.cookiejar', 'wsgiref.simple_server',
     'app_logger', 'concurrent.futures', 'certifi', 'urllib3',
     'version',
+    'optparse', 'sqlite3', 'fileinput', 'html', 'html.parser', '_markupbase', 'unicodedata',
     'yt_dlp.utils', 'yt_dlp.extractor', 'yt_dlp.postprocessor',
 ]
 

@@ -254,26 +254,41 @@ class InstallerAPI:
             dest_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe')
             if os.path.exists(src_exe):
                 backup_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe.old')
+                staged_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe.new')
                 copied = False
+                last_err = None
                 for _ in range(20):
                     try:
+                        if os.path.exists(staged_exe):
+                            os.remove(staged_exe)
+                        shutil.copy2(src_exe, staged_exe)
                         if os.path.exists(backup_exe):
                             try:
                                 os.remove(backup_exe)
                             except Exception:
                                 pass
                         if os.path.exists(dest_exe):
-                            try:
-                                os.replace(dest_exe, backup_exe)
-                            except Exception:
-                                pass
-                        shutil.copy2(src_exe, dest_exe)
+                            os.replace(dest_exe, backup_exe)
+                        try:
+                            os.replace(staged_exe, dest_exe)
+                        except Exception:
+                            if os.path.exists(backup_exe) and not os.path.exists(dest_exe):
+                                os.replace(backup_exe, dest_exe)
+                            raise
                         copied = True
                         break
-                    except Exception:
+                    except Exception as exc:
+                        last_err = exc
                         time.sleep(0.5)
                 if not copied:
-                    shutil.copy2(src_exe, dest_exe)
+                    if os.path.exists(staged_exe):
+                        try:
+                            os.remove(staged_exe)
+                        except Exception:
+                            pass
+                    if last_err is not None:
+                        raise last_err
+                    raise RuntimeError('فشل تحديث SDN_Downloader.exe')
 
             # 2. Clean up conflicting loose runtime DLLs only inside a dedicated SDN install directory
             if os.path.normcase(os.path.abspath(self.install_dir)).rstrip("\\/").endswith("sdn downloader ultra"):
