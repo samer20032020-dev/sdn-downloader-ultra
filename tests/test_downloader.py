@@ -77,7 +77,9 @@ class DownloaderTests(unittest.TestCase):
         FakeYoutubeDL.instances = []
 
     def test_clean_url_promotes_playlist_links_to_the_complete_list(self):
-        cleaned = downloader.clean_url("https://youtu.be/abc123?list=PL42&t=5")
+        single = downloader.clean_url("https://youtu.be/abc123?list=PL42&t=5")
+        self.assertEqual(single, "https://www.youtube.com/watch?v=abc123&t=5")
+        cleaned = downloader.clean_url("https://youtu.be/abc123?list=PL42&t=5", keep_mix_playlist=True)
         parsed = downloader.urllib.parse.urlsplit(cleaned)
         self.assertEqual(parsed.path, "/playlist")
         self.assertEqual(downloader.urllib.parse.parse_qs(parsed.query), {"list": ["PL42"]})
@@ -191,7 +193,11 @@ class DownloaderTests(unittest.TestCase):
             with patch("downloader.get_youtube_session_cookie_path", return_value=path):
                 opts = {}
                 downloader._apply_cookies(opts, "none")
-                self.assertEqual(opts.get("cookiefile"), path)
+                self.assertNotIn("cookiefile", opts)
+
+                opts_auto = {}
+                downloader._apply_cookies(opts_auto, "auto")
+                self.assertEqual(opts_auto.get("cookiefile"), path)
 
                 opts2 = {}
                 downloader._apply_cookies(opts2, "youtube_login")

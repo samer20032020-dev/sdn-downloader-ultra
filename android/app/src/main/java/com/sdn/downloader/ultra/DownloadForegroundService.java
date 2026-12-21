@@ -36,19 +36,23 @@ public class DownloadForegroundService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent != null ? intent.getAction() : null;
+        if (intent == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        String action = intent.getAction();
         if (ACTION_STOP.equals(action)) {
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        String title = intent != null && intent.getStringExtra(EXTRA_TITLE) != null
+        String title = intent.getStringExtra(EXTRA_TITLE) != null
             ? intent.getStringExtra(EXTRA_TITLE)
             : "جاري التنزيل...";
-        String text = intent != null && intent.getStringExtra(EXTRA_TEXT) != null
+        String text = intent.getStringExtra(EXTRA_TEXT) != null
             ? intent.getStringExtra(EXTRA_TEXT)
             : "";
-        int percent = intent != null ? intent.getIntExtra(EXTRA_PERCENT, -1) : -1;
+        int percent = intent.getIntExtra(EXTRA_PERCENT, -1);
 
         Notification notification = buildNotification(title, text, percent);
         if (!foregroundStarted) {
@@ -62,7 +66,18 @@ public class DownloadForegroundService extends Service {
             NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (manager != null) manager.notify(NOTIFICATION_ID, notification);
         }
-        return START_STICKY;
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try {
+                wakeLock.release();
+            } catch (Exception ignored) {
+            }
+        }
+        stopSelf(startId);
     }
 
     private Notification buildNotification(String title, String text, int percent) {

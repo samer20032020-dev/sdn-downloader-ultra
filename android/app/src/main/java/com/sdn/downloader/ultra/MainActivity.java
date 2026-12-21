@@ -116,10 +116,18 @@ public class MainActivity extends BridgeActivity {
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static final String PREFS_TREE_URI = "sdn_tree_uri";
     private static final String PREFS_SCHEDULED_TASKS = "sdn_scheduled_tasks_v1";
+    private static final String PREFS_PENDING_UPDATE_INSTALL = "sdn_pending_update_install";
     private static final String PUBLIC_FOLDER_NAME = "SDN Downloader";
-    private static final String EXTRA_INSTALL_UPDATE_APK = "sdn_install_update_apk";
+    private static final String EXTRA_INSTALL_UPDATE_PENDING = "sdn_install_pending_update";
     private static final String UPDATE_READY_CHANNEL_ID = "sdn_update_ready";
     private static final int UPDATE_READY_NOTIFICATION_ID = 4421;
+    private static final Set<String> TRUSTED_UPDATE_HOSTS = new HashSet<>(java.util.Arrays.asList(
+        "github.com",
+        "www.github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "github-releases.githubusercontent.com"
+    ));
     private static final String ANDROID_CHROME_UA =
         "Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36";
 
@@ -145,21 +153,19 @@ public class MainActivity extends BridgeActivity {
     private final Set<String> cancelledTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Map<String, ScheduledFuture<?>> scheduledFutures = new ConcurrentHashMap<>();
 
-    private final ExecutorService mediaExecutor = Executors.newFixedThreadPool(3);
-    private final ExecutorService fetchExecutor = Executors.newCachedThreadPool();
+    private static final ExecutorService MEDIA_EXECUTOR = Executors.newFixedThreadPool(3);
+    private final ExecutorService fetchExecutor = Executors.newFixedThreadPool(6);
     private static final ExecutorService UPDATE_EXECUTOR = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService schedulerExecutor = Executors.newScheduledThreadPool(1);
-    private final AtomicBoolean mediaBusy = new AtomicBoolean(false);
     private static final AtomicBoolean updateBusy = new AtomicBoolean(false);
-    private final AtomicInteger activeDownloadCount = new AtomicInteger(0);
-    private final AtomicBoolean cancellationRequested = new AtomicBoolean(false);
+    private static final AtomicInteger ACTIVE_DOWNLOAD_COUNT = new AtomicInteger(0);
+    private static final AtomicInteger RUN_SEQ = new AtomicInteger(0);
     private volatile boolean appInForeground = false;
     private volatile boolean mediaEngineReady = false;
     private volatile boolean ffmpegReady = false;
-    private volatile String activeProcessId = "";
     private volatile long lastNotifyAt = 0L;
-    private File pendingInstallApk = null;
     private String pendingSharedUrl = null;
+    private boolean bridgeAttached = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -169,7 +175,9 @@ public class MainActivity extends BridgeActivity {
         fetchExecutor.execute(() -> {
             if (initializeMediaEngine()) ensureFfmpegReady();
         });
-        schedulerExecutor.schedule(this::maybeUpdateYoutubeDL, 10, TimeUnit.SECONDS);
+        schedulerExecutor.schedule(() -> {
+            if (!fetchExecutor.isShutdown()) fetchExecutor.execute(this::maybeUpdateYoutubeDL);
+        }, 10, TimeUnit.SECONDS);
         restoreScheduledDownloads();
     }
 
@@ -185,11 +193,13 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         appInForeground = true;
         setupAndroidBridge();
-        if (pendingInstallApk != null && pendingInstallApk.exists()
+        if (getPreferences(Context.MODE_PRIVATE).getBoolean(PREFS_PENDING_UPDATE_INSTALL, false)
             && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
-            File apk = pendingInstallApk;
-            pendingInstallApk = null;
-            installApkFile(apk);
+            File pendingApk = getUpdateApkFile(getApplicationContext());
+            getPreferences(Context.MODE_PRIVATE).edit().putBoolean(PREFS_PENDING_UPDATE_INSTALL, false).apply();
+            if (pendingApk.isFile() && pendingApk.length() > 100_000L) {
+                installApkFile(pendingApk);
+            }
         }
     }
 
@@ -201,17 +211,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onDestroy() {
-        try {
-            if (!mediaBusy.get() && !activeProcessId.isEmpty()) {
-                YoutubeDL.getInstance().destroyProcessById(activeProcessId);
-            }
-        } catch (Exception ignored) {
-        }
-        if (activeDownloadCount.get() == 0) {
-            mediaExecutor.shutdownNow();
-        }
         fetchExecutor.shutdownNow();
-        schedulerExecutor.shutdownNow();
+        if (ACTIVE_DOWNLOAD_COUNT.get() == 0 && scheduledFutures.isEmpty()) {
+            schedulerExecutor.shutdownNow();
+        }
         super.onDestroy();
     }
 
@@ -256,10 +259,11 @@ public class MainActivity extends BridgeActivity {
 
     private void setupAndroidBridge() {
         runOnUiThread(() -> {
-            if (bridge != null && bridge.getWebView() != null) {
-                bridge.getWebView().getSettings().setAllowFileAccess(true);
+            if (!bridgeAttached && bridge != null && bridge.getWebView() != null) {
+                bridge.getWebView().getSettings().setAllowFileAccess(false);
                 bridge.getWebView().getSettings().setAllowContentAccess(true);
                 bridge.getWebView().addJavascriptInterface(new AndroidBridge(), "androidInterface");
+                bridgeAttached = true;
             }
         });
     }
@@ -344,17 +348,10 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean openMediaFile(String path) {
             try {
-                if (path == null || path.trim().isEmpty()) return false;
-                Uri uri;
-                if (path.startsWith("content://")) {
-                    uri = Uri.parse(path);
-                } else {
-                    File f = path.startsWith("file://") ? new File(Uri.parse(path).getPath()) : new File(path);
-                    if (!f.exists()) return false;
-                    uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
-                }
+                Uri uri = resolveSafeMediaUri(path);
+                if (uri == null) return false;
                 Intent intent = new Intent(Intent.ACTION_VIEW);
-                String mime = path.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)(\\?.*)?$") ? "audio/*" : "video/*";
+                String mime = resolveMimeTypeForPath(path);
                 intent.setDataAndType(uri, mime);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(Intent.createChooser(intent, "فتح الملف عبر"));
@@ -368,17 +365,10 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean shareMediaFile(String path) {
             try {
-                if (path == null || path.trim().isEmpty()) return false;
-                Uri uri;
-                if (path.startsWith("content://")) {
-                    uri = Uri.parse(path);
-                } else {
-                    File f = path.startsWith("file://") ? new File(Uri.parse(path).getPath()) : new File(path);
-                    if (!f.exists()) return false;
-                    uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
-                }
+                Uri uri = resolveSafeMediaUri(path);
+                if (uri == null) return false;
                 Intent share = new Intent(Intent.ACTION_SEND);
-                share.setType("*/*");
+                share.setType(resolveMimeTypeForPath(path));
                 share.putExtra(Intent.EXTRA_STREAM, uri);
                 share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(Intent.createChooser(share, "مشاركة الملف"));
@@ -406,7 +396,6 @@ public class MainActivity extends BridgeActivity {
         public boolean downloadMedia(String url, String optionJson) {
             String norm = normalizeInputUrl(url);
             if (!isValidWebUrl(norm)) return false;
-            cancellationRequested.set(false);
             requestRuntimePermissions();
             enqueueMediaTask(norm, optionJson, extractTaskId(optionJson));
             return true;
@@ -415,7 +404,6 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public int downloadMediaBatch(String itemsJson) {
             if (itemsJson == null || itemsJson.trim().isEmpty()) return 0;
-            cancellationRequested.set(false);
             requestRuntimePermissions();
             int count = 0;
             try {
@@ -425,11 +413,12 @@ public class MainActivity extends BridgeActivity {
                     if (item == null) continue;
                     String norm = normalizeInputUrl(item.optString("url", ""));
                     if (!isValidWebUrl(norm)) continue;
-                    String optStr = item.optString("optionJson", "{}");
+                    String optStr = item.has("optionJson") ? item.optString("optionJson", "{}") : "";
                     if (optStr.isEmpty() && item.has("option")) {
                         JSONObject optObj = item.optJSONObject("option");
                         if (optObj != null) optStr = optObj.toString();
                     }
+                    if (optStr.isEmpty()) optStr = "{}";
                     enqueueMediaTask(norm, optStr, extractTaskId(optStr));
                     count++;
                 }
@@ -458,17 +447,12 @@ public class MainActivity extends BridgeActivity {
         public boolean cancelDownload() {
             boolean any = false;
             try {
-                cancellationRequested.set(true);
                 for (Map.Entry<String, String> e : activeProcessIds.entrySet()) {
                     cancelledTasks.add(e.getKey());
                     try {
                         YoutubeDL.getInstance().destroyProcessById(e.getValue());
                         any = true;
                     } catch (Exception ignored) {}
-                }
-                if (!activeProcessId.isEmpty()) {
-                    YoutubeDL.getInstance().destroyProcessById(activeProcessId);
-                    any = true;
                 }
             } catch (Exception exception) {
                 Log.w(TAG, "Cancel failed", exception);
@@ -531,13 +515,21 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String listVideoFiles() {
+            return buildVideoLibraryJson().toString();
+        }
+
+        @JavascriptInterface
         public boolean deleteFile(String path) {
             try {
                 if (path == null || path.trim().isEmpty()) return false;
                 if (path.startsWith("content://")) {
-                    return getContentResolver().delete(Uri.parse(path), null, null) > 0;
+                    Uri uri = Uri.parse(path);
+                    if (!isAllowedMediaUri(uri)) return false;
+                    return getContentResolver().delete(uri, null, null) > 0;
                 }
-                File file = new File(path);
+                File file = path.startsWith("file://") ? new File(Uri.parse(path).getPath()) : new File(path);
+                if (!isAllowedMediaFile(file)) return false;
                 boolean deleted = file.isFile() && file.delete();
                 if (deleted) {
                     MediaScannerConnection.scanFile(
@@ -559,21 +551,22 @@ public class MainActivity extends BridgeActivity {
             File sessionFile = getYouTubeSessionCookieFile();
             if (sessionFile.isFile() && sessionFile.length() > 20) {
                 try {
-                    byte[] data = new byte[(int) sessionFile.length()];
+                    byte[] data = new byte[(int) Math.min(sessionFile.length(), 131072L)];
                     try (FileInputStream fis = new FileInputStream(sessionFile)) {
-                        fis.read(data);
-                    }
-                    String content = new String(data, "UTF-8");
-                    if (content.contains("LOGIN_INFO") || content.contains("SID") || content.contains("SAPISID") || content.contains("SSID") || content.contains("__Secure-3PSID")) {
-                        return true;
+                        int read = fis.read(data);
+                        if (read > 0) {
+                            String content = new String(data, 0, read, StandardCharsets.UTF_8);
+                            if (hasYouTubeAuthCookie(content)) {
+                                return true;
+                            }
+                        }
                     }
                 } catch (Exception ignored) {
                 }
             }
-            // Check Android CookieManager directly in case file was cleared
             try {
                 String cookies = CookieManager.getInstance().getCookie("https://www.youtube.com");
-                if (cookies != null && (cookies.contains("LOGIN_INFO") || cookies.contains("SID") || cookies.contains("SAPISID") || cookies.contains("SSID") || cookies.contains("__Secure-3PSID"))) {
+                if (cookies != null && hasYouTubeAuthCookie(cookies)) {
                     saveAndroidYouTubeCookies(cookies);
                     return true;
                 }
@@ -587,6 +580,8 @@ public class MainActivity extends BridgeActivity {
             try {
                 File sessionFile = getYouTubeSessionCookieFile();
                 if (sessionFile.isFile()) sessionFile.delete();
+                File browserFile = getBrowserCookieFile();
+                if (browserFile.isFile()) browserFile.delete();
                 runOnUiThread(() -> {
                     CookieManager.getInstance().removeAllCookies(null);
                     CookieManager.getInstance().flush();
@@ -619,16 +614,20 @@ public class MainActivity extends BridgeActivity {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
                 } catch (Exception exception) {
-                    Intent fallback = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-                    fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(fallback);
+                    try {
+                        Intent fallback = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+                        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(fallback);
+                    } catch (Exception inner) {
+                        Toast.makeText(MainActivity.this, "تعذر فتح مدير الملفات", Toast.LENGTH_SHORT).show();
+                    }
                 }
             });
         }
 
         @JavascriptInterface
         public boolean downloadUpdate(String url, String sha256) {
-            if (!isValidWebUrl(url)) return false;
+            if (!isTrustedUpdateUrl(url)) return false;
             requestRuntimePermissions();
             if (!updateBusy.compareAndSet(false, true)) {
                 return true;
@@ -805,13 +804,14 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             }
-            String fileName = toHex(MessageDigest.getInstance("SHA-256").digest(sourceUrl.getBytes(StandardCharsets.UTF_8))).substring(0, 24) + ".json";
+            String ck = probeOptions != null ? probeOptions.optString("cookies", "none") : "none";
+            String pk = probeOptions != null ? probeOptions.optString("proxy", "") : "";
+            String cacheKey = sourceUrl + "|" + ck + "|" + pk;
+            String fileName = toHex(MessageDigest.getInstance("SHA-256").digest(cacheKey.getBytes(StandardCharsets.UTF_8))).substring(0, 24) + ".json";
             File infoFile = new File(cacheDir, fileName);
             try (FileOutputStream fos = new FileOutputStream(infoFile)) {
                 fos.write(jsonText.getBytes(StandardCharsets.UTF_8));
             }
-            String ck = probeOptions != null ? probeOptions.optString("cookies", "none") : "none";
-            String pk = probeOptions != null ? probeOptions.optString("proxy", "") : "";
             infoJsonCache.put(sourceUrl, new CachedInfoEntry(infoFile, System.currentTimeMillis(), ck, pk));
         } catch (Exception ignored) {
         }
@@ -965,7 +965,6 @@ public class MainActivity extends BridgeActivity {
         request.addOption("--flat-playlist");
         request.addOption("--skip-download");
         request.addOption("--no-warnings");
-        request.addOption("--no-check-certificates");
         request.addOption("--socket-timeout", isMajor ? "6" : "4");
         request.addOption("--retries", isMajor ? "1" : "0");
         if (!isMajor) {
@@ -982,7 +981,7 @@ public class MainActivity extends BridgeActivity {
         if (cookieHeader != null && !cookieHeader.isEmpty()) {
             request.addOption("--add-header", "Cookie:" + cookieHeader);
         }
-        applyAccessOptions(request, probeOptions);
+        applyAccessOptions(request, probeOptions, url);
         String output = (processId != null && !processId.isEmpty())
             ? YoutubeDL.getInstance().execute(request, processId, null).getOut()
             : YoutubeDL.getInstance().execute(request).getOut();
@@ -1021,14 +1020,12 @@ public class MainActivity extends BridgeActivity {
             String host = u.getHost() == null ? "" : u.getHost();
             String altHost = host.toLowerCase(Locale.ROOT).startsWith("www.") ? host.substring(4) : "www." + host;
             String scheme = u.getScheme() == null ? "https" : u.getScheme();
-            String altScheme = "https".equalsIgnoreCase(scheme) ? "http" : "https";
             String path = u.getPath() == null || u.getPath().isEmpty() ? "/" : u.getPath();
             String altPath = path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path + "/";
             if (!host.isEmpty()) {
                 String q = u.getQuery() != null ? "?" + u.getQuery() : "";
                 candidates.add(scheme + "://" + altHost + path + q);
                 candidates.add(scheme + "://" + host + altPath + q);
-                candidates.add(altScheme + "://" + host + path + q);
             }
         } catch (Exception ignored) {
         }
@@ -1038,6 +1035,7 @@ public class MainActivity extends BridgeActivity {
             String curRef = referer;
             Set<String> visited = new HashSet<>();
             Map<String, String> cookiesMap = new HashMap<>();
+            String cookieHost = "";
             boolean looped = false;
 
             for (int hop = 0; hop < 6; hop++) {
@@ -1049,6 +1047,11 @@ public class MainActivity extends BridgeActivity {
                 HttpURLConnection conn = null;
                 try {
                     URL urlObj = new URL(current);
+                    String thisHost = urlObj.getHost() == null ? "" : urlObj.getHost().toLowerCase(Locale.ROOT);
+                    if (!cookieHost.isEmpty() && !cookieHost.equals(thisHost)) {
+                        cookiesMap.clear();
+                    }
+                    cookieHost = thisHost;
                     conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
                         ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
                     conn.setInstanceFollowRedirects(false);
@@ -1360,7 +1363,7 @@ public class MainActivity extends BridgeActivity {
                 ws.setUserAgentString(ANDROID_CHROME_UA);
                 CookieManager.getInstance().setAcceptCookie(true);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false);
                 }
 
                 wv.setWebViewClient(new WebViewClient() {
@@ -1504,6 +1507,7 @@ public class MainActivity extends BridgeActivity {
                 }
             }
             final int HASH_LEN = 32;
+            if (token.length < HASH_LEN || parts[3].length() < HASH_LEN) return target;
             String hash = parts[3].substring(0, HASH_LEN);
             int[] indices = new int[HASH_LEN];
             for (int i = 0; i < HASH_LEN; i++) indices[i] = i;
@@ -1545,24 +1549,53 @@ public class MainActivity extends BridgeActivity {
         boolean isDirectFile,
         String taskId
     ) throws Exception {
+        if (taskId != null && cancelledTasks.contains(taskId)) {
+            throw new Exception("cancelled");
+        }
         Proxy javaProxy = buildJavaProxy(proxyStr);
         String safeTitle = sanitizeFileName(title == null || title.isEmpty() ? "SDN_Media" : title);
-        String safeExt = (ext == null || ext.isEmpty()) ? "mp4" : ext.replaceFirst("^\\.", "");
+        String rawExt = (ext == null || ext.isEmpty()) ? "mp4" : ext.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        String safeExt = rawExt.isEmpty() ? "mp4" : rawExt.substring(0, Math.min(rawExt.length(), 8));
         File outFile = new File(downloadRoot, safeTitle + " [" + runToken + "]." + safeExt);
 
-        URL urlObj = new URL(targetUrl);
-        HttpURLConnection conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
-            ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
-        conn.setInstanceFollowRedirects(true);
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(30000);
-        conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
-        if (referer != null && !referer.isEmpty()) conn.setRequestProperty("Referer", referer);
-        if (cookies != null && !cookies.isEmpty()) conn.setRequestProperty("Cookie", cookies);
-
-        int code = conn.getResponseCode();
-        if (code < 200 || code >= 400) {
-            conn.disconnect();
+        HttpURLConnection conn = null;
+        String current = targetUrl;
+        String origHost = "";
+        try { origHost = new URL(targetUrl).getHost().toLowerCase(Locale.ROOT); } catch (Exception ignored) {}
+        Set<String> visited = new HashSet<>();
+        int code = -1;
+        for (int hop = 0; hop < 8; hop++) {
+            if (taskId != null && cancelledTasks.contains(taskId)) {
+                throw new Exception("cancelled");
+            }
+            if (!visited.add(current)) throw new Exception("Redirect loop detected");
+            URL urlObj = new URL(current);
+            String host = urlObj.getHost() == null ? "" : urlObj.getHost().toLowerCase(Locale.ROOT);
+            conn = (HttpURLConnection) (javaProxy == Proxy.NO_PROXY
+                ? urlObj.openConnection() : urlObj.openConnection(javaProxy));
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", ANDROID_CHROME_UA);
+            boolean sameHost = !origHost.isEmpty() && origHost.equals(host);
+            if (sameHost) {
+                if (referer != null && !referer.isEmpty()) conn.setRequestProperty("Referer", referer);
+                if (cookies != null && !cookies.isEmpty()) conn.setRequestProperty("Cookie", cookies);
+            }
+            code = conn.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.trim().isEmpty()) {
+                    throw new Exception("HTTP " + code);
+                }
+                current = new URL(urlObj, loc.trim()).toString();
+                continue;
+            }
+            break;
+        }
+        if (conn == null || code < 200 || code >= 300) {
+            if (conn != null) conn.disconnect();
             throw new Exception("HTTP " + code);
         }
         String ct = conn.getContentType() != null ? conn.getContentType().toLowerCase(Locale.ROOT) : "";
@@ -1578,7 +1611,7 @@ public class MainActivity extends BridgeActivity {
             long downloaded = 0;
             int read;
             while ((read = is.read(buf)) != -1) {
-                if (cancellationRequested.get() || (taskId != null && cancelledTasks.contains(taskId))) {
+                if (taskId != null && cancelledTasks.contains(taskId)) {
                     throw new Exception("cancelled");
                 }
                 if (!checkedMagic) {
@@ -1601,7 +1634,9 @@ public class MainActivity extends BridgeActivity {
                         : String.format(Locale.US, "%.1f MB", downloaded / (1024.0 * 1024.0));
                     JSONObject extra = new JSONObject();
                     try {
-                        extra.put("item_title", title);
+                        if (title != null && !title.isEmpty() && !"SDN_Media".equals(title) && !title.startsWith("http")) {
+                            extra.put("item_title", title);
+                        }
                         extra.put("speed_str", sizeMsg);
                     } catch (Exception ignored) {
                     }
@@ -1629,7 +1664,7 @@ public class MainActivity extends BridgeActivity {
         }
         if (option.optBoolean("split_chapters", false)) {
             request.addOption("--split-chapters");
-            request.addOption("-o", "chapter:" + new File(downloadRoot, "%(title).100B - %(section_number)03d %(section_title).80B.%(ext)s").getAbsolutePath());
+            request.addOption("-o", "chapter:" + new File(downloadRoot, "%(title).90B - %(section_number)03d %(section_title).60B [" + runToken + "].%(ext)s").getAbsolutePath());
         }
         if (option.optBoolean("embed_chapters", true)) {
             request.addOption("--embed-chapters");
@@ -1664,13 +1699,17 @@ public class MainActivity extends BridgeActivity {
             request.addOption("--extractor-args", ytArg.toString());
         }
 
-        // Custom Filename Template
+        // Custom Filename Template (always keep runToken so findRunFiles matches reliably)
         String rawTmpl = option.optString("filename_template", "").trim();
         if (!rawTmpl.isEmpty()) {
             rawTmpl = rawTmpl.replaceFirst("^[A-Za-z]:", "").replace('\\', '/').replaceAll("^/+", "");
             rawTmpl = rawTmpl.replace("..", "").replaceAll("[<>:\"|?*\\x00-\\x1f]+", "_").trim();
             if (!rawTmpl.isEmpty()) {
-                if (!rawTmpl.contains("%(ext)")) rawTmpl = rawTmpl + ".%(ext)s";
+                if (rawTmpl.contains("%(ext)")) {
+                    rawTmpl = rawTmpl.replace("%(ext)s", "[" + runToken + "].%(ext)s");
+                } else {
+                    rawTmpl = rawTmpl + " [" + runToken + "].%(ext)s";
+                }
                 if (isPlaylist && !rawTmpl.contains("%(playlist_index")) {
                     rawTmpl = "%(playlist_index)03d - " + rawTmpl;
                 }
@@ -1682,23 +1721,42 @@ public class MainActivity extends BridgeActivity {
             request.addOption("-o", buildOutputTemplate(downloadRoot, isPlaylist, qualityTag, runToken));
         }
 
-        // Safe Custom yt-dlp Extra Arguments
+        // Strict allowlist for safe custom yt-dlp Extra Arguments
         String customArgs = option.optString("custom_args", "").trim();
         if (!customArgs.isEmpty()) {
             List<String> tokens = splitSafeCliArgs(customArgs);
-            Set<String> blocked = new HashSet<>();
-            Collections.addAll(blocked, "--exec", "--exec-before-download", "-o", "--output", "-P", "--paths", "-a", "--batch-file", "--config-location");
+            Set<String> allowedNoVal = new HashSet<>(java.util.Arrays.asList(
+                "--geo-bypass", "--no-playlist", "--yes-playlist", "--no-mtime", "--no-part",
+                "--continue", "-c", "--no-overwrites", "--force-overwrites", "--embed-metadata",
+                "--add-metadata", "--embed-thumbnail", "--embed-chapters", "--embed-subs",
+                "--write-subs", "--write-auto-subs", "--split-chapters", "--force-keyframes-at-cuts",
+                "--format-sort-force", "--prefer-free-formats", "--no-warnings", "--quiet", "-q",
+                "--ignore-errors", "-i", "--no-abort-on-error", "--live-from-start",
+                "--hls-use-mpegts", "--hls-prefer-native", "--hls-prefer-ffmpeg"
+            ));
+            Set<String> allowedWithVal = new HashSet<>(java.util.Arrays.asList(
+                "--geo-bypass-country", "--playlist-start", "--playlist-end", "--playlist-items",
+                "--max-downloads", "--limit-rate", "-r", "--retries", "--fragment-retries",
+                "--concurrent-fragments", "-N", "--buffer-size", "--http-chunk-size",
+                "--socket-timeout", "--sleep-interval", "--max-sleep-interval", "--sub-langs",
+                "--convert-subs", "--sub-format", "--sponsorblock-mark", "--sponsorblock-remove",
+                "--merge-output-format", "--remux-video", "--recode-video", "--audio-format",
+                "--audio-quality", "--format-sort", "-S", "--wait-for-video", "--fixup"
+            ));
             for (int i = 0; i < tokens.size(); i++) {
                 String tok = tokens.get(i);
-                String flag = tok.contains("=") ? tok.substring(0, tok.indexOf('=')).toLowerCase(Locale.ROOT) : tok.toLowerCase(Locale.ROOT);
-                if (blocked.contains(flag)) {
-                    if (!tok.contains("=") && i + 1 < tokens.size()) i++;
-                    continue;
-                }
-                if (tok.startsWith("-") && !tok.contains("=") && i + 1 < tokens.size() && !tokens.get(i + 1).startsWith("-")) {
-                    request.addOption(tok, tokens.get(++i));
-                } else {
-                    request.addOption(tok);
+                if (!tok.startsWith("-")) continue;
+                int eqIdx = tok.indexOf('=');
+                String flagRaw = eqIdx >= 0 ? tok.substring(0, eqIdx) : tok;
+                String flagKey = flagRaw.startsWith("--") ? flagRaw.toLowerCase(Locale.ROOT) : flagRaw;
+                if (allowedNoVal.contains(flagKey) && eqIdx < 0) {
+                    request.addOption(flagRaw);
+                } else if (allowedWithVal.contains(flagKey)) {
+                    if (eqIdx >= 0) {
+                        request.addOption(flagRaw, tok.substring(eqIdx + 1));
+                    } else if (i + 1 < tokens.size() && !tokens.get(i + 1).startsWith("-")) {
+                        request.addOption(flagRaw, tokens.get(++i));
+                    }
                 }
             }
         }
@@ -1752,7 +1810,6 @@ public class MainActivity extends BridgeActivity {
             request.addOption("--load-info-json", infoJsonFile.getAbsolutePath());
         }
         request.addOption("--no-mtime");
-        request.addOption("--no-check-certificates");
         request.addOption("--socket-timeout", "8");
         request.addOption("--continue");
         request.addOption("--retries", 15);
@@ -1815,7 +1872,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         applyYtdlnisOptions(request, option, isAudio, extension, downloadRoot, isPlaylist, qualityTag, runToken);
-        applyAccessOptions(request, option);
+        applyAccessOptions(request, option, targetUrl);
         return request;
     }
 
@@ -1832,20 +1889,22 @@ public class MainActivity extends BridgeActivity {
 
     private void enqueueMediaTask(String norm, String optionJson, String taskId) {
         cancelledTasks.remove(taskId);
-        activeDownloadCount.incrementAndGet();
-        mediaBusy.set(true);
-        mediaExecutor.execute(() -> {
+        ACTIVE_DOWNLOAD_COUNT.incrementAndGet();
+        MEDIA_EXECUTOR.execute(() -> {
             try {
+                if (cancelledTasks.contains(taskId)) {
+                    sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
+                    return;
+                }
                 downloadMediaInternal(norm, optionJson, taskId);
             } catch (Exception fatal) {
                 Log.e(TAG, "Unexpected download failure", fatal);
                 sendTaskProgress(taskId, "error", 0, cleanAndroidError(fatal), null, 0);
             } finally {
                 activeProcessIds.remove(taskId);
-                if (activeDownloadCount.decrementAndGet() <= 0) {
-                    activeDownloadCount.set(0);
-                    mediaBusy.set(false);
-                    activeProcessId = "";
+                cancelledTasks.remove(taskId);
+                if (ACTIVE_DOWNLOAD_COUNT.decrementAndGet() <= 0) {
+                    ACTIVE_DOWNLOAD_COUNT.set(0);
                     stopDownloadService();
                 }
             }
@@ -1853,12 +1912,16 @@ public class MainActivity extends BridgeActivity {
     }
 
     private String cleanDisplayTitle(String fileStem, String preferredTitle, File cachedInfoFile) {
-        if (cachedInfoFile != null && cachedInfoFile.isFile()) {
+        if (cachedInfoFile != null && cachedInfoFile.isFile() && cachedInfoFile.length() <= 2_000_000L) {
             try (FileInputStream fis = new FileInputStream(cachedInfoFile)) {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
-                while ((n = fis.read(buf)) != -1) baos.write(buf, 0, n);
+                int total = 0;
+                while ((n = fis.read(buf)) != -1 && total < 2_000_000) {
+                    baos.write(buf, 0, n);
+                    total += n;
+                }
                 String t = new JSONObject(baos.toString(StandardCharsets.UTF_8.name())).optString("title", "").trim();
                 if (!t.isEmpty() && !"SDN_Media".equals(t) && !t.startsWith("http")) return t;
             } catch (Exception ignored) {
@@ -1871,9 +1934,9 @@ public class MainActivity extends BridgeActivity {
             }
         }
         String cleaned = fileStem == null ? "" : fileStem.trim();
-        for (int i = 0; i < 3; i++) {
-            cleaned = cleaned.replaceFirst("\\s*\\[[^\\]]+\\]\\s*$", "").trim();
-        }
+        // Strip only our trailing [runToken], [qualityTag], or [id] metadata tags (never legitimate names)
+        cleaned = cleaned.replaceFirst("\\s*\\[\\d{10,}(?:-\\d+)?\\]\\s*$", "").trim();
+        cleaned = cleaned.replaceFirst("\\s*\\[(?:Best|Auto|Direct|Video|Audio|MP3|M4A|FLAC|OPUS|WAV|\\d{3,4}p)\\]\\s*$", "").trim();
         return cleaned.isEmpty() ? (fileStem != null ? fileStem : "SDN_Media") : cleaned;
     }
 
@@ -1910,6 +1973,10 @@ public class MainActivity extends BridgeActivity {
     private void downloadMediaInternal(String url, String optionJson, String taskId) {
         long startedAt = System.currentTimeMillis();
         try {
+            if (cancelledTasks.contains(taskId)) {
+                sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
+                return;
+            }
             if (!initializeMediaEngine()) throw new Exception("تعذر تهيئة محرك الوسائط.");
             JSONObject option = new JSONObject(optionJson == null ? "{}" : optionJson);
             boolean isAudio = "audio".equals(option.optString("type"));
@@ -1919,7 +1986,7 @@ public class MainActivity extends BridgeActivity {
             String qualityTag = sanitizeFileName(
                 option.optString("quality_tag", option.optString("quality", isAudio ? "Audio" : "Video"))
             );
-            String runToken = String.valueOf(startedAt);
+            String runToken = startedAt + "-" + RUN_SEQ.incrementAndGet();
             String itemTitle = option.optString("media_title", "SDN_Media");
 
             File downloadRoot = getWorkingDirectory();
@@ -1961,20 +2028,30 @@ public class MainActivity extends BridgeActivity {
                     emitDirectDownloadComplete(taskId, directOut, isFile ? "video" : (isAudio ? "audio" : "video"), startedAt, displayTitle);
                     return;
                 } catch (Exception fastErr) {
-                    if (strictDirectFile || cancellationRequested.get() || cancelledTasks.contains(taskId)) {
+                    if (strictDirectFile || cancelledTasks.contains(taskId)) {
                         throw fastErr;
                     }
                     Log.w(TAG, "Direct HTTP stream fast-path fell back to yt-dlp", fastErr);
                 }
             }
 
+            if (cancelledTasks.contains(taskId)) {
+                sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
+                return;
+            }
             ensureFfmpegReady();
             File cachedInfoFile = getCachedInfoJsonFile(targetUrl, option, isPlaylist);
 
             String pid = "sdn-" + taskId + "-" + runToken;
-            activeProcessId = pid;
             activeProcessIds.put(taskId, pid);
+            final long[] lastTaskUiAt = {0L};
             Function3<Float, Long, String, Unit> callback = (progress, eta, line) -> {
+                long now = System.currentTimeMillis();
+                float value = progress == null ? 0 : progress;
+                if (now - lastTaskUiAt[0] < 350 && value < 99.5f) {
+                    return Unit.INSTANCE;
+                }
+                lastTaskUiAt[0] = now;
                 JSONObject extra = new JSONObject();
                 try {
                     extra.put("task_id", taskId);
@@ -1985,7 +2062,6 @@ public class MainActivity extends BridgeActivity {
                     extra.put("speed_str", line == null ? "" : line);
                 } catch (Exception ignored) {
                 }
-                float value = progress == null ? 0 : progress;
                 sendTaskProgress(taskId, "downloading", value, "جاري التنزيل", extra, 0);
                 updateDownloadService(displayTitle, Math.round(value) + "%", Math.round(value));
                 return Unit.INSTANCE;
@@ -1999,7 +2075,7 @@ public class MainActivity extends BridgeActivity {
                 try {
                     YoutubeDL.getInstance().execute(request, pid, callback);
                 } catch (Exception cachedErr) {
-                    if (cachedInfoFile != null && !cancellationRequested.get() && !cancelledTasks.contains(taskId)) {
+                    if (cachedInfoFile != null && !cancelledTasks.contains(taskId)) {
                         infoJsonCache.remove(targetUrl);
                         Log.w(TAG, "Cached info_json run failed, retrying live extraction", cachedErr);
                         YoutubeDLRequest liveRequest = buildConfiguredYtdlpRequest(
@@ -2012,7 +2088,7 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             } catch (Exception ytdlpErr) {
-                if (cancellationRequested.get() || cancelledTasks.contains(taskId) || isYouTubeUrl(targetUrl) || isPlaylist) {
+                if (cancelledTasks.contains(taskId) || isYouTubeUrl(targetUrl) || isPlaylist) {
                     throw ytdlpErr;
                 }
                 if (cached == null) {
@@ -2027,7 +2103,7 @@ public class MainActivity extends BridgeActivity {
                 String fallbackRef = cached != null ? cached.optString("referer", targetUrl) : activeReferer;
                 String fallbackCookie = cached != null ? cached.optString("cookies", "") : activeCookies;
                 String fallbackTitle = cached != null && !cached.optString("title", "").isEmpty() ? cached.optString("title") : displayTitle;
-                if (fallbackDirect.toLowerCase(Locale.ROOT).matches(".*\\.(m3u8|mpd)([/?#&].*)?$") && !fallbackDirect.equals(activeUrl)) {
+                if (fallbackDirect.toLowerCase(Locale.ROOT).matches(".*\\.(m3u8|mpd)([/?#&].*)?$")) {
                     YoutubeDLRequest streamReq = buildConfiguredYtdlpRequest(
                         fallbackDirect, null, option, isAudio, extension, downloadRoot,
                         false, qualityTag, runToken, targetUrl, fallbackRef, fallbackCookie
@@ -2046,9 +2122,21 @@ public class MainActivity extends BridgeActivity {
             }
             List<File> outputFiles = findRunFiles(downloadRoot, runToken, startedAt);
             if (outputFiles.isEmpty()) throw new Exception("اكتمل الأمر لكن لم يتم العثور على الملف النهائي.");
+            File primaryFile = outputFiles.get(0);
+            for (File f : outputFiles) {
+                if (!isSubtitleFile(f)) {
+                    primaryFile = f;
+                    break;
+                }
+            }
 
             List<String> exportedPaths = exportFinishedFiles(outputFiles);
-            String resolvedTitle = isPlaylist ? displayTitle : cleanDisplayTitle(stripExtension(outputFiles.get(0).getName()), displayTitle, cachedInfoFile);
+            String primaryExported = exportedPaths.isEmpty() ? "" : exportedPaths.get(0);
+            int primaryIdx = outputFiles.indexOf(primaryFile);
+            if (primaryIdx >= 0 && primaryIdx < exportedPaths.size()) {
+                primaryExported = exportedPaths.get(primaryIdx);
+            }
+            String resolvedTitle = isPlaylist ? displayTitle : cleanDisplayTitle(stripExtension(primaryFile.getName()), displayTitle, cachedInfoFile);
 
             JSONObject completed = new JSONObject();
             completed.put("task_id", taskId);
@@ -2058,7 +2146,7 @@ public class MainActivity extends BridgeActivity {
             completed.put("media_type", isAudio ? "audio" : "video");
             completed.put("item_title", resolvedTitle);
             completed.put("directory", publicDirectoryLabel());
-            completed.put("filepath", exportedPaths.isEmpty() ? "" : exportedPaths.get(0));
+            completed.put("filepath", primaryExported);
             completed.put("elapsed", Math.round((System.currentTimeMillis() - startedAt) / 100.0) / 10.0);
             JSONArray filesJson = new JSONArray();
             for (int index = 0; index < exportedPaths.size(); index++) {
@@ -2075,7 +2163,7 @@ public class MainActivity extends BridgeActivity {
             dispatchJsonObjectCallback("updateProgress", completed);
         } catch (Exception exception) {
             Log.e(TAG, "Android yt-dlp download failed", exception);
-            if (cancellationRequested.get() || cancelledTasks.contains(taskId)) {
+            if (cancelledTasks.contains(taskId)) {
                 sendTaskProgress(taskId, "cancelled", 0, "تم إلغاء التنزيل", null, 0);
             } else {
                 sendTaskProgress(taskId, "error", 0, cleanAndroidError(exception), null, 0);
@@ -2087,20 +2175,56 @@ public class MainActivity extends BridgeActivity {
         return new File(getFilesDir(), "sdn_youtube_cookies.txt");
     }
 
-    private void applyAccessOptions(YoutubeDLRequest request, JSONObject option) {
+    private File getBrowserCookieFile() {
+        return new File(getFilesDir(), "sdn_browser_cookies.txt");
+    }
+
+    private boolean isAllowedCookieFile(File f) {
+        try {
+            String can = f.getCanonicalPath();
+            String imported = new File(getCacheDir(), "sdn_cookies.txt").getCanonicalPath();
+            String yt = getYouTubeSessionCookieFile().getCanonicalPath();
+            return can.equals(imported) || can.equals(yt);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean hasYouTubeAuthCookie(String content) {
+        if (content == null || content.isEmpty()) return false;
+        if (content.contains("\t")) {
+            for (String line : content.split("\n")) {
+                if (line.startsWith("#") || !line.contains("\t")) continue;
+                String[] parts = line.split("\t");
+                if (parts.length >= 7) {
+                    String dom = parts[0].toLowerCase(Locale.ROOT);
+                    String name = parts[5].trim();
+                    if ((dom.contains("youtube.com") || dom.contains("google.com"))
+                        && (name.equals("LOGIN_INFO") || name.equals("SAPISID") || name.equals("SSID") || name.equals("__Secure-3PSID"))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        return content.contains("LOGIN_INFO=") || content.contains("SAPISID=") || content.contains("SSID=") || content.contains("__Secure-3PSID=");
+    }
+
+    private void applyAccessOptions(YoutubeDLRequest request, JSONObject option, String targetUrl) {
         String cookies = option.optString("cookies", "");
         File sessionFile = getYouTubeSessionCookieFile();
         boolean hasSession = sessionFile.isFile() && sessionFile.length() > 20;
+        boolean targetIsYt = isYouTubeUrl(targetUrl);
 
         if ("youtube_login".equals(cookies)) {
             if (hasSession) request.addOption("--cookies", sessionFile.getAbsolutePath());
         } else if (cookies.isEmpty() || "none".equals(cookies)) {
-            if (hasSession) request.addOption("--cookies", sessionFile.getAbsolutePath());
+            if (hasSession && targetIsYt) request.addOption("--cookies", sessionFile.getAbsolutePath());
         } else {
             File cookieFile = new File(cookies);
-            if (cookieFile.isFile()) {
+            if (cookieFile.isFile() && isAllowedCookieFile(cookieFile)) {
                 request.addOption("--cookies", cookieFile.getAbsolutePath());
-            } else if (hasSession) {
+            } else if (hasSession && targetIsYt) {
                 request.addOption("--cookies", sessionFile.getAbsolutePath());
             }
         }
@@ -2173,6 +2297,14 @@ public class MainActivity extends BridgeActivity {
                 webView.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F");
                 layout.addView(webView);
 
+                dialog.setOnDismissListener(d -> {
+                    try {
+                        webView.stopLoading();
+                        webView.loadUrl("about:blank");
+                        webView.destroy();
+                    } catch (Exception ignored) {
+                    }
+                });
                 dialog.setContentView(layout);
                 dialog.show();
             } catch (Exception e) {
@@ -2358,12 +2490,13 @@ public class MainActivity extends BridgeActivity {
                     @JavascriptInterface
                     public void download_url(String url, String quality, String mode) {
                         runOnUiThread(() -> {
+                            if (!isValidWebUrl(url)) return;
                             dialog.dismiss();
                             if (bridge != null && bridge.getWebView() != null) {
-                                String cleanUrl = url.replace("'", "\\'");
-                                String cleanQ = quality.replace("'", "\\'");
-                                String cleanM = (mode != null ? mode : "single").replace("'", "\\'");
-                                String js = "if (window.onBrowserQuickDownload) window.onBrowserQuickDownload('" + cleanUrl + "', '" + cleanQ + "', '" + cleanM + "');";
+                                String js = "if (window.onBrowserQuickDownload) window.onBrowserQuickDownload("
+                                    + JSONObject.quote(url.trim()) + ", "
+                                    + JSONObject.quote(quality == null ? "best" : quality) + ", "
+                                    + JSONObject.quote(mode != null ? mode : "single") + ");";
                                 bridge.getWebView().evaluateJavascript(js, null);
                             }
                         });
@@ -2372,10 +2505,11 @@ public class MainActivity extends BridgeActivity {
                     @JavascriptInterface
                     public void send_to_main(String url) {
                         runOnUiThread(() -> {
+                            if (!isValidWebUrl(url)) return;
                             dialog.dismiss();
                             if (bridge != null && bridge.getWebView() != null) {
-                                String cleanUrl = url.replace("'", "\\'");
-                                String js = "if (window.onBrowserSendUrl) window.onBrowserSendUrl('" + cleanUrl + "');";
+                                String js = "if (window.onBrowserSendUrl) window.onBrowserSendUrl("
+                                    + JSONObject.quote(url.trim()) + ");";
                                 bridge.getWebView().evaluateJavascript(js, null);
                             }
                         });
@@ -2446,13 +2580,21 @@ public class MainActivity extends BridgeActivity {
                     }
                 });
 
-                String loadUrl = (startUrl != null && !startUrl.trim().isEmpty()) ? startUrl : "https://www.youtube.com/";
+                String loadUrl = (startUrl != null && isValidWebUrl(startUrl.trim())) ? startUrl.trim() : "https://www.youtube.com/";
                 urlEdit.setText(loadUrl);
                 webView.loadUrl(loadUrl);
                 layout.addView(webView);
                 rootFrame.addView(layout);
                 rootFrame.addView(floatingDlBtn);
 
+                dialog.setOnDismissListener(d -> {
+                    try {
+                        webView.stopLoading();
+                        webView.loadUrl("about:blank");
+                        webView.destroy();
+                    } catch (Exception ignored) {
+                    }
+                });
                 dialog.setContentView(rootFrame);
                 dialog.show();
             } catch (Exception e) {
@@ -2466,11 +2608,14 @@ public class MainActivity extends BridgeActivity {
         try {
             String host = Uri.parse(url).getHost();
             if (host == null || host.isEmpty()) return;
-            String domain = host.startsWith("www.") ? "." + host.substring(4) : "." + host;
-            File target = getYouTubeSessionCookieFile();
+            String lowHost = host.toLowerCase(Locale.ROOT);
+            if (lowHost.contains("youtube.com") || lowHost.contains("google.com")) return;
+            boolean isIp = lowHost.matches("^\\d{1,3}(?:\\.\\d{1,3}){3}$") || lowHost.contains(":");
+            String domain = isIp ? lowHost : (lowHost.startsWith("www.") ? "." + lowHost.substring(4) : "." + lowHost);
+            File target = getBrowserCookieFile();
             Map<String, String> existingLines = new java.util.LinkedHashMap<>();
             if (target.isFile()) {
-                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(target), "UTF-8"))) {
+                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(target), StandardCharsets.UTF_8))) {
                     String ln;
                     while ((ln = br.readLine()) != null) {
                         if (!ln.startsWith("#") && ln.contains("\t")) {
@@ -2485,17 +2630,17 @@ public class MainActivity extends BridgeActivity {
                 String trimmed = pair.trim();
                 int eq = trimmed.indexOf('=');
                 if (eq > 0) {
-                    String name = trimmed.substring(0, eq).trim();
-                    String val = trimmed.substring(eq + 1).trim();
+                    String name = trimmed.substring(0, eq).replaceAll("[\\t\\r\\n]+", "").trim();
+                    String val = trimmed.substring(eq + 1).replaceAll("[\\t\\r\\n]+", "").trim();
                     if (!name.isEmpty()) {
-                        existingLines.put(domain + "|" + name, domain + "\tTRUE\t/\tTRUE\t" + expiry + "\t" + name + "\t" + val);
+                        existingLines.put(domain + "|" + name, domain + "\t" + (isIp ? "FALSE" : "TRUE") + "\t/\tTRUE\t" + expiry + "\t" + name + "\t" + val);
                     }
                 }
             }
             StringBuilder sb = new StringBuilder("# Netscape HTTP Cookie File\n# Generated by SDN In-App Browser\n\n");
             for (String line : existingLines.values()) sb.append(line).append('\n');
             try (FileOutputStream fos = new FileOutputStream(target)) {
-                fos.write(sb.toString().getBytes("UTF-8"));
+                fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
             CookieManager.getInstance().flush();
         } catch (Exception ignored) {}
@@ -2514,8 +2659,8 @@ public class MainActivity extends BridgeActivity {
             String trimmed = pair.trim();
             int eq = trimmed.indexOf('=');
             if (eq > 0) {
-                String name = trimmed.substring(0, eq).trim();
-                String val = trimmed.substring(eq + 1).trim();
+                String name = trimmed.substring(0, eq).replaceAll("[\\t\\r\\n]+", "").trim();
+                String val = trimmed.substring(eq + 1).replaceAll("[\\t\\r\\n]+", "").trim();
                 if (!name.isEmpty()) {
                     sb.append(".youtube.com\tTRUE\t/\tTRUE\t")
                       .append(expiry)
@@ -2530,7 +2675,7 @@ public class MainActivity extends BridgeActivity {
         try {
             File target = getYouTubeSessionCookieFile();
             try (FileOutputStream fos = new FileOutputStream(target)) {
-                fos.write(sb.toString().getBytes("UTF-8"));
+                fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
             CookieManager.getInstance().flush();
             Log.i(TAG, "Saved YouTube cookies on Android: " + target.getAbsolutePath());
@@ -2791,7 +2936,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void stopDownloadService() {
-        if (activeDownloadCount.get() > 0 || updateBusy.get()) return;
+        if (ACTIVE_DOWNLOAD_COUNT.get() > 0 || updateBusy.get()) return;
         try {
             Context appCtx = getApplicationContext();
             appCtx.stopService(new Intent(appCtx, DownloadForegroundService.class));
@@ -2957,6 +3102,108 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private JSONObject buildVideoLibraryJson() {
+        JSONObject result = new JSONObject();
+        try {
+            List<JSONObject> tracks = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            collectLocalVideoTracks(getWorkingDirectory(), tracks, seen);
+            collectMediaStoreVideoTracks(tracks, seen);
+            tracks.sort((left, right) -> Long.compare(
+                right.optLong("modified", 0L),
+                left.optLong("modified", 0L)
+            ));
+            JSONArray array = new JSONArray();
+            int maximum = Math.min(tracks.size(), 2000);
+            for (int index = 0; index < maximum; index++) {
+                array.put(tracks.get(index));
+            }
+            result.put("tracks", array);
+            result.put("folder", publicDirectoryLabel());
+        } catch (Exception exception) {
+            try {
+                result.put("tracks", new JSONArray());
+                result.put("error", exception.getLocalizedMessage());
+            } catch (Exception ignored) {
+            }
+        }
+        return result;
+    }
+
+    private void collectLocalVideoTracks(File directory, List<JSONObject> tracks, Set<String> seen) {
+        if (directory == null || !directory.isDirectory()) return;
+        File[] children = directory.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                collectLocalVideoTracks(child, tracks, seen);
+            } else if (isVideoFile(child)) {
+                addAudioTrack(tracks, seen, child.getAbsolutePath(), child.getName(),
+                    child.getParentFile() != null ? child.getParentFile().getName() : "الجهاز",
+                    child.length(), child.lastModified());
+            }
+        }
+    }
+
+    private void collectMediaStoreVideoTracks(List<JSONObject> tracks, Set<String> seen) {
+        Cursor cursor = null;
+        try {
+            ContentResolver resolver = getContentResolver();
+            String[] projection = Build.VERSION.SDK_INT >= 29
+                ? new String[]{MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_MODIFIED, MediaStore.Video.Media.RELATIVE_PATH}
+                : new String[]{MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_MODIFIED, MediaStore.Video.Media.DATA};
+            cursor = resolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                MediaStore.Video.Media.SIZE + " > 0",
+                null,
+                MediaStore.Video.Media.DATE_MODIFIED + " DESC"
+            );
+            if (cursor == null) return;
+            int idIndex = cursor.getColumnIndex(MediaStore.Video.Media._ID);
+            int nameIndex = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME);
+            int sizeIndex = cursor.getColumnIndex(MediaStore.Video.Media.SIZE);
+            int dateIndex = cursor.getColumnIndex(MediaStore.Video.Media.DATE_MODIFIED);
+            int extraIndex = cursor.getColumnIndex(Build.VERSION.SDK_INT >= 29 ? MediaStore.Video.Media.RELATIVE_PATH : MediaStore.Video.Media.DATA);
+            while (cursor.moveToNext()) {
+                String name = nameIndex >= 0 ? cursor.getString(nameIndex) : null;
+                if (name == null || !isVideoName(name)) continue;
+                long size = sizeIndex >= 0 ? cursor.getLong(sizeIndex) : 0;
+                long modified = dateIndex >= 0 ? cursor.getLong(dateIndex) * 1000L : 0L;
+                String path;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    long id = idIndex >= 0 ? cursor.getLong(idIndex) : -1;
+                    if (id < 0) continue;
+                    path = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString();
+                } else {
+                    path = extraIndex >= 0 ? cursor.getString(extraIndex) : null;
+                    if (path == null || path.isEmpty()) continue;
+                }
+                addAudioTrack(tracks, seen, path, name, "الفيديوهات", size, modified);
+            }
+        } catch (Exception exception) {
+            Log.w(TAG, "MediaStore video query failed", exception);
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
+
+    private File getUpdateApkFile(Context appCtx) {
+        return new File(new File(appCtx.getCacheDir(), "updates"), "SDN_Update.apk");
+    }
+
+    private boolean isTrustedUpdateUrl(String url) {
+        if (url == null || url.trim().isEmpty()) return false;
+        try {
+            Uri u = Uri.parse(url.trim());
+            if (!"https".equalsIgnoreCase(u.getScheme())) return false;
+            String host = u.getHost();
+            return host != null && TRUSTED_UPDATE_HOSTS.contains(host.toLowerCase(Locale.ROOT));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private void downloadUpdateInternal(String url, String expectedSha256) {
         final Context appCtx = getApplicationContext();
         startDownloadService("تحديث تطبيق SDN");
@@ -2968,16 +3215,19 @@ public class MainActivity extends BridgeActivity {
                 sendUpdateError("تعذر تجهيز مجلد التحديث");
                 return;
             }
-            File apkFile = new File(updatesDir, "SDN_Update.apk");
+            File apkFile = getUpdateApkFile(appCtx);
             HttpURLConnection connection = null;
             boolean succeeded = false;
             try {
+                if (expectedSha256 == null || expectedSha256.trim().isEmpty()) {
+                    throw new IOException("تعذر التحقق من بصمة التحديث (SHA-256 مفقودة)");
+                }
                 NotificationManager mgr = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
                 if (mgr != null) mgr.cancel(UPDATE_READY_NOTIFICATION_ID);
 
                 connection = openFollowingRedirects(new URL(url));
                 int status = connection.getResponseCode();
-                if (status >= 400) {
+                if (status < 200 || status >= 300) {
                     throw new IOException("HTTP " + status);
                 }
                 long total = connection.getContentLengthLong();
@@ -3008,11 +3258,16 @@ public class MainActivity extends BridgeActivity {
                     throw new IOException("ملف التحديث غير مكتمل");
                 }
                 String actualSha = toHex(digest.digest());
-                if (!expectedSha256.isEmpty() && !actualSha.equalsIgnoreCase(expectedSha256)) {
+                if (!actualSha.equalsIgnoreCase(expectedSha256.trim())) {
                     apkFile.delete();
                     sendUpdateError("فشل التحقق من بصمة ملف التحديث");
-                    if (!appInForeground) postUpdateStatusNotification(appCtx, "❌ تعذر التحقق من التحديث", "اضغط هنا لإعادة المحاولة", null);
+                    if (!appInForeground) postUpdateStatusNotification(appCtx, "❌ تعذر التحقق من التحديث", "اضغط هنا لإعادة المحاولة", false);
                     return;
+                }
+                android.content.pm.PackageInfo pkgInfo = appCtx.getPackageManager().getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
+                if (pkgInfo == null || !appCtx.getPackageName().equals(pkgInfo.packageName)) {
+                    apkFile.delete();
+                    throw new IOException("حزمة التحديث لا تطابق معرّف التطبيق");
                 }
                 succeeded = true;
             } catch (Exception exception) {
@@ -3021,7 +3276,7 @@ public class MainActivity extends BridgeActivity {
                 String errMsg = "تعذر تنزيل التحديث: " + exception.getLocalizedMessage();
                 sendUpdateError(errMsg);
                 if (!appInForeground) {
-                    postUpdateStatusNotification(appCtx, "❌ تعذر تنزيل التحديث", "اضغط هنا لإعادة المحاولة", null);
+                    postUpdateStatusNotification(appCtx, "❌ تعذر تنزيل التحديث", "اضغط هنا لإعادة المحاولة", false);
                 }
             } finally {
                 if (connection != null) connection.disconnect();
@@ -3030,7 +3285,7 @@ public class MainActivity extends BridgeActivity {
             }
             if (succeeded) {
                 sendUpdateComplete();
-                postUpdateStatusNotification(appCtx, "✅ التحديث جاهز للتثبيت", "اضغط هنا لتثبيت الإصدار الجديد من SDN الآن", apkFile);
+                postUpdateStatusNotification(appCtx, "✅ التحديث جاهز للتثبيت", "اضغط هنا لتثبيت الإصدار الجديد من SDN الآن", true);
                 if (appInForeground && !isFinishing() && !isDestroyed()) {
                     installApkFile(apkFile);
                 }
@@ -3038,7 +3293,7 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
-    private void postUpdateStatusNotification(Context appCtx, String title, String body, File apkFile) {
+    private void postUpdateStatusNotification(Context appCtx, String title, String body, boolean readyToInstall) {
         try {
             NotificationManager manager = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager == null) return;
@@ -3052,16 +3307,16 @@ public class MainActivity extends BridgeActivity {
                 manager.createNotificationChannel(channel);
             }
             Intent tapIntent = new Intent(appCtx, MainActivity.class);
-            if (apkFile != null) {
+            if (readyToInstall) {
                 tapIntent.setAction("com.sdn.downloader.ultra.ACTION_INSTALL_UPDATE");
-                tapIntent.putExtra(EXTRA_INSTALL_UPDATE_APK, apkFile.getAbsolutePath());
+                tapIntent.putExtra(EXTRA_INSTALL_UPDATE_PENDING, true);
             } else {
                 tapIntent.setAction(Intent.ACTION_MAIN);
             }
             tapIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             PendingIntent pendingIntent = PendingIntent.getActivity(appCtx, UPDATE_READY_NOTIFICATION_ID, tapIntent, piFlags);
-            int iconRes = apkFile != null ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error;
+            int iconRes = readyToInstall ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error;
             Notification notification = new NotificationCompat.Builder(appCtx, UPDATE_READY_CHANNEL_ID)
                 .setSmallIcon(iconRes)
                 .setContentTitle(title)
@@ -3078,28 +3333,41 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private HttpURLConnection openFollowingRedirects(URL url) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setInstanceFollowRedirects(false);
-        connection.setConnectTimeout(20000);
-        connection.setReadTimeout(60000);
-        connection.setRequestProperty("User-Agent", "SDN-Downloader-Ultra");
-        int status = connection.getResponseCode();
-        if (status >= 300 && status < 400) {
-            String location = connection.getHeaderField("Location");
-            connection.disconnect();
-            if (location != null && !location.isEmpty()) {
-                return openFollowingRedirects(new URL(location));
+    private HttpURLConnection openFollowingRedirects(URL initialUrl) throws IOException {
+        URL current = initialUrl;
+        Set<String> visited = new HashSet<>();
+        for (int hop = 0; hop < 8; hop++) {
+            if (!isTrustedUpdateUrl(current.toString())) {
+                throw new IOException("مصدر التحديث غير موثوق: " + current.getHost());
             }
+            if (!visited.add(current.toString())) {
+                throw new IOException("Redirect loop detected");
+            }
+            HttpURLConnection connection = (HttpURLConnection) current.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(60000);
+            connection.setRequestProperty("User-Agent", "SDN-Downloader-Ultra");
+            int status = connection.getResponseCode();
+            if (status >= 300 && status < 400) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null || location.trim().isEmpty()) {
+                    throw new IOException("HTTP " + status);
+                }
+                current = new URL(current, location.trim());
+                continue;
+            }
+            return connection;
         }
-        return connection;
+        throw new IOException("Too many redirects");
     }
 
     private void installApkFile(File apkFile) {
         runOnUiThread(() -> {
             try {
                 if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                    pendingInstallApk = apkFile;
+                    getPreferences(Context.MODE_PRIVATE).edit().putBoolean(PREFS_PENDING_UPDATE_INSTALL, true).apply();
                     Intent settingsIntent = new Intent(
                         Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName())
@@ -3113,7 +3381,7 @@ public class MainActivity extends BridgeActivity {
                     ).show();
                     return;
                 }
-                pendingInstallApk = null;
+                getPreferences(Context.MODE_PRIVATE).edit().putBoolean(PREFS_PENDING_UPDATE_INSTALL, false).apply();
                 NotificationManager mgr = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 if (mgr != null) mgr.cancel(UPDATE_READY_NOTIFICATION_ID);
                 Uri apkUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
@@ -3343,7 +3611,7 @@ public class MainActivity extends BridgeActivity {
                 String text = new String(bos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
                 JSONArray urls = new JSONArray();
                 Matcher m = URL_PATTERN.matcher(text);
-                while (m.find() && urls.length() < 200) {
+                while (m.find() && urls.length() < 5000) {
                     String found = m.group().trim();
                     urls.put(found);
                 }
@@ -3386,11 +3654,10 @@ public class MainActivity extends BridgeActivity {
 
     private void handleIntent(Intent intent) {
         if (intent == null) return;
-        String installApkPath = intent.getStringExtra(EXTRA_INSTALL_UPDATE_APK);
-        if (installApkPath != null && !installApkPath.isEmpty()) {
-            intent.removeExtra(EXTRA_INSTALL_UPDATE_APK);
-            File apkFile = new File(installApkPath);
-            if (apkFile.exists() && apkFile.length() > 100_000L) {
+        if (intent.getBooleanExtra(EXTRA_INSTALL_UPDATE_PENDING, false)) {
+            intent.removeExtra(EXTRA_INSTALL_UPDATE_PENDING);
+            File apkFile = getUpdateApkFile(getApplicationContext());
+            if (apkFile.isFile() && apkFile.length() > 100_000L) {
                 installApkFile(apkFile);
             } else {
                 sendUpdateError("ملف التحديث غير موجود أو تالف، أعد المحاولة");
@@ -3440,8 +3707,9 @@ public class MainActivity extends BridgeActivity {
         if (url == null) return false;
         try {
             Uri parsed = Uri.parse(url.trim());
+            String host = parsed.getHost();
             return ("http".equalsIgnoreCase(parsed.getScheme()) || "https".equalsIgnoreCase(parsed.getScheme()))
-                && parsed.getHost() != null;
+                && host != null && !host.isEmpty();
         } catch (Exception exception) {
             return false;
         }
@@ -3498,8 +3766,88 @@ public class MainActivity extends BridgeActivity {
     }
 
     private String sanitizeFileName(String value) {
-        String safe = value == null ? "" : value.replaceAll("[\\\\/:*?\"<>|\\r\\n]+", "_").trim();
-        return safe.isEmpty() ? "SDN_Media" : safe;
+        String safe = value == null ? "" : value.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f\\r\\n]+", "_").trim();
+        if (safe.isEmpty()) return "SDN_Media";
+        // Clamp to <= 160 UTF-8 bytes so Arabic/emoji names never trigger ENAMETOOLONG on 255-byte FS limits
+        byte[] bytes = safe.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length <= 160) return safe;
+        StringBuilder sb = new StringBuilder();
+        int used = 0;
+        for (int i = 0; i < safe.length(); ) {
+            int cp = safe.codePointAt(i);
+            int len = Character.charCount(cp);
+            int bLen = new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8).length;
+            if (used + bLen > 160) break;
+            sb.appendCodePoint(cp);
+            used += bLen;
+            i += len;
+        }
+        String clamped = sb.toString().trim();
+        return clamped.isEmpty() ? "SDN_Media" : clamped;
+    }
+
+    private boolean isAllowedMediaFile(File file) {
+        if (file == null) return false;
+        try {
+            String can = file.getCanonicalPath();
+            File[] roots = new File[]{
+                getWorkingDirectory(),
+                new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), PUBLIC_FOLDER_NAME),
+                new File(getFilesDir(), PUBLIC_FOLDER_NAME),
+            };
+            for (File root : roots) {
+                if (root == null) continue;
+                String rCan = root.getCanonicalPath();
+                if (can.equals(rCan) || can.startsWith(rCan + File.separator)) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private boolean isAllowedMediaUri(Uri uri) {
+        if (uri == null || !"content".equalsIgnoreCase(uri.getScheme())) return false;
+        String auth = uri.getAuthority();
+        if (auth == null) return false;
+        String lowAuth = auth.toLowerCase(Locale.ROOT);
+        if (lowAuth.equals("media") || lowAuth.equals((getPackageName() + ".fileprovider").toLowerCase(Locale.ROOT))) {
+            return true;
+        }
+        Uri treeUri = getPersistedTreeUri();
+        return treeUri != null && auth.equalsIgnoreCase(treeUri.getAuthority());
+    }
+
+    private Uri resolveSafeMediaUri(String path) {
+        if (path == null || path.trim().isEmpty()) return null;
+        if (path.startsWith("content://")) {
+            Uri uri = Uri.parse(path.trim());
+            return isAllowedMediaUri(uri) ? uri : null;
+        }
+        File f = path.startsWith("file://") ? new File(Uri.parse(path.trim()).getPath()) : new File(path.trim());
+        if (!f.isFile() || !isAllowedMediaFile(f)) return null;
+        return FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+    }
+
+    private String resolveMimeTypeForPath(String path) {
+        String ext = extensionOf(path == null ? "" : path).toLowerCase(Locale.ROOT);
+        int q = ext.indexOf('?');
+        if (q >= 0) ext = ext.substring(0, q);
+        if (ext.matches("mp3|m4a|aac|flac|ogg|opus|wav|wma")) return "audio/*";
+        if (ext.matches("mp4|mkv|webm|mov|avi|m4v|flv|ts")) return "video/*";
+        String mapped = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        return mapped != null && !mapped.isEmpty() ? mapped : "*/*";
+    }
+
+    private boolean isVideoFile(File file) {
+        return isVideoName(file == null ? "" : file.getName());
+    }
+
+    private boolean isVideoName(String name) {
+        return extensionOf(name).toLowerCase(Locale.ROOT).matches("mp4|mkv|webm|mov|avi|m4v|flv|ts");
+    }
+
+    private boolean isSubtitleFile(File file) {
+        return extensionOf(file == null ? "" : file.getName()).toLowerCase(Locale.ROOT).matches("srt|vtt|ass");
     }
 
     private String extensionOf(String name) {
@@ -3522,7 +3870,7 @@ public class MainActivity extends BridgeActivity {
 
     private boolean isMediaFile(File file) {
         String extension = extensionOf(file.getName()).toLowerCase(Locale.ROOT);
-        return extension.matches("mp4|mkv|webm|mov|avi|mp3|m4a|aac|flac|ogg|opus|wav|wma|srt|vtt|ass");
+        return extension.matches("mp4|mkv|webm|mov|avi|m4v|flv|ts|mp3|m4a|aac|flac|ogg|opus|wav|wma|srt|vtt|ass|pdf|zip|rar|7z|apk|jpg|jpeg|png|webp|gif");
     }
 
     private String mimeTypeOf(File file) {

@@ -23,8 +23,13 @@ async function sendToSdn(url) {
     if (!res.ok) {
       return { ok: false, error: 'SDN app responded with ' + res.status + '. Is it running?' };
     }
-    const data = await res.json().catch(function () { return { status: 'ok' }; });
-    return { ok: data.status === 'ok', error: data.msg || null };
+    let data;
+    try {
+      data = await res.json();
+    } catch (_) {
+      return { ok: false, error: 'Invalid response from SDN Downloader.' };
+    }
+    return { ok: data && data.status === 'ok', error: (data && data.msg) || null };
   } catch (e) {
     return { ok: false, error: 'Could not reach SDN Downloader. Make sure the app is open.' };
   }

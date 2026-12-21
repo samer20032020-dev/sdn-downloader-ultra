@@ -475,7 +475,7 @@ class UniversalLinksTests(unittest.TestCase):
         opts = {}
         downloader._apply_safe_custom_ytdlp_args(opts, '--exec "rm -rf /" -o /tmp/evil --force-keyframes-at-cuts --no-check-certificates')
         self.assertTrue(opts.get("force_keyframes_at_cuts"))
-        self.assertTrue(opts.get("nocheckcertificate"))
+        self.assertNotIn("nocheckcertificate", opts)
         self.assertNotIn("exec", opts)
         self.assertNotIn("outtmpl", opts)
 

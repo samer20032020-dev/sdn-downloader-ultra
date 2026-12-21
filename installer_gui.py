@@ -72,7 +72,7 @@ def check_dir_is_installation(folder):
     has_exe = os.path.exists(os.path.join(folder, 'SDN_Downloader.exe')) or os.path.exists(os.path.join(folder, 'SDN_Downloader_Standalone.exe'))
     has_vjson = os.path.exists(os.path.join(folder, 'version.json'))
     has_uninst = os.path.exists(os.path.join(folder, 'Uninstall.exe'))
-    if has_exe or has_vjson or has_uninst:
+    if has_exe or has_uninst:
         ver = None
         if has_vjson:
             try:
@@ -192,6 +192,9 @@ class InstallerAPI:
             self._window.destroy()
 
     def start_install(self, target_dir, create_desktop):
+        if getattr(self, '_installing', False):
+            return
+        self._installing = True
         if target_dir:
             target_dir = target_dir.strip()
             is_inst, ver = check_dir_is_installation(target_dir)
@@ -217,9 +220,12 @@ class InstallerAPI:
 
     def _update_progress(self, percent, text, is_done=False):
         if self._window:
-            safe_text = json.dumps(str(text))
-            js = f"updateInstallProgress({int(percent)}, {safe_text}, {str(is_done).lower()});"
-            self._window.evaluate_js(js)
+            try:
+                safe_text = json.dumps(str(text))
+                js = f"updateInstallProgress({int(percent)}, {safe_text}, {str(is_done).lower()});"
+                self._window.evaluate_js(js)
+            except Exception:
+                pass
 
     def _run_installation(self, create_desktop):
         try:
@@ -269,15 +275,15 @@ class InstallerAPI:
                 if not copied:
                     shutil.copy2(src_exe, dest_exe)
 
-            # 2. Clean up any conflicting loose runtime DLLs in the installation folder
-            # because SDN_Downloader.exe is a self-contained onefile executable bundling its own runtime.
-            import glob
-            for pattern in ('python3*.dll', 'vcruntime140*.dll', 'msvcp140*.dll', 'WebView2Loader*.dll', '*.old', '*.bak'):
-                for loose_f in glob.glob(os.path.join(self.install_dir, pattern)):
-                    try:
-                        os.remove(loose_f)
-                    except Exception:
-                        pass
+            # 2. Clean up conflicting loose runtime DLLs only inside a dedicated SDN install directory
+            if os.path.normcase(os.path.abspath(self.install_dir)).rstrip("\\/").endswith("sdn downloader ultra"):
+                import glob
+                for pattern in ('python3*.dll', 'vcruntime140*.dll', 'msvcp140*.dll', 'WebView2Loader*.dll', 'SDN_Downloader.exe.old'):
+                    for loose_f in glob.glob(os.path.join(self.install_dir, pattern)):
+                        try:
+                            os.remove(loose_f)
+                        except Exception:
+                            pass
 
             # 3. Standard configuration and engine files (settings.json, app.config, engine.ini)
             for cfg_name in ('settings.json', 'app.config', 'engine.ini'):
@@ -475,7 +481,9 @@ class InstallerAPI:
             self._update_progress(100, done_msg, is_done=True)
 
         except Exception as e:
+            self._installing = False
             self._update_progress(0, f'❌ حدث خطأ أثناء التثبيت: {str(e)}', is_done=False)
+            raise
 
     def _create_uninstaller_script(self, target_exe):
         install_folder = os.path.dirname(target_exe)
@@ -514,7 +522,7 @@ class InstallerAPI:
             'WshShell.Run cmdStr, 0, False\n'
         )
         try:
-            with open(uninstaller_path, 'w', encoding='utf-8') as f:
+            with open(uninstaller_path, 'w', encoding='utf-16') as f:
                 f.write(script_content)
         except Exception:
             pass
@@ -524,23 +532,28 @@ class InstallerAPI:
         if not icon_path or not os.path.exists(icon_path):
             icon_path = target_exe
 
-        args_str = f"$Shortcut.Arguments = '{args}'; " if args else ""
-
         ps_script = (
-            f"$WshShell = New-Object -ComObject WScript.Shell; "
-            f"$Shortcut = $WshShell.CreateShortcut('{shortcut_path}'); "
-            f"$Shortcut.TargetPath = '{target_exe}'; "
-            f"{args_str}"
-            f"$Shortcut.WorkingDirectory = '{os.path.dirname(target_exe)}'; "
-            f"$Shortcut.IconLocation = '{icon_path},0'; "
-            f"$Shortcut.Save()"
+            "$WshShell = New-Object -ComObject WScript.Shell; "
+            "$Shortcut = $WshShell.CreateShortcut($env:SDN_SHORTCUT_PATH); "
+            "$Shortcut.TargetPath = $env:SDN_TARGET_EXE; "
+            "if ($env:SDN_SHORTCUT_ARGS) { $Shortcut.Arguments = $env:SDN_SHORTCUT_ARGS }; "
+            "$Shortcut.WorkingDirectory = $env:SDN_WORK_DIR; "
+            "$Shortcut.IconLocation = ($env:SDN_ICON_PATH + ',0'); "
+            "$Shortcut.Save()"
         )
         try:
+            env = os.environ.copy()
+            env["SDN_SHORTCUT_PATH"] = str(shortcut_path)
+            env["SDN_TARGET_EXE"] = str(target_exe)
+            env["SDN_SHORTCUT_ARGS"] = str(args or "")
+            env["SDN_WORK_DIR"] = str(os.path.dirname(target_exe))
+            env["SDN_ICON_PATH"] = str(icon_path)
             encoded_script = base64.b64encode(ps_script.encode('utf-16-le')).decode('ascii')
             CREATE_NO_WINDOW = 0x08000000
             subprocess.run(
                 ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded_script],
                 capture_output=True,
+                env=env,
                 creationflags=CREATE_NO_WINDOW
             )
         except Exception:
@@ -551,13 +564,13 @@ class InstallerAPI:
             install_folder = os.path.dirname(target_exe)
             if uninstaller_cmd and uninstaller_cmd.lower().endswith('.exe') and os.path.exists(uninstaller_cmd):
                 uninst_string = f'"{uninstaller_cmd}"'
-                uninst_icon = f'"{uninstaller_cmd},0"'
+                uninst_icon = f'"{uninstaller_cmd}",0'
             elif uninstaller_cmd and os.path.exists(uninstaller_cmd):
                 uninst_string = f'wscript.exe //nologo "{uninstaller_cmd}"'
-                uninst_icon = target_exe
+                uninst_icon = f'"{target_exe}",0'
             else:
-                uninst_string = f'cmd /c "rmdir /s /q \\"{install_folder}\\""'
-                uninst_icon = target_exe
+                uninst_string = f'cmd /c rmdir /s /q "{install_folder}"'
+                uninst_icon = f'"{target_exe}",0'
 
             key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra"
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
@@ -585,6 +598,10 @@ def main():
     is_silent = any(flag in args_lower for flag in ('--silent', '-s', '/silent', '/verysilent'))
     
     if is_silent:
+        log_path = None
+        for arg in sys.argv:
+            if arg.upper().startswith('/LOG='):
+                log_path = arg.split('=', 1)[1].strip('\"\'')
         try:
             api = InstallerAPI()
             CREATE_NO_WINDOW = 0x08000000
@@ -607,11 +624,23 @@ def main():
                     api.existing_version = ver
             
             api._run_installation(create_desktop=not api.is_update)
+            if log_path:
+                try:
+                    with open(log_path, 'a', encoding='utf-8') as lf:
+                        lf.write(f"OK updated to {APP_VERSION} in {api.install_dir}\n")
+                except Exception:
+                    pass
             time.sleep(0.5)
             api.launch_app()
-        except Exception:
-            pass
-        sys.exit(0)
+            sys.exit(0)
+        except Exception as exc:
+            if log_path:
+                try:
+                    with open(log_path, 'a', encoding='utf-8') as lf:
+                        lf.write(f"ERROR: {exc}\n")
+                except Exception:
+                    pass
+            sys.exit(1)
 
     api = InstallerAPI()
     bundle_dir = get_bundle_dir()

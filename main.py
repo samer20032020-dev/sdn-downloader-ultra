@@ -113,12 +113,20 @@ try {
     }
 
     $parentDir = Split-Path -Parent $TargetPath
-    try {
-        Get-ChildItem -LiteralPath $parentDir -File -Filter "python3*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem -LiteralPath $parentDir -File -Filter "vcruntime140*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem -LiteralPath $parentDir -File -Filter "msvcp140*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem -LiteralPath $parentDir -File -Filter "WebView2Loader*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    } catch {}
+    $parentLeaf = (Split-Path -Leaf $parentDir).ToLowerInvariant()
+    $isDedicatedSdnDir = (
+        $parentLeaf -eq 'sdn downloader ultra' -or
+        $parentLeaf -eq 'sdn downloader' -or
+        (Test-Path -LiteralPath (Join-Path $parentDir 'SDN_Downloader.exe'))
+    )
+    if ($isDedicatedSdnDir) {
+        try {
+            Get-ChildItem -LiteralPath $parentDir -File -Filter "python3*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            Get-ChildItem -LiteralPath $parentDir -File -Filter "vcruntime140*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            Get-ChildItem -LiteralPath $parentDir -File -Filter "msvcp140*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            Get-ChildItem -LiteralPath $parentDir -File -Filter "WebView2Loader*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        } catch {}
+    }
 
     # Prevent duplicate desktop shortcuts after update
     try {
@@ -1583,11 +1591,11 @@ try:
             raw_uri = str(args.Request.Uri)
             uri_lower = raw_uri.lower()
 
-            if "sdn.internal" in uri_lower:
+            import urllib.parse
+            _parsed_req = urllib.parse.urlsplit(raw_uri)
+            if _parsed_req.scheme.lower() == "https" and (_parsed_req.hostname or "").lower() == "sdn.internal":
                 try:
-                    import urllib.parse
-                    parsed = urllib.parse.urlparse(raw_uri)
-                    q = urllib.parse.parse_qs(parsed.query)
+                    q = urllib.parse.parse_qs(_parsed_req.query)
                     cmd = q.get('cmd', [''])[0]
                     _log.info(f"Native sdn.internal IPC intercepted: cmd={cmd}")
 
@@ -1674,7 +1682,7 @@ try:
                     sender.CoreWebView2.IsMuted = True
                 except Exception:
                     pass
-            else:
+            elif getattr(self.pywebview_window, '_is_sdn_youtube_browser', False):
                 try:
                     sender.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(_adblock_script())
                 except Exception as _ex:
@@ -1823,11 +1831,11 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
             url = str(payload.get('url') or '').strip()
             parsed = urllib.parse.urlsplit(url)
             if parsed.scheme in ('http', 'https') and parsed.netloc and ExtensionHTTPHandler.bridge_api:
+                ExtensionHTTPHandler.bridge_api.handle_extension_url(url)
                 self.send_response(200)
                 self._cors_headers()
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
-                ExtensionHTTPHandler.bridge_api.handle_extension_url(url)
                 self.wfile.write(json.dumps({'status': 'ok'}).encode('utf-8'))
             else:
                 self._reject(400, "No URL provided")
@@ -1946,8 +1954,16 @@ class DownloaderBridgeAPI:
 
     # Upper bound for cached media tokens to keep long sessions bounded.
     _MEDIA_TOKEN_LIMIT = 4096
+    _config_lock = threading.RLock()
+    _history_lock = threading.RLock()
+    _dl_state_lock = threading.RLock()
+    _playlist_session_lock = threading.RLock()
     
     def __init__(self):
+        self._config_lock = threading.RLock()
+        self._history_lock = threading.RLock()
+        self._dl_state_lock = threading.RLock()
+        self._playlist_session_lock = threading.RLock()
         self._window = None
         self.save_dir = self._load_save_dir()
         self.downloader = None
@@ -2022,10 +2038,19 @@ class DownloaderBridgeAPI:
                     temp_dir = tempfile.gettempdir()
                     now = time.time()
                     
-                    # Clean temp files older than 4 hours
+                    # Clean temp files older than 4 hours (protect pending update file)
+                    pending_norm = (
+                        os.path.normcase(os.path.normpath(self.pending_update_path))
+                        if getattr(self, 'pending_update_path', None)
+                        else ''
+                    )
+                    update_busy = bool(getattr(self, '_update_download_active', False))
                     for pattern in ('SDN_Update_*.exe', 'SDN_*.ytdl', 'SDN_*.part', 'SDN_*.tmp'):
                         for f_path in glob.glob(os.path.join(temp_dir, pattern)):
                             try:
+                                norm_f = os.path.normcase(os.path.normpath(f_path))
+                                if pattern == 'SDN_Update_*.exe' and (update_busy or (pending_norm and norm_f == pending_norm)):
+                                    continue
                                 if os.path.exists(f_path) and (now - os.path.getmtime(f_path)) > 14400:
                                     os.remove(f_path)
                                     cleaned_count += 1
@@ -2310,22 +2335,37 @@ class DownloaderBridgeAPI:
     # ================================================================
     # Config & History management with corruption recovery
     # ================================================================
+    @staticmethod
+    def _atomic_write_json(path, payload):
+        parent = os.path.dirname(os.path.abspath(path)) or '.'
+        os.makedirs(parent, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(prefix='.sdn_tmp_', suffix='.json', dir=parent)
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                json.dump(payload, f, ensure_ascii=False, indent=2)
+                f.flush()
+            os.replace(tmp_path, path)
+        except Exception:
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except OSError:
+                pass
+            raise
+
     def _load_save_dir(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
         try:
-            if os.path.exists(config_path):
-                with open(config_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                    dir_path = data.get("save_dir")
+            with self._config_lock:
+                if os.path.exists(config_path):
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    dir_path = data.get("save_dir") if isinstance(data, dict) else None
                     if dir_path and os.path.isdir(dir_path):
                         _log.debug(f"Loaded save dir from config: {dir_path}")
                         return dir_path
         except (json.JSONDecodeError, IOError) as e:
-            _log.warning(f"Config file corrupted, resetting: {e}")
-            try:
-                os.remove(config_path)
-            except Exception:
-                pass
+            _log.warning(f"Config file unreadable, using default without deleting: {e}")
         except Exception as e:
             _log.debug(f"Config load skipped: {e}")
         
@@ -2336,8 +2376,8 @@ class DownloaderBridgeAPI:
     def _save_config(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
         try:
-            with open(config_path, 'w', encoding='utf-8') as f:
-                json.dump({"save_dir": self.save_dir}, f, ensure_ascii=False, indent=2)
+            with self._config_lock:
+                self._atomic_write_json(config_path, {"save_dir": self.save_dir})
         except Exception as e:
             _log.warning(f"Failed to save config: {e}")
 
@@ -2354,26 +2394,27 @@ class DownloaderBridgeAPI:
             'save_dir': self.save_dir,
         }
 
-    def get_history(self):
+    def _read_history_raw(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
         try:
-            if os.path.exists(config_path):
-                with open(config_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
+            with self._history_lock:
+                if os.path.exists(config_path):
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
                     if isinstance(data, list):
-                        for item in data:
-                            if isinstance(item, dict) and item.get('filepath'):
-                                item['file_exists'] = os.path.exists(item['filepath'])
                         return data
         except (json.JSONDecodeError, IOError) as e:
-            _log.warning(f"History file corrupted, resetting: {e}")
-            try:
-                os.remove(config_path)
-            except Exception:
-                pass
+            _log.warning(f"History file unreadable, preserving file on disk: {e}")
         except Exception as e:
             _log.debug(f"History load skipped: {e}")
         return []
+
+    def get_history(self):
+        data = self._read_history_raw()
+        for item in data:
+            if isinstance(item, dict) and item.get('filepath'):
+                item['file_exists'] = os.path.exists(item['filepath'])
+        return data
 
     def get_history_file_states(self):
         """Return a mapping of normalized {filepath: exists} for all history items."""
@@ -2431,23 +2472,23 @@ class DownloaderBridgeAPI:
         threading.Thread(target=_watcher_loop, daemon=True, name="HistoryFileWatcher").start()
 
     def add_history(self, item):
-        history = self.get_history()
         if not isinstance(item, dict):
             return False
-        # A media URL may legitimately be downloaded multiple times at different
-        # qualities. Deduplicate only the exact output file.
-        item_path = os.path.normcase(os.path.normpath(str(item.get('filepath') or '')))
-        if item_path:
-            history = [
-                existing for existing in history
-                if os.path.normcase(os.path.normpath(str(existing.get('filepath') or ''))) != item_path
-            ]
-        history.insert(0, item)
-        history = history[:2000]
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
         try:
-            with open(config_path, 'w', encoding='utf-8') as f:
-                json.dump(history, f, ensure_ascii=False, indent=2)
+            with self._history_lock:
+                history = self._read_history_raw()
+                # A media URL may legitimately be downloaded multiple times at different
+                # qualities. Deduplicate only the exact output file.
+                item_path = os.path.normcase(os.path.normpath(str(item.get('filepath') or '')))
+                if item_path:
+                    history = [
+                        existing for existing in history
+                        if os.path.normcase(os.path.normpath(str(existing.get('filepath') or ''))) != item_path
+                    ]
+                history.insert(0, item)
+                history = history[:2000]
+                self._atomic_write_json(config_path, history)
             return True
         except Exception as e:
             _log.warning(f"Failed to save history: {e}")
@@ -2456,8 +2497,9 @@ class DownloaderBridgeAPI:
     def clear_history(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
         try:
-            if os.path.exists(config_path):
-                os.remove(config_path)
+            with self._history_lock:
+                if os.path.exists(config_path):
+                    os.remove(config_path)
             _log.info("History cleared")
             return True
         except Exception as e:
@@ -2465,29 +2507,37 @@ class DownloaderBridgeAPI:
             return False
 
     def delete_history_item(self, filepath_or_url):
-        """Remove a single item from history by filepath, url, or title."""
+        """Remove a single item from history preferring exact filepath, then URL, then title."""
         if not filepath_or_url:
             return {'success': False}
-        history = self.get_history()
-        norm_target = os.path.normcase(os.path.normpath(str(filepath_or_url)))
-        new_history = []
-        removed = False
-        for item in history:
-            fp = os.path.normcase(os.path.normpath(str(item.get('filepath') or '')))
-            u = str(item.get('url') or '')
-            t = str(item.get('title') or '')
-            if fp == norm_target or u == str(filepath_or_url) or t == str(filepath_or_url):
-                removed = True
-                continue
-            new_history.append(item)
-        if removed:
-            config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
-            try:
-                with open(config_path, 'w', encoding='utf-8') as f:
-                    json.dump(new_history, f, ensure_ascii=False, indent=2)
-                return {'success': True}
-            except Exception as e:
-                _log.warning(f"Failed to delete history item: {e}")
+        raw_target = str(filepath_or_url)
+        norm_target = os.path.normcase(os.path.normpath(raw_target))
+        config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
+        with self._history_lock:
+            history = self._read_history_raw()
+            match_idx = -1
+            for i, item in enumerate(history):
+                fp = os.path.normcase(os.path.normpath(str(item.get('filepath') or '')))
+                if fp and fp == norm_target:
+                    match_idx = i
+                    break
+            if match_idx < 0:
+                for i, item in enumerate(history):
+                    if str(item.get('url') or '') == raw_target:
+                        match_idx = i
+                        break
+            if match_idx < 0:
+                for i, item in enumerate(history):
+                    if str(item.get('title') or '') == raw_target:
+                        match_idx = i
+                        break
+            if match_idx >= 0:
+                new_history = history[:match_idx] + history[match_idx + 1:]
+                try:
+                    self._atomic_write_json(config_path, new_history)
+                    return {'success': True}
+                except Exception as e:
+                    _log.warning(f"Failed to delete history item: {e}")
         return {'success': False}
 
     # ================================================================
@@ -2505,16 +2555,34 @@ class DownloaderBridgeAPI:
             _log.debug("Debounced duplicate open_folder call")
             return
         self._last_open_folder_time = now
-        target = path or self.save_dir
+        target = str(path or self.save_dir or '').strip()
         try:
-            if os.path.exists(target):
-                if sys.platform == 'win32':
-                    os.startfile(target)
-                elif sys.platform == 'darwin':
-                    subprocess.Popen(['open', target])
+            if not target:
+                return
+            norm_target = os.path.normpath(target)
+            if not os.path.isdir(norm_target):
+                # Never execute arbitrary files passed to open_folder; only open parent directory
+                # if it lives under save_dir or matches a known history entry.
+                parent_dir = os.path.dirname(norm_target)
+                save_abs = os.path.normcase(os.path.abspath(self.save_dir or ''))
+                cand_abs = os.path.normcase(os.path.abspath(norm_target))
+                known_fp = any(
+                    os.path.normcase(os.path.abspath(str(it.get('filepath') or ''))) == cand_abs
+                    for it in (self.get_history() or [])
+                    if it.get('filepath')
+                )
+                in_save_dir = bool(save_abs and (cand_abs == save_abs or cand_abs.startswith(save_abs + os.sep)))
+                if parent_dir and os.path.isdir(parent_dir) and (in_save_dir or known_fp):
+                    norm_target = parent_dir
                 else:
-                    subprocess.Popen(['xdg-open', target])
-                _log.debug(f"Opened folder: {target}")
+                    return
+            if sys.platform == 'win32':
+                os.startfile(norm_target)
+            elif sys.platform == 'darwin':
+                subprocess.Popen(['open', norm_target])
+            else:
+                subprocess.Popen(['xdg-open', norm_target])
+            _log.debug(f"Opened folder: {norm_target}")
         except Exception as e:
             _log.warning(f"Failed to open folder: {e}")
 
@@ -2544,9 +2612,13 @@ class DownloaderBridgeAPI:
 
     def play_file(self, filepath):
         """Open or play media file using native system handler."""
+        _PLAYABLE_EXTS = {
+            '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.wav', '.opus', '.wma',
+            '.mp4', '.mkv', '.webm', '.avi', '.mov', '.flv', '.wmv', '.m4v', '.ts',
+        }
         try:
             norm_path = os.path.normpath(str(filepath or ''))
-            if os.path.exists(norm_path):
+            if os.path.isfile(norm_path) and Path(norm_path).suffix.lower() in _PLAYABLE_EXTS:
                 if sys.platform == 'win32':
                     os.startfile(norm_path)
                 elif sys.platform == 'darwin':
@@ -2558,7 +2630,7 @@ class DownloaderBridgeAPI:
             _log.warning(f"Failed to play file: {e}")
         return {'success': False}
 
-    def check_duplicate(self, url=None, title=None, target_type=None, is_playlist=False, total_count=None):
+    def check_duplicate(self, url=None, title=None, target_type=None, is_playlist=None, total_count=None):
         """Check if URL or title has already been downloaded into save_dir or history to prevent duplicate waste.
         Respects format: downloading MP3 when video exists (or vice versa) is allowed!
         Only flags duplicate if the SAME format (video vs video, or audio vs audio) already exists.
@@ -2601,8 +2673,12 @@ class DownloaderBridgeAPI:
                     return 'video'
             return None
 
-        # Check for playlist duplicate
-        is_pl = bool(is_playlist or ('list=' in str(url or '')) or ('/playlist' in str(url or '')))
+        # Check for playlist duplicate (respect explicit is_playlist=False)
+        is_pl = (
+            bool(is_playlist)
+            if is_playlist is not None
+            else (('list=' in str(url or '')) or ('/playlist' in str(url or '')))
+        )
         if is_pl:
             target_exts = AUDIO_EXTS if norm_target == 'audio' else VIDEO_EXTS
             # 1. Check if playlist folder exists in save_dir and contains files of the target format
@@ -2614,7 +2690,7 @@ class DownloaderBridgeAPI:
                             if entry.is_dir():
                                 e_name_lower = entry.name.strip().lower()
                                 is_match = False
-                                if norm_p_title and (norm_p_title in e_name_lower or e_name_lower in norm_p_title):
+                                if norm_p_title and e_name_lower == norm_p_title:
                                     is_match = True
                                 elif 'watch later' in e_name_lower or 'مشاهدة لاحقاً' in e_name_lower or 'مشاهده لاحقا' in e_name_lower:
                                     if 'WL' in (url or '').upper() or 'watch later' in norm_p_title or 'مشاهدة' in norm_p_title or 'مشاهده' in norm_p_title:
@@ -2622,11 +2698,12 @@ class DownloaderBridgeAPI:
                                 
                                 if is_match:
                                     matching_files = []
-                                    for sub_entry in os.scandir(entry.path):
-                                        if sub_entry.is_file():
-                                            fext = Path(sub_entry.name).suffix.lower()
-                                            if fext in target_exts and os.path.getsize(sub_entry.path) > 1024:
-                                                matching_files.append(sub_entry.path)
+                                    with os.scandir(entry.path) as sub_entries:
+                                        for sub_entry in sub_entries:
+                                            if sub_entry.is_file():
+                                                fext = Path(sub_entry.name).suffix.lower()
+                                                if fext in target_exts and os.path.getsize(sub_entry.path) > 1024:
+                                                    matching_files.append(sub_entry.path)
                                     if len(matching_files) >= 1:
                                         tot = int(total_count) if (total_count and int(total_count) > 0) else None
                                         if tot and len(matching_files) < tot:
@@ -2865,10 +2942,13 @@ class DownloaderBridgeAPI:
         tracks = []
         try:
             for entry in Path(scan_dir).rglob('*'):
-                if not entry.is_file() or entry.suffix.lower() not in audio_exts:
-                    continue
-                uploader = entry.parent.name if entry.parent != Path(scan_dir) else 'مجلد التنزيلات'
-                tracks.append(self._build_audio_track(entry, uploader))
+                try:
+                    if not entry.is_file() or entry.suffix.lower() not in audio_exts:
+                        continue
+                    uploader = entry.parent.name if entry.parent != Path(scan_dir) else 'مجلد التنزيلات'
+                    tracks.append(self._build_audio_track(entry, uploader))
+                except Exception as file_err:
+                    _log.debug(f"Music scan skipped {entry}: {file_err}")
         except Exception as e:
             _log.warning(f"Music scan error: {e}")
 
@@ -2899,19 +2979,24 @@ class DownloaderBridgeAPI:
             if result:
                 tracks = []
                 for fpath in result:
-                    path_obj = Path(fpath).resolve()
-                    tracks.append(self._build_audio_track(path_obj, 'مضافة يدوياً'))
+                    try:
+                        path_obj = Path(fpath).resolve()
+                        if path_obj.is_file():
+                            tracks.append(self._build_audio_track(path_obj, 'مضافة يدوياً'))
+                    except Exception as file_err:
+                        _log.debug(f"Skipped unreadable picked file {fpath}: {file_err}")
                 return {'tracks': tracks}
         return {'tracks': []}
 
     def delete_music_track(self, filepath):
         """Delete an audio file from disk"""
+        audio_exts = {'.mp3', '.m4a', '.aac', '.flac', '.ogg', '.wav', '.opus', '.wma'}
         try:
-            if filepath and os.path.isfile(filepath):
+            if filepath and os.path.isfile(filepath) and Path(filepath).suffix.lower() in audio_exts:
                 os.remove(filepath)
                 _log.info(f"Deleted music file: {filepath}")
                 return {'ok': True}
-            return {'ok': False, 'error': 'الملف غير موجود'}
+            return {'ok': False, 'error': 'الملف الصوتي غير موجود أو غير مدعوم'}
         except Exception as e:
             _log.warning(f"Delete music error: {e}")
             return {'ok': False, 'error': str(e)}
@@ -3218,11 +3303,12 @@ class DownloaderBridgeAPI:
             _log.error(f"Fetch info failed for {url[:60]}: {err_msg}")
             return {'data': None, 'error': err_msg}
 
-    def start_download(self, url, option, browser_cookies='none'):
-        if self._download_thread and self._download_thread.is_alive():
-            return {'started': False, 'error': 'يوجد تنزيل آخر قيد التنفيذ.'}
-        if not isinstance(option, dict):
-            return {'started': False, 'error': 'خيار التنزيل غير صالح.'}
+    def start_download(self, url, option, browser_cookies='none', _queue_id=None):
+        with self._dl_state_lock:
+            if self._download_thread and self._download_thread.is_alive():
+                return {'started': False, 'error': 'يوجد تنزيل آخر قيد التنفيذ.'}
+            if not isinstance(option, dict):
+                return {'started': False, 'error': 'خيار التنزيل غير صالح.'}
 
         # Format-aware duplicate check for single item & playlist downloads
         if not option.get('allow_duplicate'):
@@ -3246,13 +3332,19 @@ class DownloaderBridgeAPI:
                 }
 
         _log.info(f"Download queued: {url[:80]}... (type: {option.get('type', 'video')})")
-        self._download_thread = threading.Thread(
-            target=self._async_download,
-            args=(url, option, browser_cookies),
-            daemon=True,
-            name=f"DL-{url[:20]}"
-        )
-        self._download_thread.start()
+        with self._dl_state_lock:
+            if self._download_thread and self._download_thread.is_alive():
+                return {'started': False, 'error': 'يوجد تنزيل آخر قيد التنفيذ.'}
+            if _queue_id is not None:
+                self._active_queue_id = _queue_id
+            thread = threading.Thread(
+                target=self._async_download,
+                args=(url, option, browser_cookies),
+                daemon=True,
+                name=f"DL-{url[:20]}"
+            )
+            self._download_thread = thread
+            thread.start()
         return {'started': True}
 
     def cancel_download(self):
@@ -3316,8 +3408,9 @@ class DownloaderBridgeAPI:
             self._scheduler_stop.wait(timeout=5.0)
 
     def _dispatch_next_queue_item(self):
-        if self._download_thread and self._download_thread.is_alive():
-            return
+        with self._dl_state_lock:
+            if self._download_thread and self._download_thread.is_alive():
+                return
         now_ms = int(time.time() * 1000)
         picked = None
         with self._queue_lock:
@@ -3327,7 +3420,8 @@ class DownloaderBridgeAPI:
                 if st == 'queued' or (st == 'scheduled' and sched <= now_ms):
                     item['status'] = 'downloading'
                     picked = item
-                    self._active_queue_id = item['id']
+                    with self._dl_state_lock:
+                        self._active_queue_id = item['id']
                     break
             if picked:
                 self._save_queue_items()
@@ -3337,12 +3431,14 @@ class DownloaderBridgeAPI:
                 picked['url'],
                 picked.get('option') or {},
                 browser_cookies=picked.get('cookies', 'none'),
+                _queue_id=picked['id'],
             )
             if not res.get('started'):
                 with self._queue_lock:
                     picked['status'] = 'failed'
                     picked['error'] = res.get('error') or 'تعذر البدء'
-                    self._active_queue_id = None
+                    with self._dl_state_lock:
+                        self._active_queue_id = None
                     self._save_queue_items()
                 self._notify_queue_updated()
 
@@ -3400,10 +3496,16 @@ class DownloaderBridgeAPI:
             return list(self._queue_items)
 
     def cancel_queue_item(self, item_id):
+        cancel_active = False
         with self._queue_lock:
             before = len(self._queue_items)
+            with self._dl_state_lock:
+                if item_id and self._active_queue_id == item_id:
+                    cancel_active = True
             self._queue_items = [x for x in self._queue_items if x.get('id') != item_id]
             self._save_queue_items()
+        if cancel_active:
+            self.cancel_download()
         self._notify_queue_updated()
         return {'ok': len(self._queue_items) != before}
 
@@ -3446,28 +3548,22 @@ class DownloaderBridgeAPI:
     def _save_playlist_session(self, session_data):
         session_file = self._get_playlist_session_file()
         try:
-            temp_file = session_file + f".tmp.{os.getpid()}"
-            with open(temp_file, 'w', encoding='utf-8') as f:
-                json.dump(session_data, f, ensure_ascii=False, indent=2)
-            if os.path.exists(session_file):
-                try:
-                    os.remove(session_file)
-                except Exception:
-                    pass
-            os.replace(temp_file, session_file)
+            with self._playlist_session_lock:
+                self._atomic_write_json(session_file, session_data)
             _log.debug(f"Saved playlist session: {session_data.get('completed_count')}/{session_data.get('total_count')}")
         except Exception as e:
             _log.warning(f"Failed to save playlist session: {e}")
 
     def _load_playlist_session(self):
         session_file = self._get_playlist_session_file()
-        if not os.path.exists(session_file):
-            return None
         try:
-            with open(session_file, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-                if isinstance(data, dict):
-                    return data
+            with self._playlist_session_lock:
+                if not os.path.exists(session_file):
+                    return None
+                with open(session_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        return data
         except Exception as e:
             _log.warning(f"Failed to load playlist session: {e}")
         return None
@@ -3480,8 +3576,12 @@ class DownloaderBridgeAPI:
             comp = session.get('completed_indices') or session.get('completed_items') or []
             total = session.get('total_count') or session.get('playlist_count') or 0
             comp_cnt = len(comp) if comp else int(session.get('completed_count') or 0)
-            if not rem and total > comp_cnt:
-                completed_set = set(comp if not isinstance(comp[0] if comp else 0, dict) else [x.get('index') for x in comp])
+            if not rem and total > comp_cnt and not session.get('selected_subset'):
+                completed_set = {
+                    (x.get('index') if isinstance(x, dict) else x)
+                    for x in comp
+                    if (x.get('index') if isinstance(x, dict) else x) is not None
+                }
                 rem = [i for i in range(1, total + 1) if i not in completed_set]
                 session['remaining_indices'] = rem
             status = session.get('status', 'in_progress')
@@ -3680,12 +3780,14 @@ class DownloaderBridgeAPI:
             def monitor_cookies():
                 cookie_path = get_youtube_session_cookie_path()
                 max_checks = 180
+                consecutive_errors = 0
                 for _ in range(max_checks):
                     time.sleep(1.5)
                     try:
                         if not getattr(self, '_youtube_login_win', None):
                             break
                         cookies = login_win.get_cookies()
+                        consecutive_errors = 0
                         if not cookies:
                             continue
                         if self._check_cookie_auth(cookies):
@@ -3700,8 +3802,11 @@ class DownloaderBridgeAPI:
                                 if self._window:
                                     self._window.evaluate_js("if (window.onYouTubeLoginComplete) window.onYouTubeLoginComplete(true);")
                                 return
-                    except Exception:
-                        break
+                    except Exception as ex:
+                        err_txt = str(ex).lower()
+                        consecutive_errors += 1
+                        if ('destroyed' in err_txt or 'closed' in err_txt or 'disposed' in err_txt) or consecutive_errors >= 5:
+                            break
                 self._youtube_login_win = None
                 self._youtube_login_opening = False
 
@@ -3804,6 +3909,7 @@ class DownloaderBridgeAPI:
                 background_color='#0f0f0f',
                 js_api=bridge
             )
+            browser_win._is_sdn_youtube_browser = True
             self._youtube_browser_win = browser_win
             self._youtube_browser_opening = False
 
@@ -3865,6 +3971,7 @@ class DownloaderBridgeAPI:
             threading.Thread(target=inject_loop, daemon=True).start()
 
         except Exception as e:
+            self._youtube_browser_opening = False
             _log.error(f"Failed to open YouTube browser: {e}")
 
     def _notify_browser_toast(self, msg, toast_type='info', is_dup=False, dup_url=None, quality='best', mode='single', title=None, filepath=None, is_downloading=False):
@@ -3898,8 +4005,10 @@ class DownloaderBridgeAPI:
             self.load_url_in_main(url, auto_playlist_select=True)
             return {'success': True, 'mode': 'playlist_select'}
 
-        # Guard against concurrent download conflicts
-        if self.downloader and getattr(self.downloader, '_download_lock', None) and self.downloader._download_lock.locked():
+        # Guard against concurrent download conflicts across main & browser flows
+        with self._dl_state_lock:
+            dl_busy = bool(self._download_thread and self._download_thread.is_alive())
+        if dl_busy or (self.downloader and getattr(self.downloader, '_download_lock', None) and self.downloader._download_lock.locked()):
             self._notify_browser_toast("⚠️ هناك عملية تنزيل جارية بالفعل. يرجى الانتظار حتى تكتمل أو النقر على '🛑 إيقاف التنزيل الحالي'.", 'warning', is_downloading=True)
             if getattr(self, '_youtube_browser_win', None):
                 try:
@@ -4022,6 +4131,15 @@ class DownloaderBridgeAPI:
         last_item_idx = [0]
 
         def run_direct_dl():
+            try:
+                _run_direct_dl_body()
+            finally:
+                with self._dl_state_lock:
+                    if self._download_thread is threading.current_thread():
+                        self._download_thread = None
+                threading.Thread(target=self._dispatch_next_queue_item, daemon=True).start()
+
+        def _run_direct_dl_body():
             playlist_session = None
             if is_pl or option.get('is_playlist'):
                 p_items = list(option.get('playlist_items') or [])
@@ -4033,6 +4151,7 @@ class DownloaderBridgeAPI:
                     'completed_count': 0,
                     'completed_indices': [],
                     'remaining_indices': p_items if p_items else [],
+                    'selected_subset': bool(p_items),
                     'option': option,
                     'status': 'in_progress',
                     'save_dir': self.save_dir,
@@ -4085,10 +4204,11 @@ class DownloaderBridgeAPI:
                     p_count = int(p_data['playlist_count'])
                     if p_count > playlist_session.get('total_count', 0):
                         playlist_session['total_count'] = p_count
-                    completed = set(playlist_session.get('completed_indices', []))
-                    all_needed = {i for i in range(1, p_count + 1) if i not in completed}
-                    playlist_session['remaining_indices'] = sorted(list(all_needed))
-                    playlist_session['remaining_count'] = len(playlist_session['remaining_indices'])
+                    if not playlist_session.get('selected_subset'):
+                        completed = set(playlist_session.get('completed_indices', []))
+                        all_needed = {i for i in range(1, p_count + 1) if i not in completed}
+                        playlist_session['remaining_indices'] = sorted(list(all_needed))
+                        playlist_session['remaining_count'] = len(playlist_session['remaining_indices'])
                     self._save_playlist_session(playlist_session)
 
                 if self._window:
@@ -4245,14 +4365,33 @@ class DownloaderBridgeAPI:
 
             except Exception as e:
                 _log.error(f"Direct browser download failed: {e}")
-                self._notify_browser_toast(f"❌ خطأ أثناء التنزيل: {str(e)[:70]}", 'error')
+                err_txt = str(e)
+                is_cancelled = ('إلغاء' in err_txt) or ('cancel' in err_txt.lower())
+                short_err = f"🛑 تم إلغاء التنزيل" if is_cancelled else f"❌ خطأ أثناء التنزيل: {err_txt[:70]}"
+                self._notify_browser_toast(short_err, 'warning' if is_cancelled else 'error')
                 if getattr(self, '_youtube_browser_win', None):
                     try:
-                        self._youtube_browser_win.evaluate_js("if (window.resetSdnBrowserProgress) window.resetSdnBrowserProgress();")
+                        self._youtube_browser_win.evaluate_js(
+                            f"if (window.resetSdnBrowserProgress) window.resetSdnBrowserProgress({json.dumps(short_err)});"
+                        )
+                    except Exception:
+                        pass
+                if self._window:
+                    try:
+                        payload = {
+                            'status': 'cancelled' if is_cancelled else 'error',
+                            'error': short_err,
+                        }
+                        self._window.evaluate_js(f'updateProgress({json.dumps(payload)})')
                     except Exception:
                         pass
 
-        threading.Thread(target=run_direct_dl, daemon=True).start()
+        with self._dl_state_lock:
+            if self._download_thread and self._download_thread.is_alive():
+                return {'success': False, 'busy': True}
+            direct_thread = threading.Thread(target=run_direct_dl, daemon=True, name="DirectBrowserDL")
+            self._download_thread = direct_thread
+            direct_thread.start()
         return {'success': True}
 
     def load_url_in_main(self, url, auto_playlist_select=False):
@@ -4362,6 +4501,7 @@ class DownloaderBridgeAPI:
                     'completed_count': 0,
                     'completed_indices': [],
                     'remaining_indices': p_items,
+                    'selected_subset': bool(option.get('playlist_items')),
                     'option': option,
                     'status': 'in_progress',
                     'save_dir': self.save_dir,
@@ -4423,10 +4563,11 @@ class DownloaderBridgeAPI:
                 p_count = int(p_data['playlist_count'])
                 if p_count > playlist_session.get('total_count', 0):
                     playlist_session['total_count'] = p_count
-                completed = set(playlist_session.get('completed_indices', []))
-                all_needed = {i for i in range(1, p_count + 1) if i not in completed}
-                playlist_session['remaining_indices'] = sorted(list(all_needed))
-                playlist_session['remaining_count'] = len(playlist_session['remaining_indices'])
+                if not playlist_session.get('selected_subset'):
+                    completed = set(playlist_session.get('completed_indices', []))
+                    all_needed = {i for i in range(1, p_count + 1) if i not in completed}
+                    playlist_session['remaining_indices'] = sorted(list(all_needed))
+                    playlist_session['remaining_count'] = len(playlist_session['remaining_indices'])
                 self._save_playlist_session(playlist_session)
             if self._window:
                 try:
@@ -4616,8 +4757,9 @@ class DownloaderBridgeAPI:
                 except Exception as ex:
                     _log.warning(f"Error evaluate_js error: {ex}")
         finally:
-            self._download_thread = None
-            self._active_queue_id = None
+            with self._dl_state_lock:
+                self._download_thread = None
+                self._active_queue_id = None
             threading.Thread(target=self._dispatch_next_queue_item, daemon=True).start()
 
     def resize_window(self, width, height):
@@ -4669,8 +4811,8 @@ class DownloaderBridgeAPI:
                     headers={'User-Agent': f'SDN-Downloader-App/{CURRENT_APP_VERSION}'}
                 )
                 try:
-                    resp_html = opener.open(req_html, timeout=6)
-                    target_url = resp_html.geturl()
+                    with opener.open(req_html, timeout=6) as resp_html:
+                        target_url = resp_html.geturl()
                 except urllib.error.HTTPError as he:
                     target_url = he.headers.get('Location') or ''
 
@@ -4825,7 +4967,6 @@ class DownloaderBridgeAPI:
                 and (
                     final_host in TRUSTED_UPDATE_HOSTS
                     or final_host.endswith('.githubusercontent.com')
-                    or (final_host.endswith('.amazonaws.com') and 'github' in final_host)
                 )
                 and target_url.lower().endswith('.exe')
             )
@@ -4859,11 +5000,11 @@ class DownloaderBridgeAPI:
                 )
                 digest = hashlib.sha256()
                 with urllib.request.urlopen(req, timeout=180) as resp, open(update_path, 'wb') as out_f:
-                    final_host = (urllib.parse.urlsplit(resp.geturl()).hostname or '').lower()
-                    if (
+                    parsed_final = urllib.parse.urlsplit(resp.geturl())
+                    final_host = (parsed_final.hostname or '').lower()
+                    if parsed_final.scheme != 'https' or (
                         final_host not in TRUSTED_UPDATE_HOSTS
                         and not final_host.endswith('.githubusercontent.com')
-                        and not (final_host.endswith('.amazonaws.com') and 'github' in final_host)
                     ):
                         raise RuntimeError('تم رفض مصدر تحديث غير موثوق.')
 
@@ -5115,7 +5256,7 @@ def main():
 
     api = DownloaderBridgeAPI()
     
-    base_dir = os.path.dirname(os.path.abspath(__file__))
+    base_dir = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     html_file = os.path.join(base_dir, 'ui', 'index.html')
     
     if not os.path.exists(html_file):
@@ -5140,10 +5281,6 @@ def main():
     api.set_window(window)
 
     def on_main_closing():
-        try:
-            api._scheduler_stop.set()
-        except Exception:
-            pass
         if getattr(api, '_youtube_browser_win', None) is not None:
             try:
                 api._main_hidden_by_user = True
@@ -5151,6 +5288,10 @@ def main():
                 return False
             except Exception:
                 pass
+        try:
+            api._scheduler_stop.set()
+        except Exception:
+            pass
         if getattr(api, '_sniffer_win', None) is not None:
             try:
                 api._sniffer_win.destroy()

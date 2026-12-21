@@ -29,4 +29,4 @@ def verify_separated_interfaces():
     return True
 
 if __name__ == '__main__':
-    verify_separated_interfaces()
+    sys.exit(0 if verify_separated_interfaces() else 1)

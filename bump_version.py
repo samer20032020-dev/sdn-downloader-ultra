@@ -29,7 +29,10 @@ def get_current_version() -> str:
 
 def compute_next_version(current: str, mode: str = "patch", explicit: str | None = None) -> str:
     if explicit:
-        return explicit.strip().lstrip("v")
+        candidate = explicit.strip().lstrip("v")
+        if not re.match(r"^\d+\.\d+\.\d+$", candidate):
+            raise ValueError(f"Invalid version format (expected X.Y.Z): {candidate}")
+        return candidate
     parts = [int(p) for p in current.split(".")]
     while len(parts) < 3:
         parts.append(0)
@@ -84,9 +87,14 @@ def update_ui_index_html(new_version: str) -> None:
     # Welcome banner badge: <span>الإصدار X.X.X — ...</span>
     text = re.sub(r'الإصدار\s+[\d\.]+\s+—', f'الإصدار {new_version} —', text)
 
-    # Settings version desc: <span class="settings-desc" id="settingsVersionTxt">SDN vX.X.X</span>
-    text = re.sub(r'<span class="settings-desc" id="settingsVersionTxt">SDN v[^<]*</span>',
-                  f'<span class="settings-desc" id="settingsVersionTxt">SDN v{new_version}</span>', text)
+    # Settings version desc (matches any tag/class)
+    text, cnt = re.subn(
+        r'(id="settingsVersionTxt">SDN v)[^<]*(<)',
+        rf'\g<1>{new_version}\g<2>',
+        text,
+    )
+    if cnt == 0:
+        print("  [!] Warning: settingsVersionTxt not matched in ui/index.html")
 
     ui_file.write_text(text, encoding="utf-8")
     print(f"  [✓] Updated ui/index.html (PC UI) -> v{new_version}")
@@ -141,7 +149,8 @@ def update_installer_html(new_version: str) -> None:
     if not html_file.is_file():
         return
     text = html_file.read_text(encoding="utf-8")
-    text = re.sub(r'v\d+\.\d+\.\d+', f'v{new_version}', text)
+    text = re.sub(r'(الإصدار\s+|SDN\s+|>\s*)v\d+\.\d+\.\d+', rf'\g<1>v{new_version}', text)
+    text = re.sub(r'(app_version[^0-9]*)\d+\.\d+\.\d+', rf'\g<1>{new_version}', text)
     html_file.write_text(text, encoding="utf-8")
     print(f"  [✓] Updated ui/installer.html -> v{new_version}")
 

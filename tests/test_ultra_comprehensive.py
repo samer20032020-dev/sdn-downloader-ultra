@@ -408,10 +408,13 @@ class Test08_ConfigAndHistory(unittest.TestCase):
         api = self._make_api()
         with tempfile.TemporaryDirectory() as tmp_dir:
             with mock.patch("os.path.expanduser", return_value=tmp_dir):
-                for i in range(210):
+                seed = [{"title": f"Seed {i}", "filepath": os.path.join(tmp_dir, f"s{i}.mp3")} for i in range(1995)]
+                with open(os.path.join(tmp_dir, ".sdn_history.json"), "w", encoding="utf-8") as f:
+                    json.dump(seed, f)
+                for i in range(20):
                     api.add_history({"title": f"Item {i}", "filepath": os.path.join(tmp_dir, f"f{i}.mp3")})
                 hist = api.get_history()
-                self.assertLessEqual(len(hist), 200)
+                self.assertEqual(len(hist), 2000)
 
     def test_clear_history(self):
         api = self._make_api()

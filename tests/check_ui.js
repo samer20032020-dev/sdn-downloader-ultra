@@ -21,5 +21,17 @@ function validateHtmlScripts(filePath, label) {
   console.log(`✅ ${label} JavaScript parsed successfully (${scripts.length} block)`);
 }
 
+function validateJsFile(filePath, label) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`File not found: ${filePath}`);
+  }
+  const source = fs.readFileSync(filePath, 'utf8');
+  new vm.Script(source, { filename: filePath });
+  console.log(`✅ ${label} JavaScript parsed successfully`);
+}
+
 validateHtmlScripts('ui/index.html', 'PC UI');
 validateHtmlScripts('www/index.html', 'Mobile UI');
+validateJsFile('www/android_bridge.js', 'Android Bridge');
+validateJsFile('extension/background.js', 'Extension Background');
+validateJsFile('extension/popup.js', 'Extension Popup');

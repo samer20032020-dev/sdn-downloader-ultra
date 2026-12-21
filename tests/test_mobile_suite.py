@@ -59,7 +59,7 @@ class TestMobileStructure(unittest.TestCase):
         self.assertIn('<meta name="capacitor" content="true">', self.html)
 
     def test_mobile_title(self):
-        self.assertIn("<title>SDN Ultra Mobile", self.html)
+        self.assertIn("<title>SDN ⚡</title>", self.html)
 
     def test_no_desktop_window_controls(self):
         """Mobile version must NOT have desktop window minimize/maximize/close controls"""
@@ -69,12 +69,13 @@ class TestMobileStructure(unittest.TestCase):
         self.assertNotIn('window-titlebar', self.html)
 
     def test_mobile_navbar_and_tabs(self):
-        self.assertIn('class="mobile-navbar"', self.html)
+        self.assertIn('class="bottom-dock"', self.html)
         self.assertIn('id="tabHome"', self.html)
-        self.assertIn('id="tabDownloads"', self.html)
-        self.assertIn('id="tabMusic"', self.html)
-        self.assertIn('id="tabYouTube"', self.html)
+        self.assertIn('id="tabFiles"', self.html)
         self.assertIn('id="tabSettings"', self.html)
+        self.assertIn('id="navHomeBtn"', self.html)
+        self.assertIn('id="navFilesBtn"', self.html)
+        self.assertIn('id="navSettingsBtn"', self.html)
 
 
 class TestMobileBridgeContract(unittest.TestCase):
@@ -96,27 +97,31 @@ class TestMobileBridgeContract(unittest.TestCase):
 
     def test_download_media_contract(self):
         self.assertIn('downloadMedia', self.java)
-        self.assertIn('window.androidInterface.downloadMedia', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.downloadMedia')
 
     def test_cancel_download_contract(self):
         self.assertIn('cancelDownload', self.java)
-        self.assertIn('window.androidInterface.cancelDownload', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.cancelDownload')
 
     def test_saf_folder_picker_contract(self):
         self.assertIn('pickFolder', self.java)
-        self.assertIn('window.androidInterface.pickFolder', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.pickFolder')
 
     def test_cookie_file_picker_contract(self):
         self.assertIn('pickCookieFile', self.java)
-        self.assertIn('window.androidInterface.pickCookieFile', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.pickCookieFile')
 
     def test_audio_library_contract(self):
         self.assertIn('listAudioFiles', self.java)
-        self.assertIn('window.androidInterface.listAudioFiles', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.listAudioFiles')
+
+    def test_video_library_contract(self):
+        self.assertIn('listVideoFiles', self.java)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.listVideoFiles')
 
     def test_delete_file_contract(self):
         self.assertIn('deleteFile', self.java)
-        self.assertIn('window.androidInterface.deleteFile', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.deleteFile')
 
     def test_youtube_integration_contract(self):
         self.assertIn('isYouTubeLoggedIn', self.java)
@@ -130,11 +135,11 @@ class TestMobileBridgeContract(unittest.TestCase):
 
     def test_open_downloads_contract(self):
         self.assertIn('openDownloads', self.java)
-        self.assertIn('window.androidInterface.openDownloads', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.openDownloads')
 
     def test_app_update_contract(self):
         self.assertIn('downloadUpdate', self.java)
-        self.assertIn('window.androidInterface.downloadUpdate', self.html)
+        self.assertRegex(self.html, r'window\.androidInterface\??\.downloadUpdate')
 
     def test_java_to_js_callbacks_implemented(self):
         """Ensure all callbacks invoked by MainActivity.java exist in www/index.html"""
@@ -172,31 +177,31 @@ class TestMobileFeaturesAndUI(unittest.TestCase):
         self.assertIn('id="btnPasteUrl"', self.html)
 
     def test_format_quality_elements(self):
-        self.assertIn('id="btnTypeVideo"', self.html)
-        self.assertIn('id="btnTypeAudio"', self.html)
-        self.assertIn('id="videoQualityGrid"', self.html)
-        self.assertIn('id="audioQualityGrid"', self.html)
+        self.assertIn('id="sheetTabVideo"', self.html)
+        self.assertIn('id="sheetTabAudio"', self.html)
+        self.assertIn('id="sheetVideoGrid"', self.html)
+        self.assertIn('id="sheetAudioGrid"', self.html)
         self.assertIn('id="turboSwitch"', self.html)
 
     def test_download_progress_card(self):
-        self.assertIn('id="progressCard"', self.html)
-        self.assertIn('id="progressBarFill"', self.html)
-        self.assertIn('id="progressPercentTxt"', self.html)
-        self.assertIn('id="progressStatusMsg"', self.html)
-        self.assertIn('id="btnCancelDownload"', self.html)
+        self.assertIn('id="homeProgressCard"', self.html)
+        self.assertIn('id="homeProgFill"', self.html)
+        self.assertIn('id="homeProgPct"', self.html)
+        self.assertIn('id="homeProgSpeed"', self.html)
+        self.assertIn('cancelActiveDownload()', self.html)
 
     def test_music_player_elements(self):
-        self.assertIn('id="playerDiscArt"', self.html)
-        self.assertIn('id="nowPlayingTitle"', self.html)
-        self.assertIn('id="nowPlayingArtist"', self.html)
+        self.assertIn('id="musicPlayerBox"', self.html)
+        self.assertIn('id="playerTitle"', self.html)
+        self.assertIn('id="playerArtist"', self.html)
         self.assertIn('id="audioSeekRange"', self.html)
-        self.assertIn('id="btnAudioPlayPause"', self.html)
+        self.assertIn('id="playPauseIcon"', self.html)
         self.assertIn('id="nativeAudioPlayer"', self.html)
 
     def test_settings_elements(self):
-        self.assertIn('id="currentSavePathTxt"', self.html)
-        self.assertIn('id="cookieStatusTxt"', self.html)
-        self.assertIn('id="appVersionTxt"', self.html)
+        self.assertIn('id="savePathLabel"', self.html)
+        self.assertIn('id="cookiePathLabel"', self.html)
+        self.assertIn('id="updateStatusLabel"', self.html)
 
 
 class TestMobileApkPackage(unittest.TestCase):
@@ -229,7 +234,7 @@ class TestMobileApkPackage(unittest.TestCase):
             names = set(apk.namelist())
             self.assertIn("assets/public/index.html", names)
             content = apk.read("assets/public/index.html").decode("utf-8", errors="replace")
-            self.assertIn("SDN Ultra Mobile", content)
+            self.assertIn("<title>SDN ⚡</title>", content)
             self.assertIn("androidInterface", content)
             self.assertNotIn("window-titlebar", content)
 

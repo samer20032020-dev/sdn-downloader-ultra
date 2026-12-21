@@ -16,6 +16,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-apk-build
+  cancel-in-progress: false
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -50,7 +54,7 @@ jobs:
 
       - name: Install Node dependencies & sync Capacitor Android
         run: |
-          npm install
+          npm ci
           npx cap sync android
 
       - name: Configure Release Signing
@@ -59,16 +63,27 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 --decode > android/app/sdn-release.p12
-            {
-              echo "storeFile=sdn-release.p12"
-              echo "storePassword=$STORE_PASSWORD"
-              echo "keyAlias=$KEY_ALIAS"
-              echo "keyPassword=$KEY_PASSWORD"
-            } > android/keystore.properties
+            python -c '
+          import os
+          def esc(v):
+              return v.replace("\\", "\\\\").replace(":", "\\:").replace("=", "\\=").replace("#", "\\#").replace("!", "\\!")
+          lines = [
+              "storeFile=sdn-release.p12",
+              "storePassword=" + esc(os.environ["STORE_PASSWORD"]),
+              "keyAlias=" + esc(os.environ["KEY_ALIAS"]),
+              "keyPassword=" + esc(os.environ["KEY_PASSWORD"]),
+          ]
+          with open("android/keystore.properties", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          '
             echo "RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+          elif [ "$EVENT_NAME" = "release" ]; then
+            echo "::error::Release signing secrets are required for release builds!"
+            exit 1
           else
             echo "RELEASE_SIGNING=false" >> "$GITHUB_ENV"
           fi
@@ -99,7 +114,13 @@ jobs:
           name: SDN_Downloader_Ultra_APK
           path: dist/SDN_Downloader_Ultra.apk
 
+      - name: Cleanup signing materials
+        if: always()
+        run: |
+          rm -f android/app/sdn-release.p12 android/keystore.properties
+
       - name: Attach APK to GitHub Release
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -140,14 +140,32 @@ def _resolve_via_doh(hostname: str) -> list[str]:
 
 def _doh_getaddrinfo(host: Any, port: Any, family: int = 0, type: int = 0, proto: int = 0, flags: int = 0) -> list[Any]:
     host_str = host.decode("ascii", errors="ignore") if isinstance(host, bytes) else str(host or "")
-    if _is_ip_or_local_host(host_str) or (family and family not in (socket.AF_UNSPEC, socket.AF_INET)):
+    host_key = host_str.strip().lower().rstrip(".")
+    if _is_ip_or_local_host(host_key) or (family and family not in (socket.AF_UNSPEC, socket.AF_INET)):
         return _ORIG_GETADDRINFO(host, port, family, type, proto, flags)
 
+    def _resolve_port_num(p: Any) -> int:
+        if isinstance(p, int):
+            return p
+        s = str(p or "").strip()
+        if s.isdigit():
+            return int(s)
+        if s:
+            try:
+                return socket.getservbyname(s)
+            except OSError:
+                return 0
+        return 0
+
     with _DOH_LOCK:
-        cached = _DOH_CACHE.get(host_str.lower())
+        cached = _DOH_CACHE.get(host_key)
         if cached and cached[0] > time.monotonic() and cached[1]:
-            p_num = int(port or 0) if str(port or "").isdigit() else 0
+            p_num = _resolve_port_num(port)
             return [(socket.AF_INET, type or socket.SOCK_STREAM, proto, "", (ip, p_num)) for ip in cached[1]]
+
+    # Bypass DoH when a proxy is configured so DNS isn't leaked outside the proxy
+    if any(os.environ.get(k) for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")):
+        return _ORIG_GETADDRINFO(host, port, family, type, proto, flags)
 
     result_box: list[Any] = []
     err_box: list[BaseException] = []
@@ -165,9 +183,9 @@ def _doh_getaddrinfo(host: Any, port: Any, family: int = 0, type: int = 0, proto
     if done.wait(timeout=2.0) and result_box:
         return result_box
 
-    ips = _resolve_via_doh(host_str)
+    ips = _resolve_via_doh(host_key)
     if ips:
-        p_num = int(port or 0) if str(port or "").isdigit() else 0
+        p_num = _resolve_port_num(port)
         return [(socket.AF_INET, type or socket.SOCK_STREAM, proto, "", (ip, p_num)) for ip in ips]
 
     if err_box:
@@ -508,7 +526,7 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
     if "members-only" in lowered or "login required" in lowered or "sign in to confirm" in lowered:
         return "🔐 يتطلب هذا المحتوى تسجيل الدخول. استخدم Cookies من المتصفح."
     if "unsupported url" in lowered:
-        return "❌ لم يتم العثور على ملف أو فيديو قابل للتنزيل في هذا الرابط."
+        return "❌ هذا الرابط غير مدعوم أو لم يتم العثور على ملف أو فيديو قابل للتنزيل فيه."
     if "redirect loop" in lowered or "too many redirects" in lowered or "exceeded 30 redirects" in lowered:
         return "🔄 الموقع يعيد توجيه الرابط بشكل دائري مستمر (Redirect Loop) أو يحجب الطلبات الآلية. جرب البروكسي أو الكوكيز من الإعدادات."
     if "403" in text or "forbidden" in lowered:
@@ -582,19 +600,30 @@ def save_cookies_to_netscape_file(cookies: list[Any], output_file: str) -> bool:
     default_expiry = now + 365 * 24 * 3600
 
     from http.cookies import BaseCookie
+    import tempfile
+
+    def _clean_ck_field(raw: Any) -> str:
+        return re.sub(r"[\t\r\n]+", "", str("" if raw is None else raw))
+
+    def _is_truthy(val: Any) -> bool:
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, str):
+            return val.strip().lower() in {"1", "true", "yes"}
+        return bool(val)
 
     for item in cookies or []:
         if isinstance(item, BaseCookie):
             for morsel in item.values():
-                name = getattr(morsel, "key", "")
-                val = getattr(morsel, "value", "")
+                name = _clean_ck_field(getattr(morsel, "key", ""))
+                val = _clean_ck_field(getattr(morsel, "value", ""))
                 if not name:
                     continue
-                domain = morsel.get("domain") or ".youtube.com"
+                domain = _clean_ck_field(morsel.get("domain") or ".youtube.com")
                 if not domain.startswith(".") and not domain.startswith("www"):
                     domain = "." + domain
-                path = morsel.get("path") or "/"
-                secure = "TRUE" if morsel.get("secure") else "FALSE"
+                path = _clean_ck_field(morsel.get("path") or "/")
+                secure = "TRUE" if _is_truthy(morsel.get("secure")) else "FALSE"
                 exp_raw = morsel.get("expires")
                 expires = default_expiry
                 if exp_raw:
@@ -613,15 +642,16 @@ def save_cookies_to_netscape_file(cookies: list[Any], output_file: str) -> bool:
                     sub = "TRUE" if domain.startswith(".") else "FALSE"
                     lines.append(f"{domain}\t{sub}\t{path}\t{secure}\t{expires}\t{name}\t{val}\n")
         elif isinstance(item, dict):
-            name = item.get("name") or item.get("key")
-            val = item.get("value") or item.get("val")
+            name = _clean_ck_field(item.get("name") or item.get("key") or "")
+            raw_val = item["value"] if "value" in item else item.get("val", "")
+            val = _clean_ck_field(raw_val)
             if not name:
                 continue
-            domain = item.get("domain") or ".youtube.com"
+            domain = _clean_ck_field(item.get("domain") or ".youtube.com")
             if not domain.startswith(".") and not domain.startswith("www"):
                 domain = "." + domain
-            path = item.get("path") or "/"
-            secure = "TRUE" if item.get("secure") else "FALSE"
+            path = _clean_ck_field(item.get("path") or "/")
+            secure = "TRUE" if _is_truthy(item.get("secure")) else "FALSE"
             exp_raw = item.get("expires")
             expires = default_expiry
             if exp_raw:
@@ -635,15 +665,15 @@ def save_cookies_to_netscape_file(cookies: list[Any], output_file: str) -> bool:
                 sub = "TRUE" if domain.startswith(".") else "FALSE"
                 lines.append(f"{domain}\t{sub}\t{path}\t{secure}\t{expires}\t{name}\t{val}\n")
         elif hasattr(item, "key") and hasattr(item, "value"):
-            name = getattr(item, "key", "")
-            val = getattr(item, "value", "")
+            name = _clean_ck_field(getattr(item, "key", ""))
+            val = _clean_ck_field(getattr(item, "value", ""))
             if not name:
                 continue
-            domain = getattr(item, "domain", None) or ".youtube.com"
+            domain = _clean_ck_field(getattr(item, "domain", None) or ".youtube.com")
             if not domain.startswith(".") and not domain.startswith("www"):
                 domain = "." + domain
-            path = getattr(item, "path", "/") or "/"
-            secure = "TRUE" if getattr(item, "secure", False) else "FALSE"
+            path = _clean_ck_field(getattr(item, "path", "/") or "/")
+            secure = "TRUE" if _is_truthy(getattr(item, "secure", False)) else "FALSE"
             key = (domain, path, name)
             if key not in seen:
                 seen.add(key)
@@ -655,8 +685,17 @@ def save_cookies_to_netscape_file(cookies: list[Any], output_file: str) -> bool:
 
     target_path = Path(output_file)
     target_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(target_path, "w", encoding="utf-8") as f:
-        f.writelines(lines)
+    fd, tmp_path = tempfile.mkstemp(prefix=".sdn_ck_", dir=str(target_path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.writelines(lines)
+        os.replace(tmp_path, target_path)
+    except Exception:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
     return True
 
 
@@ -848,7 +887,7 @@ def _curl_fetch_probe(url: str, proxy: str | None = None, referer: str | None = 
                     h_low = (p_u.hostname or "").lower()
                     with _DOH_LOCK:
                         doh_hit = _DOH_CACHE.get(h_low)
-                    if doh_hit and doh_hit[1]:
+                    if doh_hit and doh_hit[0] > time.monotonic() and doh_hit[1]:
                         port_n = p_u.port or (443 if p_u.scheme == "https" else 80)
                         cmd.extend(["--resolve", f"{h_low}:{port_n}:{doh_hit[1][0]}"])
                 except Exception:
@@ -1603,7 +1642,7 @@ def _write_ytdlp_state(state_path: str, checked_at: float, returncode: int, vers
 def _extract_ytdlp_wheel(wheel_path: str, target_dir: str) -> None:
     import zipfile
 
-    staging = target_dir + ".staging"
+    backup_dir = target_dir + ".old"
     shutil.rmtree(staging, ignore_errors=True)
     os.makedirs(staging, exist_ok=True)
     try:
@@ -1612,9 +1651,19 @@ def _extract_ytdlp_wheel(wheel_path: str, target_dir: str) -> None:
             if "yt_dlp/__init__.py" not in members:
                 raise RuntimeError("حزمة yt-dlp المنزّلة غير صالحة")
             archive.extractall(staging, members=members)
+        moved_old = False
         if os.path.isdir(target_dir):
-            shutil.rmtree(target_dir, ignore_errors=True)
-        os.replace(staging, target_dir)
+            shutil.rmtree(backup_dir, ignore_errors=True)
+            os.replace(target_dir, backup_dir)
+            moved_old = True
+        try:
+            os.replace(staging, target_dir)
+        except Exception:
+            if moved_old and os.path.isdir(backup_dir) and not os.path.exists(target_dir):
+                os.replace(backup_dir, target_dir)
+            raise
+        if moved_old:
+            shutil.rmtree(backup_dir, ignore_errors=True)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
@@ -1666,13 +1715,14 @@ def _update_ytdlp_frozen(state_path: str, force: bool) -> dict[str, Any]:
             with urllib.request.urlopen(wheel_request, timeout=180) as response, open(wheel_path, "wb") as output:
                 shutil.copyfileobj(response, output)
 
-            if wheel_sha256:
-                digest = hashlib.sha256()
-                with open(wheel_path, "rb") as handle:
-                    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                        digest.update(chunk)
-                if digest.hexdigest().lower() != wheel_sha256.lower():
-                    raise RuntimeError("فشل التحقق من بصمة حزمة yt-dlp")
+            if not wheel_sha256:
+                raise RuntimeError("تعذر التحقق من بصمة حزمة yt-dlp (SHA-256 مفقودة)")
+            digest = hashlib.sha256()
+            with open(wheel_path, "rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            if digest.hexdigest().lower() != wheel_sha256.lower():
+                raise RuntimeError("فشل التحقق من بصمة حزمة yt-dlp")
 
             _extract_ytdlp_wheel(wheel_path, _user_ytdlp_path())
 
@@ -1930,23 +1980,45 @@ def _apply_safe_custom_ytdlp_args(ydl_options: dict[str, Any], custom_args: str 
         tokens = shlex.split(raw, posix=True)
     except ValueError:
         tokens = raw.split()
-    blocked_flags = {
-        "--exec", "--exec-before-download", "-o", "--output", "-P", "--paths",
-        "-a", "--batch-file", "--cookies", "--cookies-from-browser",
-        "--config-location", "--config-locations", "--download-archive",
+    allowed_no_val = {
+        "--geo-bypass", "--no-playlist", "--yes-playlist", "--no-mtime", "--no-part",
+        "--continue", "-c", "--no-overwrites", "--force-overwrites", "--embed-metadata",
+        "--add-metadata", "--embed-thumbnail", "--embed-chapters", "--embed-subs",
+        "--write-subs", "--write-auto-subs", "--split-chapters", "--force-keyframes-at-cuts",
+        "--format-sort-force", "--prefer-free-formats", "--no-warnings", "--quiet", "-q",
+        "--ignore-errors", "-i", "--no-abort-on-error", "--live-from-start",
+        "--hls-use-mpegts", "--hls-prefer-native", "--hls-prefer-ffmpeg",
+    }
+    allowed_with_val = {
+        "--geo-bypass-country", "--playlist-start", "--playlist-end", "--playlist-items",
+        "--max-downloads", "--limit-rate", "-r", "--retries", "--fragment-retries",
+        "--concurrent-fragments", "-N", "--buffer-size", "--http-chunk-size",
+        "--socket-timeout", "--sleep-interval", "--max-sleep-interval", "--sub-langs",
+        "--convert-subs", "--sub-format", "--sponsorblock-mark", "--sponsorblock-remove",
+        "--merge-output-format", "--remux-video", "--recode-video", "--audio-format",
+        "--audio-quality", "--format-sort", "-S", "--wait-for-video", "--fixup",
     }
     filtered: list[str] = []
-    skip_next = False
-    for tok in tokens:
-        if skip_next:
-            skip_next = False
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        i += 1
+        if not tok.startswith("-"):
             continue
-        flag = tok.split("=", 1)[0].lower()
-        if flag in blocked_flags:
-            if "=" not in tok:
-                skip_next = True
-            continue
-        filtered.append(tok)
+        if "=" in tok:
+            flag_raw, val = tok.split("=", 1)
+            flag_key = flag_raw.lower() if flag_raw.startswith("--") else flag_raw
+            if flag_key in allowed_with_val:
+                filtered.append(f"{flag_raw}={val}")
+        else:
+            flag_key = tok.lower() if tok.startswith("--") else tok
+            if flag_key in allowed_no_val:
+                filtered.append(tok)
+            elif flag_key in allowed_with_val:
+                if i < len(tokens) and not tokens[i].startswith("-"):
+                    filtered.append(tok)
+                    filtered.append(tokens[i])
+                    i += 1
     if not filtered:
         return
     try:
@@ -1990,22 +2062,31 @@ class MediaDownloader:
         self.ffmpeg_path = get_ffmpeg_path()
         self._cancel_event = threading.Event()
         self._download_lock = threading.Lock()
+        self._proc_lock = threading.Lock()
+        self._active_procs: set[subprocess.Popen[Any]] = set()
         self._browser_sniffer = browser_sniffer
+
+    def _register_proc(self, proc: subprocess.Popen[Any]) -> None:
+        with self._proc_lock:
+            self._active_procs.add(proc)
+
+    def _unregister_proc(self, proc: subprocess.Popen[Any]) -> None:
+        with self._proc_lock:
+            self._active_procs.discard(proc)
 
     def cancel(self) -> bool:
         self._cancel_event.set()
-        import socket
-        try:
-            socket.setdefaulttimeout(0.5)
-        except Exception:
-            pass
-        try:
-            if os.name == "nt":
-                subprocess.run(["taskkill", "/F", "/T", "/IM", "ffmpeg.exe"], capture_output=True, timeout=1)
-            else:
-                subprocess.run(["pkill", "-9", "-f", "ffmpeg"], capture_output=True, timeout=1)
-        except Exception:
-            pass
+        with self._proc_lock:
+            procs = list(self._active_procs)
+        for proc in procs:
+            try:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            except Exception:
+                pass
         return True
 
     def fetch_info(
@@ -2069,7 +2150,7 @@ class MediaDownloader:
                         "cookie database",
                         "403",
                         "forbidden",
-                    )) or "youtube" in exc_str
+                    ))
                     if is_cookie_block:
                         try:
                             no_cookie_opts = dict(ydl_options)
@@ -2077,11 +2158,6 @@ class MediaDownloader:
                             no_cookie_opts.pop("cookiesfrombrowser", None)
                             with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
                                 info = ydl_clean.extract_info(normalized, download=False)
-                            if "page needs to be reloaded" in exc_str and cookie_session_file == get_youtube_session_cookie_path():
-                                try:
-                                    logout_youtube()
-                                except Exception:
-                                    pass
                         except Exception:
                             pass
 
@@ -2400,6 +2476,7 @@ class MediaDownloader:
         cur_pl_pos = [1]
         cur_pl_total = [requested_count if requested_count > 0 else int(option.get("playlist_count") or (50 if is_playlist else 1))]
         seen_track_ids: list[str] = []
+        notified_item_keys: set[str] = set()
         track_lock = threading.Lock()
 
         def _resolve_track_pos(info_dict: dict[str, Any]) -> tuple[int, int]:
@@ -2411,29 +2488,29 @@ class MediaDownloader:
                     seen_track_ids.append(raw_id)
                 pos = len(seen_track_ids) if seen_track_ids else 1
 
-            p_idx = info_dict.get("playlist_index")
-            if p_idx:
-                try:
-                    p_val = int(p_idx)
-                    if selected_indices and p_val in selected_indices:
-                        pos = selected_indices.index(p_val) + 1
-                    elif p_val > 0:
-                        pos = max(pos, p_val)
-                except Exception:
-                    pass
+                p_idx = info_dict.get("playlist_index")
+                if p_idx:
+                    try:
+                        p_val = int(p_idx)
+                        if selected_indices and p_val in selected_indices:
+                            pos = selected_indices.index(p_val) + 1
+                        elif p_val > 0:
+                            pos = max(pos, p_val)
+                    except Exception:
+                        pass
 
-            raw_tot = (
-                (len(selected_indices) if selected_indices else None)
-                or info_dict.get("n_entries")
-                or info_dict.get("playlist_count")
-                or requested_count
-                or option.get("playlist_count")
-                or 50
-            )
-            total = max(cur_pl_total[0], pos, int(raw_tot))
-            cur_pl_pos[0] = pos
-            cur_pl_total[0] = total
-            return (pos, total)
+                raw_tot = (
+                    (len(selected_indices) if selected_indices else None)
+                    or info_dict.get("n_entries")
+                    or info_dict.get("playlist_count")
+                    or requested_count
+                    or option.get("playlist_count")
+                    or 50
+                )
+                total = max(cur_pl_total[0], pos, int(raw_tot))
+                cur_pl_pos[0] = pos
+                cur_pl_total[0] = total
+                return (pos, total)
 
         def item_duplicate_filter(info_candidate: dict[str, Any], *, incomplete: bool = False) -> str | None:
             if self._cancel_event.is_set():
@@ -2444,7 +2521,7 @@ class MediaDownloader:
             existing_path = None
             if vid and vid in existing_disk_items:
                 existing_path = existing_disk_items[vid]
-            else:
+            elif not vid:
                 raw_t = info_candidate.get("title") or ""
                 clean_t = "".join(c for c in raw_t.lower() if c.isalnum())
                 if clean_t and clean_t in existing_disk_titles:
@@ -2479,7 +2556,9 @@ class MediaDownloader:
             if Path(normalized_path).suffix.lower() not in MEDIA_EXTENSIONS:
                 return
             with newly_lock:
-                if normalized_path not in newly_downloaded_files and normalized_path not in skipped_duplicate_files:
+                with skipped_lock:
+                    is_skipped = normalized_path in skipped_duplicate_files
+                if normalized_path not in newly_downloaded_files and not is_skipped:
                     newly_downloaded_files.append(normalized_path)
 
         def ydl_progress_hook(data: dict[str, Any]) -> None:
@@ -2582,10 +2661,17 @@ class MediaDownloader:
                     else:
                         status_callback(f"🎵 {cur_item_t}" if cur_item_t else "🎵 اكتمل التجهيز")
                 if item_complete_callback:
-                    try:
-                        item_complete_callback(p_idx, cur_item_t, captured_fp)
-                    except Exception:
-                        pass
+                    real_pl_idx = info_dict.get("playlist_index") or p_idx
+                    dedup_key = str(info_dict.get("id") or real_pl_idx or captured_fp or "")
+                    with track_lock:
+                        should_notify = dedup_key not in notified_item_keys
+                        if should_notify and dedup_key:
+                            notified_item_keys.add(dedup_key)
+                    if should_notify:
+                        try:
+                            item_complete_callback(real_pl_idx, cur_item_t, captured_fp)
+                        except Exception:
+                            pass
 
         ydl_options = _common_ydl_options(option.get("proxy"))
         ydl_options.update(
@@ -2627,8 +2713,8 @@ class MediaDownloader:
                     expanded_langs.append(f"{lg}.*")
             ydl_options["subtitleslangs"] = expanded_langs
             ydl_options["subtitlesformat"] = "srt/best"
-            # Subtitle download errors or 429 rate limits must never abort the video download
-            ydl_options["ignoreerrors"] = True
+            if is_playlist:
+                ydl_options["ignoreerrors"] = True
 
         rate_limit = option.get("ratelimit")
         if rate_limit and isinstance(rate_limit, (int, float)) and rate_limit > 0:
@@ -2756,16 +2842,14 @@ class MediaDownloader:
 
         def _cleanup_partial_files() -> None:
             try:
-                for part_f in glob.glob(os.path.join(save_dir, "**", "*.part"), recursive=True):
-                    try:
-                        os.remove(part_f)
-                    except Exception:
-                        pass
-                for ytdl_f in glob.glob(os.path.join(save_dir, "**", "*.ytdl"), recursive=True):
-                    try:
-                        os.remove(ytdl_f)
-                    except Exception:
-                        pass
+                if not os.path.isdir(target_save_dir):
+                    return
+                for fname in os.listdir(target_save_dir):
+                    if fname.endswith((".part", ".ytdl")) and (not run_token or run_token in fname):
+                        try:
+                            os.remove(os.path.join(target_save_dir, fname))
+                        except Exception:
+                            pass
             except Exception:
                 pass
 
@@ -2827,7 +2911,7 @@ class MediaDownloader:
                     "cookie database",
                     "403",
                     "forbidden",
-                )) or "youtube" in exc_str
+                ))
                 if is_cookie_block:
                     try:
                         no_cookie_opts = dict(ydl_options)
@@ -2836,11 +2920,6 @@ class MediaDownloader:
                         with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
                             info = ydl_clean.extract_info(active_url, download=True)
                         download_recovered = True
-                        if "page needs to be reloaded" in exc_str and cookie_session_file == get_youtube_session_cookie_path():
-                            try:
-                                logout_youtube()
-                            except Exception:
-                                pass
                     except DownloadCancelled:
                         _cleanup_partial_files()
                         raise
@@ -2924,24 +3003,32 @@ class MediaDownloader:
             if not download_recovered:
                 raise RuntimeError(clean_error_message(exc, url=url)) from exc
 
-        # Resolve any Windows temporary merge files locked briefly by antivirus/indexing
-        for temp_file in glob.glob(os.path.join(save_dir, "**", "*.temp.*"), recursive=True):
-            target = temp_file.replace(".temp.", ".")
-            for _ in range(5):
-                try:
-                    time.sleep(0.3)
-                    if os.path.exists(temp_file):
-                        if os.path.exists(target):
-                            try:
-                                os.remove(target)
-                            except Exception:
-                                pass
-                        os.replace(temp_file, target)
-                    if os.path.exists(target) and os.path.getsize(target) > 0:
-                        capture_path(target)
-                        break
-                except Exception:
-                    pass
+        # Resolve temporary merge files locked briefly by antivirus/indexing (scoped to current run)
+        if os.path.isdir(target_save_dir):
+            for fname in os.listdir(target_save_dir):
+                if ".temp." not in fname:
+                    continue
+                if run_token and run_token not in fname:
+                    continue
+                temp_file = os.path.join(target_save_dir, fname)
+                if not os.path.isfile(temp_file):
+                    continue
+                target = temp_file.replace(".temp.", ".")
+                for _ in range(5):
+                    try:
+                        time.sleep(0.3)
+                        if os.path.exists(temp_file):
+                            if os.path.exists(target):
+                                try:
+                                    os.remove(target)
+                                except Exception:
+                                    pass
+                            os.replace(temp_file, target)
+                        if os.path.exists(target) and os.path.getsize(target) > 0:
+                            capture_path(target)
+                            break
+                    except Exception:
+                        pass
 
         if not info and not captured_files:
             fatal_errors = [
@@ -3016,7 +3103,7 @@ class MediaDownloader:
                 no_cookie_opts.pop("cookiefile", None)
                 no_cookie_opts.pop("cookiesfrombrowser", None)
                 with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
-                    info = ydl_clean.extract_info(url, download=True)
+                    info = ydl_clean.extract_info(active_url, download=True)
                 for path in captured_files:
                     if os.path.isfile(path):
                         if path not in resolved_files:
@@ -3248,7 +3335,18 @@ class MediaDownloader:
                     except Exception:
                         pass
                     cmd.append(target_url)
-                    proc = subprocess.run(cmd, capture_output=True, timeout=600, creationflags=_NO_WINDOW)
+                    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_NO_WINDOW)
+                    self._register_proc(proc)
+                    try:
+                        proc.communicate(timeout=600)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.communicate()
+                    finally:
+                        self._unregister_proc(proc)
+                    if self._cancel_event.is_set():
+                        _remove_part()
+                        raise DownloadCancelled("Download cancelled by user")
                     if proc.returncode == 0 and os.path.isfile(part_path) and os.path.getsize(part_path) > 0:
                         with open(part_path, "rb") as chk_f:
                             head_bytes = chk_f.read(256)
@@ -3313,7 +3411,7 @@ class MediaDownloader:
             return
         try:
             for item in os.listdir(folder):
-                if item.startswith(prefix) and item.lower().endswith(('.srt', '.vtt')):
+                if (item == prefix or item.startswith(prefix + ".")) and item.lower().endswith(('.srt', '.vtt')):
                     srt_path = os.path.join(folder, item)
                     _trim_srt_file(srt_path, start_sec, end_sec)
         except Exception as ex:
@@ -3324,8 +3422,11 @@ class MediaDownloader:
         end_sec = parse_time_to_seconds(trim_end)
         if start_sec is None and end_sec is None:
             return
+        if start_sec is not None and end_sec is not None and end_sec <= start_sec:
+            return
 
         base, ext = os.path.splitext(file_path)
+        is_audio_ext = ext.lower() in AUDIO_EXTENSIONS
         trimmed_path = f"{base}.trimmed{ext}"
         command = [self.ffmpeg_path, "-y", "-i", file_path]
         if start_sec is not None and start_sec > 0:
@@ -3365,7 +3466,10 @@ class MediaDownloader:
         elif end_sec is not None:
             command_reencode.extend(["-to", str(end_sec)])
 
-        command_reencode.extend(["-map", "0", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-c:a", "copy", trimmed_path])
+        if is_audio_ext:
+            command_reencode.extend(["-map", "0:a", "-c:a", "libmp3lame" if ext.lower() == ".mp3" else "aac", "-b:a", "192k", trimmed_path])
+        else:
+            command_reencode.extend(["-map", "0", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-c:a", "copy", trimmed_path])
         try:
             res = subprocess.run(command_reencode, capture_output=True, timeout=300, creationflags=_NO_WINDOW)
             if res.returncode == 0 and os.path.isfile(trimmed_path) and os.path.getsize(trimmed_path) > 0:
@@ -3401,13 +3505,16 @@ def _trim_srt_file(srt_path: str, start_sec: float | None, end_sec: float | None
         except Exception:
             return 0.0
 
+    is_vtt = srt_path.lower().endswith(".vtt")
+
     def format_srt_time(sec: float) -> str:
-        sec = max(0.0, sec)
-        h = int(sec // 3600)
-        m = int((sec % 3600) // 60)
-        s = int(sec % 60)
-        ms = int(round((sec - int(sec)) * 1000))
-        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+        total_ms = max(0, int(round(sec * 1000)))
+        h = total_ms // 3600000
+        m = (total_ms % 3600000) // 60000
+        s = (total_ms % 60000) // 1000
+        ms = total_ms % 1000
+        sep = "." if is_vtt else ","
+        return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
     try:
         with open(srt_path, "r", encoding="utf-8-sig", errors="replace") as f:
@@ -3434,14 +3541,18 @@ def _trim_srt_file(srt_path: str, start_sec: float | None, end_sec: float | None
                 continue
 
             new_start = max(0.0, t_start - s_cut)
-            new_end = max(0.0, t_end - s_cut)
+            new_end = max(new_start, min(t_end, e_cut) - s_cut)
             time_line = f"{format_srt_time(new_start)} --> {format_srt_time(new_end)}"
             text_lines = lines[time_idx + 1:]
-            new_block = f"{counter}\n{time_line}\n" + "\n".join(text_lines)
+            if is_vtt:
+                new_block = f"{time_line}\n" + "\n".join(text_lines)
+            else:
+                new_block = f"{counter}\n{time_line}\n" + "\n".join(text_lines)
             new_blocks.append(new_block)
             counter += 1
 
-        trimmed_srt = "\n\n".join(new_blocks) + "\n"
+        prefix_hdr = "WEBVTT\n\n" if is_vtt else ""
+        trimmed_srt = prefix_hdr + "\n\n".join(new_blocks) + "\n"
         with open(srt_path, "w", encoding="utf-8") as f:
             f.write(trimmed_srt)
     except Exception as ex:
@@ -3454,7 +3565,7 @@ def parse_time_to_seconds(val: Any) -> float | None:
     if isinstance(val, (int, float)):
         return float(val) if val >= 0 else None
     val_str = str(val).strip()
-    if not val_str:
+    if not val_str or val_str.startswith("-"):
         return None
     if val_str.replace(".", "", 1).isdigit():
         try:
@@ -3466,9 +3577,13 @@ def parse_time_to_seconds(val: Any) -> float | None:
     try:
         if len(parts) == 2:
             mins, secs = float(parts[0]), float(parts[1])
+            if mins < 0 or secs < 0:
+                return None
             return mins * 60 + secs
         elif len(parts) == 3:
             hrs, mins, secs = float(parts[0]), float(parts[1]), float(parts[2])
+            if hrs < 0 or mins < 0 or secs < 0:
+                return None
             return hrs * 3600 + mins * 60 + secs
     except ValueError:
         pass

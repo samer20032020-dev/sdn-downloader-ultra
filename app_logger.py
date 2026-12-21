@@ -7,6 +7,7 @@ import os
 import sys
 import logging
 import logging.handlers
+import threading
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -21,46 +22,38 @@ except OSError:
 LOG_FILE = LOG_DIR / "sdn_app.log"
 LOG_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 LOG_BACKUP_COUNT = 3
+_LOGGER_INIT_LOCK = threading.Lock()
 
 # --- Advanced Logger Setup ---
 def setup_logger(name: str = "SDN") -> logging.Logger:
     """تهيئة مسجل متقدم مع تدوير تلقائي للملفات"""
     logger = logging.getLogger(name)
-    
-    if logger.handlers:
-        return logger
-    
-    logger.setLevel(logging.DEBUG)
-    logger.propagate = False
-    
-    # Formatter with full diagnostic info
-    formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(threadName)-14s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-    
-    # Rotating file handler (best-effort: a locked or unavailable log file must
-    # never crash the application or the test-suite imports).
-    try:
-        fh = logging.handlers.RotatingFileHandler(
-            LOG_FILE,
-            maxBytes=LOG_MAX_BYTES,
-            backupCount=LOG_BACKUP_COUNT,
-            encoding="utf-8"
+    with _LOGGER_INIT_LOCK:
+        if logger.handlers:
+            return logger
+        logger.setLevel(logging.DEBUG)
+        logger.propagate = False
+        formatter = logging.Formatter(
+            fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(threadName)-14s | %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S"
         )
-        fh.setLevel(logging.DEBUG)
-        fh.setFormatter(formatter)
-        logger.addHandler(fh)
-    except OSError as _log_file_error:
-        sys.stderr.write(f"[SDN] File logging unavailable ({_log_file_error}); using console only.\n")
-    
-    # Console handler (stderr only for warnings+)
-    ch = logging.StreamHandler(sys.stderr)
-    ch.setLevel(logging.WARNING)
-    ch.setFormatter(formatter)
-    logger.addHandler(ch)
-    
-    return logger
+        try:
+            fh = logging.handlers.RotatingFileHandler(
+                LOG_FILE,
+                maxBytes=LOG_MAX_BYTES,
+                backupCount=LOG_BACKUP_COUNT,
+                encoding="utf-8"
+            )
+            fh.setLevel(logging.DEBUG)
+            fh.setFormatter(formatter)
+            logger.addHandler(fh)
+        except OSError as _log_file_error:
+            sys.stderr.write(f"[SDN] File logging unavailable ({_log_file_error}); using console only.\n")
+        ch = logging.StreamHandler(sys.stderr)
+        ch.setLevel(logging.WARNING)
+        ch.setFormatter(formatter)
+        logger.addHandler(ch)
+        return logger
 
 
 def log_exception(logger: logging.Logger, msg: str = "حدث خطأ غير متوقع"):
