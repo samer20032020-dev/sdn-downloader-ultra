@@ -1,20 +1,31 @@
 # -*- coding: utf-8 -*-
-import unittest
-import os
 import json
+import os
+import shutil
 import tempfile
+import threading
+import unittest
 from pathlib import Path
+from unittest import mock
 from main import DownloaderBridgeAPI, YouTubeBrowserBridge
 
 
 class TestInPageAndPlaylistFeatures(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp(prefix="sdn_test_features_")
-        self.api = DownloaderBridgeAPI()
+        self._expanduser_patcher = mock.patch("os.path.expanduser", return_value=self.temp_dir)
+        self._expanduser_patcher.start()
+        self.addCleanup(self._expanduser_patcher.stop)
+        self.api = object.__new__(DownloaderBridgeAPI)
+        self.api._window = None
+        self.api.downloader = None
+        self.api._config_lock = threading.RLock()
+        self.api._history_lock = threading.RLock()
+        self.api._dl_state_lock = threading.RLock()
+        self.api._playlist_session_lock = threading.RLock()
         self.api.save_dir = self.temp_dir
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_bridge_methods(self):
@@ -27,9 +38,12 @@ class TestInPageAndPlaylistFeatures(unittest.TestCase):
         res = bridge.send_to_main("https://www.youtube.com/watch?v=unique123", auto_playlist_select=True)
         self.assertTrue(res['success'])
 
-        # Test open folder & locate file
-        bridge.open_folder(self.temp_dir)
-        bridge.locate_file(None)
+        # Test open folder & locate file without launching real File Explorer on a temp dir
+        with mock.patch("os.startfile", create=True) as mock_startfile, \
+                mock.patch("subprocess.Popen") as mock_popen:
+            bridge.open_folder(self.temp_dir)
+            bridge.locate_file(None)
+            self.assertTrue(mock_startfile.called or mock_popen.called)
 
     def test_check_duplicate_url_and_title(self):
         # Add item to history
