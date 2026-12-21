@@ -26,7 +26,10 @@ class TestAllSDNFeatures(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.ffmpeg_path = downloader.get_ffmpeg_path()
-        assert os.path.isfile(cls.ffmpeg_path), f"FFmpeg not found at {cls.ffmpeg_path}"
+
+    def _require_ffmpeg(self):
+        if not (self.ffmpeg_path and (os.path.isfile(self.ffmpeg_path) or shutil.which(self.ffmpeg_path))):
+            self.skipTest("ffmpeg is not available in this environment")
 
     # =========================================================================
     # FEATURE 1: URL Cleaning and Validation
@@ -260,6 +263,7 @@ class TestAllSDNFeatures(unittest.TestCase):
     # =========================================================================
     def test_07_music_scanner_and_transcoding(self):
         """Test recursive audio scanning and on-the-fly MP3 transcoding via FFmpeg."""
+        self._require_ffmpeg()
         api = object.__new__(main.DownloaderBridgeAPI)
         api._media_server = None
         api._media_port = 9876
@@ -311,6 +315,7 @@ class TestAllSDNFeatures(unittest.TestCase):
     # =========================================================================
     def test_08_media_trimming(self):
         """Test trimming audio/video files using FFmpeg."""
+        self._require_ffmpeg()
         with tempfile.TemporaryDirectory() as tmp_dir:
             # Generate a 5-second test video
             src_video = Path(tmp_dir) / "source_5s.mp4"
