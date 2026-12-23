@@ -5272,11 +5272,11 @@ def main():
     window = webview.create_window(
         title='SDN',
         url=html_file,
-        width=1040,
-        height=720,
-        min_size=(620, 560),
+        width=1100,
+        height=740,
+        min_size=(640, 560),
         resizable=True,
-        background_color='#080b14',
+        background_color='#09090b',
         js_api=api
     )
     api.set_window(window)
