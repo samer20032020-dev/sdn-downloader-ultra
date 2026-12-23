@@ -54,6 +54,8 @@ import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.getcapacitor.BridgeActivity;
@@ -149,8 +151,9 @@ public class MainActivity extends BridgeActivity {
 
     private final Map<String, JSONObject> resolvedSourceCache = new ConcurrentHashMap<>();
     private final Map<String, CachedInfoEntry> infoJsonCache = new ConcurrentHashMap<>();
-    private final Map<String, String> activeProcessIds = new ConcurrentHashMap<>();
-    private final Set<String> cancelledTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static final Map<String, String> activeProcessIds = new ConcurrentHashMap<>();
+    private static final Set<String> cancelledTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static final Set<String> enqueuedTasks = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Map<String, ScheduledFuture<?>> scheduledFutures = new ConcurrentHashMap<>();
 
     private static final ExecutorService MEDIA_EXECUTOR = Executors.newFixedThreadPool(3);
@@ -170,6 +173,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applySystemBarsTheme(true);
         handleIntent(getIntent());
         setupAndroidBridge();
         fetchExecutor.execute(() -> {
@@ -257,9 +261,32 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private void applySystemBarsTheme(boolean isDark) {
+        runOnUiThread(() -> {
+            try {
+                if (getWindow() == null) return;
+                int bgColor = isDark ? Color.parseColor("#080B14") : Color.parseColor("#F4F7FB");
+                getWindow().setStatusBarColor(bgColor);
+                getWindow().setNavigationBarColor(bgColor);
+                View decor = getWindow().getDecorView();
+                WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), decor);
+                if (controller != null) {
+                    controller.setAppearanceLightStatusBars(!isDark);
+                    controller.setAppearanceLightNavigationBars(!isDark);
+                }
+                if (bridge != null && bridge.getWebView() != null) {
+                    bridge.getWebView().setBackgroundColor(bgColor);
+                }
+            } catch (Exception e) {
+                Log.d(TAG, "applySystemBarsTheme skipped", e);
+            }
+        });
+    }
+
     private void setupAndroidBridge() {
         runOnUiThread(() -> {
             if (!bridgeAttached && bridge != null && bridge.getWebView() != null) {
+                bridge.getWebView().setBackgroundColor(Color.parseColor("#080B14"));
                 bridge.getWebView().getSettings().setAllowFileAccess(false);
                 bridge.getWebView().getSettings().setAllowContentAccess(true);
                 bridge.getWebView().addJavascriptInterface(new AndroidBridge(), "androidInterface");
@@ -269,6 +296,11 @@ public class MainActivity extends BridgeActivity {
     }
 
     public class AndroidBridge {
+        @JavascriptInterface
+        public void setSystemBarsTheme(boolean isDark) {
+            applySystemBarsTheme(isDark);
+        }
+
         @JavascriptInterface
         public void pickFolder() {
             runOnUiThread(() -> {
@@ -447,6 +479,12 @@ public class MainActivity extends BridgeActivity {
         public boolean cancelDownload() {
             boolean any = false;
             try {
+                for (String tid : enqueuedTasks) {
+                    if (tid != null && !tid.isEmpty()) {
+                        cancelledTasks.add(tid);
+                        any = true;
+                    }
+                }
                 for (Map.Entry<String, String> e : activeProcessIds.entrySet()) {
                     cancelledTasks.add(e.getKey());
                     try {
@@ -1889,6 +1927,7 @@ public class MainActivity extends BridgeActivity {
 
     private void enqueueMediaTask(String norm, String optionJson, String taskId) {
         cancelledTasks.remove(taskId);
+        if (taskId != null && !taskId.isEmpty()) enqueuedTasks.add(taskId);
         ACTIVE_DOWNLOAD_COUNT.incrementAndGet();
         MEDIA_EXECUTOR.execute(() -> {
             try {
@@ -1903,6 +1942,7 @@ public class MainActivity extends BridgeActivity {
             } finally {
                 activeProcessIds.remove(taskId);
                 cancelledTasks.remove(taskId);
+                if (taskId != null && !taskId.isEmpty()) enqueuedTasks.remove(taskId);
                 if (ACTIVE_DOWNLOAD_COUNT.decrementAndGet() <= 0) {
                     ACTIVE_DOWNLOAD_COUNT.set(0);
                     stopDownloadService();

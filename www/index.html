@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="capacitor" content="true">
-  <meta name="theme-color" content="#0B0F19">
+  <meta name="theme-color" content="#080B14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SDN">
@@ -15,40 +15,57 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <style>
+    /* ========================================================================
+       SDN MOBILE AURORA — MIDNIGHT AURORA (DARK) & PEARL AIR (LIGHT)
+       ======================================================================== */
     :root {
       color-scheme: dark;
-      --bg: #0B0F19;
-      --surface: #131927;
-      --surface-soft: #1B2336;
-      --border: rgba(255, 255, 255, 0.07);
-      --accent-1: #60A5FA;
-      --accent-2: #818CF8;
-      --accent-glow: rgba(96, 165, 250, 0.22);
+      --bg: #080B14;
+      --surface: #111829;
+      --surface-elev: #162036;
+      --surface-soft: #1A243C;
+      --glass: rgba(17, 24, 41, 0.84);
+      --border: rgba(148, 163, 184, 0.13);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --accent-1: #38BDF8;
+      --accent-2: #6366F1;
+      --accent-3: #A78BFA;
+      --accent-glow: rgba(56, 189, 248, 0.28);
       --green: #34D399;
+      --amber: #FBBF24;
       --red: #FB7185;
       --text: #F8FAFC;
       --sub: #94A3B8;
       --muted: #64748B;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     body.light-theme {
       color-scheme: light;
-      --bg: #F5F7FB;
+      --bg: #F4F7FB;
       --surface: #FFFFFF;
-      --surface-soft: #EEF2F8;
-      --border: rgba(15, 23, 42, 0.07);
-      --accent-1: #3B82F6;
-      --accent-2: #6366F1;
-      --accent-glow: rgba(59, 130, 246, 0.18);
+      --surface-elev: #FFFFFF;
+      --surface-soft: #EDF2F8;
+      --glass: rgba(255, 255, 255, 0.9);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.15);
+      --accent-1: #0284C7;
+      --accent-2: #4F46E5;
+      --accent-3: #7C3AED;
+      --accent-glow: rgba(2, 132, 199, 0.2);
+      --green: #059669;
+      --amber: #D97706;
+      --red: #E11D48;
       --text: #0F172A;
       --sub: #475569;
-      --muted: #94A3B8;
+      --muted: #64748B;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
     }
 
     * {
@@ -56,7 +73,7 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      font-family: 'Tajawal', 'Outfit', system-ui, -apple-system, sans-serif;
     }
 
     html, body {
@@ -65,16 +82,24 @@
       background: var(--bg);
       color: var(--text);
       overflow: hidden;
+      transition: background 0.28s ease, color 0.28s ease;
     }
 
-    /* Soft Ambient Glow */
+    /* Ambient Aurora Mesh */
     .soft-bg {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 85% 8%, rgba(96, 165, 250, 0.11), transparent 42%),
-                  radial-gradient(circle at 12% 78%, rgba(129, 140, 248, 0.09), transparent 45%);
+      background:
+        radial-gradient(circle at 86% 6%, rgba(56, 189, 248, 0.16), transparent 44%),
+        radial-gradient(circle at 12% 32%, rgba(99, 102, 241, 0.13), transparent 45%),
+        radial-gradient(circle at 75% 84%, rgba(52, 211, 153, 0.08), transparent 44%);
       z-index: 0;
+    }
+    body.light-theme .soft-bg {
+      background:
+        radial-gradient(circle at 86% 6%, rgba(2, 132, 199, 0.11), transparent 44%),
+        radial-gradient(circle at 12% 32%, rgba(79, 70, 229, 0.08), transparent 45%);
     }
 
     .app-shell {
@@ -83,15 +108,22 @@
       display: flex;
       flex-direction: column;
       height: 100vh;
+      height: 100dvh;
       width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
     }
 
-    /* Clean Airy Header */
+    /* ========================================================================
+       GLASS TOP HEADER
+       ======================================================================== */
     .top-header {
-      padding: calc(var(--safe-top) + 14px) 20px 10px;
+      padding: calc(var(--safe-top) + 12px) 18px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
     }
     .brand-row {
       display: flex;
@@ -99,37 +131,60 @@
       gap: 10px;
     }
     .brand-orb {
-      width: 36px;
-      height: 36px;
-      border-radius: 13px;
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 1rem;
-      box-shadow: 0 6px 18px var(--accent-glow);
+      font-size: 1.04rem;
+      box-shadow: 0 8px 20px var(--accent-glow);
     }
-    .brand-name { font-size: 1.15rem; font-weight: 900; letter-spacing: 0.2px; }
-    .hdr-actions { display: flex; align-items: center; gap: 8px; }
+    .brand-title-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .brand-name {
+      font-family: 'Outfit', 'Tajawal', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-ver-tag {
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--accent-1);
+    }
+    .hdr-actions { display: flex; align-items: center; gap: 7px; }
+
     .soft-update-pill {
       display: none;
-      border: none;
+      border: 1px solid rgba(52, 211, 153, 0.45);
       border-radius: 999px;
       background: rgba(52, 211, 153, 0.16);
-      border: 1px solid rgba(52, 211, 153, 0.4);
       color: var(--green);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 800;
       padding: 6px 12px;
       align-items: center;
       gap: 5px;
       cursor: pointer;
+      animation: pulseSoft 1.8s ease-in-out infinite alternate;
     }
     .soft-icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--sub);
@@ -137,51 +192,109 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
+      transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
+    .soft-icon-btn:active { transform: scale(0.92); color: var(--accent-1); }
 
-    /* Scroll Viewport */
+    /* ========================================================================
+       SCROLLABLE MAIN CANVAS
+       ======================================================================== */
     .main-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 8px 18px calc(92px + var(--safe-bottom));
+      padding: 6px 16px calc(98px + var(--safe-bottom));
+      -webkit-overflow-scrolling: touch;
     }
+    .main-scroll::-webkit-scrollbar { width: 0; }
+
     .tab-view {
       display: none;
       flex-direction: column;
-      gap: 18px;
+      gap: 15px;
       animation: softFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tab-view.active { display: flex; }
+
     @keyframes softFade {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes pulseSoft {
+      from { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.25); }
+      to { box-shadow: 0 0 14px 2px rgba(52, 211, 153, 0.42); }
+    }
+    @keyframes shimmerBar {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes eqWave {
+      from { height: 5px; }
+      to { height: 16px; }
+    }
 
-    /* Hero Greeting + Clean Search Pill */
-    .hero-block {
-      padding: 8px 2px 2px;
+    /* ========================================================================
+       AURORA HERO SPOTLIGHT & OMNI INPUT
+       ======================================================================== */
+    .aurora-hero-card {
+      position: relative;
+      border-radius: 26px;
+      padding: 18px 16px 16px;
+      background:
+        linear-gradient(145deg, rgba(56, 189, 248, 0.11), rgba(99, 102, 241, 0.08) 55%, transparent),
+        var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .hero-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
     }
     .hero-block h1 {
-      font-size: 1.38rem;
+      font-size: 1.32rem;
       font-weight: 900;
-      line-height: 1.35;
-      margin-bottom: 4px;
+      line-height: 1.3;
+      letter-spacing: -0.2px;
     }
     .hero-block p {
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       color: var(--sub);
+      margin-top: 3px;
+    }
+    .hero-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--accent-1);
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .soft-input-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 7px 14px 7px 7px;
+      background: var(--bg);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 6px 12px 6px 6px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+      gap: 6px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .soft-input-bar:focus-within {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
     }
     .soft-input-bar input {
       flex: 1;
@@ -190,17 +303,36 @@
       outline: none;
       background: transparent;
       color: var(--text);
-      font-size: 0.92rem;
-      padding: 7px 2px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 8px 2px;
     }
     .soft-input-bar input::placeholder { color: var(--muted); }
-    .clear-btn { display: none; border: none; background: transparent; color: var(--muted); font-size: 0.95rem; padding: 4px; cursor: pointer; }
+    .clear-btn {
+      display: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.96rem;
+      padding: 4px;
+      cursor: pointer;
+    }
     .clear-btn.visible { display: block; }
-    .paste-txt-btn { border: none; background: transparent; color: var(--accent-1); font-weight: 800; font-size: 0.84rem; padding: 6px; cursor: pointer; }
+    .paste-txt-btn {
+      border: none;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-1);
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 7px 11px;
+      border-radius: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     .go-circle-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 16px;
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
       border: none;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
       color: #fff;
@@ -209,27 +341,40 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 6px 16px var(--accent-glow);
+      box-shadow: 0 8px 18px var(--accent-glow);
       flex-shrink: 0;
+      transition: transform 0.15s ease;
     }
+    .go-circle-btn:active { transform: scale(0.93); }
 
-    /* Clipboard Suggestion Chip */
+    /* Clipboard Smart Pill */
     .clip-pill {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 15px;
+      padding: 12px 14px;
       border-radius: 18px;
       background: var(--surface);
-      border: 1px solid rgba(96, 165, 250, 0.35);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      box-shadow: var(--shadow);
+      animation: softFade 0.22s ease;
     }
     .clip-pill.show { display: flex; }
     .clip-pill-info { min-width: 0; flex: 1; }
-    .clip-pill-info strong { font-size: 0.8rem; color: var(--accent-1); display: block; }
-    .clip-pill-info small { font-size: 0.72rem; color: var(--sub); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; }
+    .clip-pill-info strong { font-size: 0.78rem; color: var(--accent-1); display: block; }
+    .clip-pill-info small {
+      font-size: 0.72rem;
+      color: var(--sub);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      direction: ltr;
+      text-align: right;
+    }
 
-    /* Soft Platform Quick Row (4 Calm Chips) */
+    /* Platform Launchpad Grid */
     .quick-sites {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -238,25 +383,59 @@
     .site-tile {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 13px 6px;
+      border-radius: 20px;
+      padding: 13px 6px 11px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       cursor: pointer;
-      transition: transform 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease;
     }
-    .site-tile:active { transform: scale(0.95); }
-    .site-tile i { font-size: 1.25rem; }
-    .site-tile span { font-size: 0.74rem; font-weight: 700; color: var(--sub); }
+    .site-tile:active { transform: scale(0.94); border-color: var(--accent-1); }
+    .site-ico-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.18rem;
+    }
+    .site-tile span { font-size: 0.73rem; font-weight: 800; color: var(--sub); }
 
-    /* Calm Card Container */
+    /* Quick Utility Strip (Batch + Folder) */
+    .quick-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .quick-strip-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 0.79rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .quick-strip-btn:active { transform: scale(0.96); border-color: var(--accent-1); }
+
+    /* ========================================================================
+       CARDS, PROGRESS & MEDIA ROWS
+       ======================================================================== */
     .soft-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 16px;
+      padding: 15px;
+      box-shadow: var(--shadow);
     }
     .card-hdr {
       display: flex;
@@ -264,32 +443,46 @@
       align-items: center;
       margin-bottom: 12px;
     }
-    .card-hdr strong { font-size: 0.9rem; font-weight: 800; }
-    .card-hdr span { font-size: 0.76rem; color: var(--accent-1); font-weight: 700; cursor: pointer; }
+    .card-hdr strong { font-size: 0.92rem; font-weight: 900; }
+    .card-hdr span { font-size: 0.78rem; color: var(--accent-1); font-weight: 800; cursor: pointer; }
 
-    /* Active Progress Bar */
     .prog-card {
       display: none;
       flex-direction: column;
-      gap: 9px;
-      background: var(--surface);
-      border: 1px solid rgba(96, 165, 250, 0.3);
-      border-radius: 20px;
+      gap: 10px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.1), transparent), var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-radius: 22px;
       padding: 15px;
+      box-shadow: var(--shadow);
     }
     .prog-card.show { display: flex; }
-    .prog-track { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
-    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); border-radius: 999px; transition: width 0.25s ease; }
+    .prog-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--green));
+      background-size: 200% 100%;
+      animation: shimmerBar 2s linear infinite;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
 
-    /* Clean List Rows */
     .media-row {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
+      gap: 11px;
+      padding: 12px 13px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
+      transition: border-color 0.16s ease;
     }
     .media-ico {
       width: 42px;
@@ -303,34 +496,69 @@
       font-size: 1rem;
       flex-shrink: 0;
     }
+    .media-ico.audio { background: rgba(167, 139, 250, 0.14); color: var(--accent-3); }
     .media-txt { flex: 1; min-width: 0; }
-    .media-txt strong { display: block; font-size: 0.86rem; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.45; }
-    .media-txt small { display: block; font-size: 0.73rem; color: var(--sub); margin-top: 2px; }
+    .media-txt strong {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 800;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+    .media-txt small {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+
+    .status-chip {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .status-chip.done { background: rgba(52, 211, 153, 0.14); color: var(--green); }
+    .status-chip.active { background: rgba(56, 189, 248, 0.14); color: var(--accent-1); }
+    .status-chip.queued { background: rgba(251, 191, 36, 0.14); color: var(--amber); }
+    .status-chip.stopped { background: rgba(251, 113, 133, 0.14); color: var(--red); }
 
     .soft-btn {
-      border: none;
+      border: 1px solid var(--border);
       background: var(--surface-soft);
       color: var(--text);
       padding: 7px 12px;
       border-radius: 12px;
       font-size: 0.76rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
+      transition: transform 0.14s ease;
     }
+    .soft-btn:active { transform: scale(0.94); }
     .soft-btn.primary {
+      border-color: transparent;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
       color: #fff;
     }
-    .soft-btn.danger { color: var(--red); }
+    .soft-btn.danger {
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.25);
+      color: var(--red);
+    }
 
-    /* Segmented Tabs (Files Page) */
+    /* ========================================================================
+       FILES HUB & STUDIO AUDIO PLAYER
+       ======================================================================== */
     .seg-bar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: var(--surface);
       padding: 5px;
-      border-radius: 16px;
+      border-radius: 17px;
       border: 1px solid var(--border);
     }
     .seg-tab {
@@ -338,28 +566,81 @@
       background: transparent;
       color: var(--sub);
       padding: 9px 4px;
-      border-radius: 12px;
+      border-radius: 13px;
       font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
     .seg-tab.active {
-      background: var(--surface-soft);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.14));
       color: var(--accent-1);
     }
 
-    /* Minimal Audio Player */
+    .files-search-wrap {
+      position: relative;
+    }
+    .files-search-wrap i {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 0.82rem;
+      pointer-events: none;
+    }
+    .files-search-wrap input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 10px 36px 10px 12px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .files-search-wrap input:focus { border-color: var(--accent-1); }
+
     .mini-player {
       display: none;
       flex-direction: column;
-      gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 14px;
+      gap: 10px;
+      background: linear-gradient(145deg, rgba(129, 140, 248, 0.14), rgba(56, 189, 248, 0.08)), var(--surface);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      border-radius: 22px;
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+    .audio-eq {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 16px;
+    }
+    .audio-eq span {
+      width: 3px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent-1);
+    }
+    .mini-player.is-playing .audio-eq span:nth-child(1) { animation: eqWave 0.55s ease-in-out infinite alternate; }
+    .mini-player.is-playing .audio-eq span:nth-child(2) { animation: eqWave 0.75s ease-in-out infinite alternate 0.15s; }
+    .mini-player.is-playing .audio-eq span:nth-child(3) { animation: eqWave 0.6s ease-in-out infinite alternate 0.25s; }
+
+    /* ========================================================================
+       SETTINGS CARDS
+       ======================================================================== */
+    .update-hero-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.12)), var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    /* Simple Clean Settings Rows */
     .set-list { display: flex; flex-direction: column; }
     .set-item {
       display: flex;
@@ -370,8 +651,29 @@
       border-bottom: 1px solid var(--border);
     }
     .set-item:last-child { border-bottom: none; }
-    .set-item-txt strong { display: block; font-size: 0.88rem; font-weight: 800; }
-    .set-item-txt small { display: block; font-size: 0.74rem; color: var(--sub); margin-top: 2px; }
+    .set-item-lead { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+    .set-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      flex-shrink: 0;
+    }
+    .set-item-txt { min-width: 0; }
+    .set-item-txt strong { display: block; font-size: 0.87rem; font-weight: 800; }
+    .set-item-txt small {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--sub);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -394,12 +696,7 @@
       font-weight: 800;
       cursor: pointer;
     }
-    .adv-panel {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 10px;
-    }
+    .adv-panel { display: none; flex-direction: column; gap: 11px; margin-top: 10px; }
     .adv-panel.open { display: flex; }
 
     .field-input {
@@ -412,49 +709,76 @@
       font-size: 0.82rem;
       outline: none;
     }
+    .field-input:focus { border-color: var(--accent-1); }
 
-    /* Calm 3-Tab Floating Pill Bottom Navigation */
+    /* ========================================================================
+       FROSTED FLOATING BOTTOM DOCK
+       ======================================================================== */
     .bottom-dock {
       position: fixed;
       bottom: calc(12px + var(--safe-bottom));
-      left: 18px;
-      right: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
+      left: 16px;
+      right: 16px;
+      max-width: 528px;
+      margin: 0 auto;
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
       padding: 6px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      gap: 4px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.34);
       z-index: 80;
     }
     .dock-btn {
+      position: relative;
       border: none;
       background: transparent;
       color: var(--muted);
       padding: 9px 4px;
-      border-radius: 18px;
+      border-radius: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 800;
       cursor: pointer;
-      transition: 0.2s;
+      transition: all 0.2s ease;
     }
     .dock-btn i { font-size: 1.08rem; }
     .dock-btn.active {
-      background: var(--surface-soft);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.14));
       color: var(--accent-1);
     }
+    .dock-badge {
+      position: absolute;
+      top: 5px;
+      left: calc(50% - 22px);
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent-1);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
 
-    /* Soft Bottom Sheet Picker */
+    /* ========================================================================
+       BOTTOM SHEETS
+       ======================================================================== */
     .sheet-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.58);
-      backdrop-filter: blur(6px);
+      background: rgba(4, 7, 15, 0.64);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -463,37 +787,39 @@
     .sheet-overlay.open { display: flex; }
     .bottom-sheet {
       width: 100%;
-      max-width: 520px;
-      max-height: 88vh;
+      max-width: 540px;
+      max-height: 90vh;
       overflow-y: auto;
       background: var(--surface);
-      border-top-left-radius: 28px;
-      border-top-right-radius: 28px;
-      border-top: 1px solid var(--border);
+      border-top-left-radius: 30px;
+      border-top-right-radius: 30px;
+      border-top: 1px solid var(--border-strong);
       padding: 12px 18px calc(22px + var(--safe-bottom));
-      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes slideUp {
-      from { transform: translateY(35px); opacity: 0; }
+      from { transform: translateY(36px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .sheet-bar { width: 38px; height: 4px; border-radius: 999px; background: var(--muted); opacity: 0.4; margin: 0 auto 14px; }
+    .sheet-bar { width: 42px; height: 4px; border-radius: 999px; background: var(--muted); opacity: 0.4; margin: 0 auto 14px; }
 
-    .sheet-thumb { width: 82px; height: 54px; border-radius: 12px; object-fit: cover; background: var(--surface-soft); display: none; flex-shrink: 0; }
-    .fmt-pills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 10px; }
+    .sheet-thumb { width: 92px; height: 58px; border-radius: 13px; object-fit: cover; background: var(--surface-soft); display: none; flex-shrink: 0; border: 1px solid var(--border); }
+    .fmt-pills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 11px; }
     .q-choice {
       background: var(--surface-soft);
-      border: 1.5px solid transparent;
-      border-radius: 16px;
-      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 17px;
+      padding: 12px 10px;
       text-align: center;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
-    .q-choice strong { display: block; font-size: 0.85rem; }
+    .q-choice strong { display: block; font-size: 0.87rem; font-weight: 900; }
     .q-choice small { font-size: 0.71rem; color: var(--sub); }
     .q-choice.selected {
       border-color: var(--accent-1);
-      background: rgba(96, 165, 250, 0.14);
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.12);
     }
 
     .cta-primary {
@@ -510,8 +836,9 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 8px 22px var(--accent-glow);
+      box-shadow: 0 10px 24px var(--accent-glow);
     }
+    .cta-primary:active { transform: scale(0.98); }
 
     .playlist-box { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; margin-top: 10px; }
     .pl-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface-soft); border-radius: 12px; font-size: 0.78rem; font-weight: 700; }
@@ -520,9 +847,9 @@
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .soft-chip {
       background: var(--surface-soft); border: 1px solid var(--border); color: var(--sub);
-      padding: 6px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; cursor: pointer;
     }
-    .soft-chip.on { background: rgba(96, 165, 250, 0.16); border-color: var(--accent-1); color: var(--accent-1); }
+    .soft-chip.on { background: rgba(56, 189, 248, 0.16); border-color: var(--accent-1); color: var(--accent-1); }
 
     /* Toast */
     .toast-box {
@@ -531,23 +858,24 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 350;
-      width: 88%;
-      max-width: 360px;
+      width: 90%;
+      max-width: 380px;
       pointer-events: none;
     }
     .toast-msg {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(56, 189, 248, 0.34);
       color: var(--text);
       padding: 11px 16px;
       border-radius: 999px;
       font-size: 0.8rem;
-      font-weight: 700;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+      animation: softFade 0.2s ease;
     }
   </style>
 </head>
@@ -555,67 +883,89 @@
   <div class="soft-bg"></div>
 
   <div class="app-shell">
-    <!-- Minimal Soft Header -->
+    <!-- Glass Header -->
     <header class="top-header">
       <div class="brand-row">
         <div class="brand-orb"><i class="fas fa-bolt"></i></div>
-        <span class="brand-name">SDN</span>
+        <div class="brand-title-wrap">
+          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">ULTRA</span></span>
+        </div>
       </div>
       <div class="hdr-actions">
         <button class="soft-update-pill" id="mobileUpdateBtn" type="button" onclick="triggerDirectUpdate()">
           <i class="fas fa-arrow-up"></i><span id="mobileUpdateBtnTxt">تحديث</span>
         </button>
-        <button class="soft-icon-btn" type="button" onclick="toggleSoftTheme()" title="المظهر"><i class="fas fa-circle-half-stroke"></i></button>
+        <button class="soft-icon-btn" type="button" onclick="openBatchModal()" title="دفعة روابط"><i class="fas fa-layer-group"></i></button>
+        <button class="soft-icon-btn" type="button" onclick="toggleSoftTheme()" title="المظهر"><i class="fas fa-sun" id="hdrThemeIco"></i></button>
       </div>
     </header>
 
     <!-- Scrollable Pages -->
     <main class="main-scroll">
 
-      <!-- TAB 1: HOME (الرئيسية الناعمة والبسيطة) -->
+      <!-- TAB 1: HOME -->
       <section class="tab-view active" id="tabHome">
-        <div class="hero-block">
-          <h1>نزّل ما تحب بلمسة واحدة</h1>
-          <p>ألصق أي رابط فيديو أو صوت، أو تصفح مباشرة.</p>
+        <div class="aurora-hero-card">
+          <div class="hero-top-row">
+            <div class="hero-block">
+              <h1>نزّل أي فيديو بلمسة</h1>
+              <p>ألصق رابطاً من أي موقع أو تصفح مباشرة</p>
+            </div>
+            <span class="hero-stat-pill" id="homeStatsPill"><i class="fas fa-bolt"></i> جاهز</span>
+          </div>
+
+          <div class="soft-input-bar">
+            <input id="urlInput" type="text" placeholder="ألصق الرابط هنا أو ابحث..." autocomplete="off">
+            <button class="clear-btn" id="btnClearUrl" type="button"><i class="fas fa-times-circle"></i></button>
+            <button class="paste-txt-btn" id="btnPasteUrl" type="button">لصق</button>
+            <button class="go-circle-btn" type="button" onclick="handleTopBarSubmit()"><i class="fas fa-arrow-down"></i></button>
+          </div>
         </div>
 
-        <div class="soft-input-bar">
-          <input id="urlInput" type="text" placeholder="ألصق الرابط هنا أو ابحث..." autocomplete="off">
-          <button class="clear-btn" id="btnClearUrl" type="button"><i class="fas fa-times-circle"></i></button>
-          <button class="paste-txt-btn" id="btnPasteUrl" type="button">لصق</button>
-          <button class="go-circle-btn" type="button" onclick="handleTopBarSubmit()"><i class="fas fa-arrow-down"></i></button>
-        </div>
-
-        <!-- Clipboard Banner (Auto) -->
+        <!-- Auto Clipboard Banner -->
         <div class="clip-pill" id="clipBanner">
           <div class="clip-pill-info">
-            <strong>رابط منسوخ جاهز</strong>
+            <strong>رابط منسوخ جاهز للتنزيل</strong>
             <small id="clipBannerUrl"></small>
           </div>
           <button class="soft-btn primary" type="button" onclick="useClipboardBannerUrl()">تنزيل</button>
         </div>
 
-        <!-- 4 Simple Clean Shortcuts -->
+        <!-- Platform Launchpad -->
         <div class="quick-sites">
           <div class="site-tile" onclick="launchSnifferBrowser('https://www.youtube.com')">
-            <i class="fab fa-youtube" style="color:#EF4444;"></i><span>YouTube</span>
+            <div class="site-ico-circle" style="background:rgba(239,68,68,0.14); color:#EF4444;"><i class="fab fa-youtube"></i></div>
+            <span>YouTube</span>
           </div>
           <div class="site-tile" onclick="launchSnifferBrowser('https://www.tiktok.com')">
-            <i class="fab fa-tiktok" style="color:var(--text);"></i><span>TikTok</span>
+            <div class="site-ico-circle" style="background:rgba(56,189,248,0.14); color:var(--text);"><i class="fab fa-tiktok"></i></div>
+            <span>TikTok</span>
           </div>
           <div class="site-tile" onclick="launchSnifferBrowser('https://www.instagram.com')">
-            <i class="fab fa-instagram" style="color:#EC4899;"></i><span>Instagram</span>
+            <div class="site-ico-circle" style="background:rgba(236,72,153,0.14); color:#EC4899;"><i class="fab fa-instagram"></i></div>
+            <span>Instagram</span>
           </div>
           <div class="site-tile" onclick="launchSnifferBrowser('https://www.google.com')">
-            <i class="fas fa-compass" style="color:var(--accent-1);"></i><span>المتصفح</span>
+            <div class="site-ico-circle" style="background:rgba(99,102,241,0.14); color:var(--accent-1);"><i class="fas fa-compass"></i></div>
+            <span>المتصفح</span>
           </div>
+        </div>
+
+        <!-- Quick Utility Strip -->
+        <div class="quick-strip">
+          <button class="quick-strip-btn" type="button" onclick="openBatchModal()">
+            <i class="fas fa-list-ul" style="color:var(--accent-1);"></i><span>دفعة روابط (.txt)</span>
+          </button>
+          <button class="quick-strip-btn" type="button" onclick="openSystemDownloadsFolder()">
+            <i class="fas fa-folder-open" style="color:var(--green);"></i><span>مجلد التنزيلات</span>
+          </button>
         </div>
 
         <!-- Active Download Card -->
         <div class="prog-card" id="homeProgressCard">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong id="homeProgTitle" style="font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">جاري التنزيل...</strong>
-            <span id="homeProgPct" style="color:var(--accent-1); font-weight:900; font-size:0.86rem;">0%</span>
+            <strong id="homeProgTitle" style="font-size:0.86rem; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">جاري التنزيل...</strong>
+            <span id="homeProgPct" class="status-chip active">0%</span>
           </div>
           <div class="prog-track"><div class="prog-fill" id="homeProgFill"></div></div>
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; color:var(--sub);">
@@ -624,17 +974,17 @@
           </div>
         </div>
 
-        <!-- Clean Recent Downloads (Max 3) -->
+        <!-- Recent Downloads -->
         <div class="soft-card" id="homeRecentWrap" style="display:none;">
           <div class="card-hdr">
             <strong>الأخيرة</strong>
-            <span onclick="switchTab('tabFiles', document.getElementById('navFilesBtn'))">عرض الكل</span>
+            <span onclick="switchTab('tabFiles', document.getElementById('navFilesBtn'))">عرض الكل <i class="fas fa-chevron-left" style="font-size:0.68rem;"></i></span>
           </div>
           <div id="homeRecentList" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
       </section>
 
-      <!-- TAB 2: FILES (ملفاتي) -->
+      <!-- TAB 2: FILES HUB -->
       <section class="tab-view" id="tabFiles">
         <div class="seg-bar">
           <button class="seg-tab active" id="ftAllBtn" type="button" onclick="setFilesFilter('all', this)">الكل</button>
@@ -642,26 +992,32 @@
           <button class="seg-tab" id="ftAudioBtn" type="button" onclick="setFilesFilter('audio', this)">صوتيات</button>
         </div>
 
+        <div class="files-search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="text" id="filesSearchInp" placeholder="ابحث في التنزيلات والملفات..." oninput="onFilesSearchInput(this.value)">
+        </div>
+
         <div class="mini-player" id="musicPlayerBox">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div class="media-ico"><i class="fas fa-music"></i></div>
+            <div class="media-ico audio"><i class="fas fa-music"></i></div>
             <div style="flex:1; min-width:0;">
               <strong id="playerTitle" style="font-size:0.86rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</strong>
               <small id="playerArtist" style="font-size:0.72rem; color:var(--sub);">مكتبة SDN</small>
             </div>
+            <div class="audio-eq" aria-hidden="true"><span></span><span></span><span></span></div>
             <button class="soft-btn" type="button" onclick="prevAudioTrack()"><i class="fas fa-backward-step"></i></button>
             <button class="soft-btn primary" type="button" onclick="toggleAudioPlayback()"><i class="fas fa-play" id="playPauseIcon"></i></button>
             <button class="soft-btn" type="button" onclick="nextAudioTrack()"><i class="fas fa-forward-step"></i></button>
           </div>
           <input type="range" id="audioSeekRange" value="0" min="0" max="100" style="width:100%; accent-color:var(--accent-1);">
-          <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--sub);">
+          <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--sub); font-weight:700;">
             <span id="audioCurrentTime">00:00</span><span id="audioTotalDuration">00:00</span>
           </div>
           <audio id="nativeAudioPlayer" preload="metadata"></audio>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <small style="color:var(--sub); font-weight:700;">التنزيلات والملفات</small>
+          <small style="color:var(--sub); font-weight:800;">التنزيلات والملفات</small>
           <div style="display:flex; gap:6px;">
             <button class="soft-btn" type="button" onclick="openSystemDownloadsFolder()">📁 المجلد</button>
             <button class="soft-btn danger" type="button" onclick="clearFinishedQueue()">مسح السجل</button>
@@ -671,56 +1027,74 @@
         <div id="filesListContainer" style="display:flex; flex-direction:column; gap:9px;"></div>
       </section>
 
-      <!-- TAB 3: SIMPLE CLEAN SETTINGS (الإعدادات المبسطة بدون عجقة) -->
+      <!-- TAB 3: CLEAN SETTINGS -->
       <section class="tab-view" id="tabSettings">
-        <!-- Card 1: Essentials -->
+        <!-- Hero Update Card -->
+        <div class="update-hero-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div class="set-item-lead">
+              <div class="set-ico" style="background:rgba(56,189,248,0.16); color:var(--accent-1);"><i class="fas fa-rocket"></i></div>
+              <div class="set-item-txt">
+                <strong>تحديث التطبيق</strong>
+                <small id="updateStatusLabel">SDN Ultra v1.0.90</small>
+              </div>
+            </div>
+            <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
+          </div>
+          <div id="updateProgWrap" style="display:none;">
+            <div class="prog-track"><div class="prog-fill" id="updateProgFill"></div></div>
+            <small id="updateProgTxt" style="display:block; margin-top:6px; font-size:0.74rem; color:var(--accent-1); font-weight:800;"></small>
+          </div>
+        </div>
+
+        <!-- Core Preferences -->
         <div class="soft-card">
           <div class="set-list">
             <div class="set-item">
-              <div class="set-item-txt">
-                <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.89</small>
-              </div>
-              <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
-            </div>
-            <div id="updateProgWrap" style="display:none; padding:6px 0 10px;">
-              <div class="prog-track"><div class="prog-fill" id="updateProgFill"></div></div>
-              <small id="updateProgTxt" style="display:block; margin-top:5px; font-size:0.74rem; color:var(--accent-1); font-weight:700;"></small>
-            </div>
-
-            <div class="set-item">
-              <div class="set-item-txt">
-                <strong>مجلد الحفظ</strong>
-                <small id="savePathLabel">Download / SDN Downloader</small>
+              <div class="set-item-lead">
+                <div class="set-ico" style="color:var(--green);"><i class="fas fa-folder"></i></div>
+                <div class="set-item-txt">
+                  <strong>مجلد الحفظ</strong>
+                  <small id="savePathLabel">Download / SDN Downloader</small>
+                </div>
               </div>
               <button class="soft-btn" type="button" onclick="pickSaveFolder()">تغيير</button>
             </div>
 
             <div class="set-item">
-              <div class="set-item-txt">
-                <strong>المظهر الداكن</strong>
-                <small>تبديل ناعم بين الليلي والفاتح</small>
+              <div class="set-item-lead">
+                <div class="set-ico" style="color:var(--amber);"><i class="fas fa-moon"></i></div>
+                <div class="set-item-txt">
+                  <strong>المظهر الداكن</strong>
+                  <small>تبديل ناعم بين الليلي والفاتح</small>
+                </div>
               </div>
               <label class="switch"><input type="checkbox" id="darkThemeSwitch" checked onchange="setSoftTheme(this.checked)"><span class="slider"></span></label>
             </div>
 
             <div class="set-item">
-              <div class="set-item-txt">
-                <strong>التسريع الفائق واكتشاف الحافظة</strong>
-                <small>لصق الرابط المنسوخ وتسريع التحميل</small>
+              <div class="set-item-lead">
+                <div class="set-ico" style="color:var(--accent-1);"><i class="fas fa-bolt"></i></div>
+                <div class="set-item-txt">
+                  <strong>التسريع الفائق والحافظة</strong>
+                  <small>تسريع التحميل واكتشاف الروابط المنسوخة</small>
+                </div>
               </div>
               <label class="switch"><input type="checkbox" id="turboSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
             </div>
           </div>
         </div>
 
-        <!-- Card 2: Account & Batch -->
+        <!-- Account & Batch -->
         <div class="soft-card">
           <div class="set-list">
             <div class="set-item">
-              <div class="set-item-txt">
-                <strong>حساب YouTube</strong>
-                <small id="ytLoginChip">غير متصل — للمحتوى الخاص و+18</small>
+              <div class="set-item-lead">
+                <div class="set-ico" style="color:#EF4444; background:rgba(239,68,68,0.12);"><i class="fab fa-youtube"></i></div>
+                <div class="set-item-txt">
+                  <strong>حساب YouTube</strong>
+                  <small id="ytLoginChip">غير متصل — للمحتوى الخاص و+18</small>
+                </div>
               </div>
               <div style="display:flex; gap:6px;">
                 <button class="soft-btn primary" type="button" onclick="startYouTubeLogin()">دخول</button>
@@ -729,19 +1103,22 @@
             </div>
 
             <div class="set-item">
-              <div class="set-item-txt">
-                <strong>تنزيل عدة روابط (.txt)</strong>
-                <small>استيراد قائمة روابط دفعة واحدة</small>
+              <div class="set-item-lead">
+                <div class="set-ico" style="color:var(--accent-3);"><i class="fas fa-layer-group"></i></div>
+                <div class="set-item-txt">
+                  <strong>تنزيل عدة روابط (.txt)</strong>
+                  <small>استيراد قائمة روابط دفعة واحدة</small>
+                </div>
               </div>
               <button class="soft-btn" type="button" onclick="openBatchModal()">فتح</button>
             </div>
           </div>
         </div>
 
-        <!-- Card 3: Collapsible Advanced Settings (Hidden by default -> Zero Clutter!) -->
+        <!-- Advanced Collapsible -->
         <div>
           <button class="adv-accordion-btn" type="button" onclick="toggleAdvSettings(this)">
-            <span>خيارات متقدمة (اختياري)</span>
+            <span><i class="fas fa-wrench" style="margin-left:6px; color:var(--accent-1);"></i> خيارات متقدمة (اختياري)</span>
             <i class="fas fa-chevron-down" id="advChevron"></i>
           </button>
           <div class="soft-card adv-panel" id="advSettingsPanel">
@@ -785,12 +1162,13 @@
       </section>
     </main>
 
-    <!-- Floating Soft 3-Tab Pill Navigation -->
+    <!-- Frosted Floating 3-Tab Pill Navigation -->
     <nav class="bottom-dock">
       <button class="dock-btn active" id="navHomeBtn" type="button" onclick="switchTab('tabHome', this)">
         <i class="fas fa-house"></i><span>الرئيسية</span>
       </button>
       <button class="dock-btn" id="navFilesBtn" type="button" onclick="switchTab('tabFiles', this)">
+        <span class="dock-badge" id="navQueueBadge">0</span>
         <i class="fas fa-folder-open"></i><span>ملفاتي</span>
       </button>
       <button class="dock-btn" id="navSettingsBtn" type="button" onclick="switchTab('tabSettings', this)">
@@ -801,14 +1179,14 @@
     <div class="toast-box" id="toastContainer"></div>
   </div>
 
-  <!-- SIMPLE SOFT DOWNLOAD SHEET -->
+  <!-- DOWNLOAD SHEET -->
   <div class="sheet-overlay" id="downloadSheet" onclick="if(event.target===this)closeSheet('downloadSheet')">
     <div class="bottom-sheet">
       <div class="sheet-bar"></div>
       <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
         <img class="sheet-thumb" id="sheetThumb" alt="">
         <div style="flex:1; min-width:0;">
-          <strong id="sheetTitle" style="font-size:0.92rem; display:block; line-height:1.3;">جاري التجهيز...</strong>
+          <strong id="sheetTitle" style="font-size:0.94rem; display:block; line-height:1.35;">جاري التجهيز...</strong>
           <small id="sheetMeta" style="font-size:0.74rem; color:var(--sub); display:block; margin-top:3px;"></small>
         </div>
         <button class="soft-btn" type="button" onclick="closeSheet('downloadSheet')">✕</button>
@@ -820,9 +1198,9 @@
       </div>
 
       <div class="fmt-pills-grid" id="sheetVideoGrid">
-        <div class="q-choice" data-q="best" onclick="pickQuality(this)"><strong>أعلى جودة</strong><small>تلقائي</small></div>
+        <div class="q-choice" data-q="best" onclick="pickQuality(this)"><strong>أعلى جودة</strong><small>تلقائي 4K / HD</small></div>
         <div class="q-choice selected" data-q="1080" onclick="pickQuality(this)"><strong>1080p HD</strong><small>موصى به</small></div>
-        <div class="q-choice" data-q="720" onclick="pickQuality(this)"><strong>720p</strong><small>سريع</small></div>
+        <div class="q-choice" data-q="720" onclick="pickQuality(this)"><strong>720p</strong><small>سريع ومتوازن</small></div>
         <div class="q-choice" data-q="480" onclick="pickQuality(this)"><strong>480p</strong><small>حجم صغير</small></div>
       </div>
 
@@ -833,7 +1211,6 @@
         <div class="q-choice" data-q="flac" onclick="pickQuality(this)"><strong>FLAC</strong><small>بدون فقدان</small></div>
       </div>
 
-      <!-- Playlist selector when relevant -->
       <div id="sheetPlaylistBox" style="display:none; margin-top:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:0.8rem; color:var(--accent-1);" id="sheetPlLabel">قائمة التشغيل</strong>
@@ -845,9 +1222,8 @@
         <div class="playlist-box" id="sheetPlList"></div>
       </div>
 
-      <!-- Optional Collapsed Extra Options -->
       <button type="button" onclick="toggleSheetExtras()" style="background:none; border:none; color:var(--sub); font-size:0.78rem; font-weight:800; margin-top:12px; cursor:pointer;">
-        خيارات إضافية (قص، SponsorBlock، جدولة) ▾
+        خيارات إضافية (قص، SponsorBlock، ترجمة) ▾
       </button>
       <div id="sheetExtrasWrap" style="display:none;">
         <div class="chip-row">
@@ -875,13 +1251,13 @@
   <div class="sheet-overlay" id="batchModal" onclick="if(event.target===this)closeSheet('batchModal')">
     <div class="bottom-sheet">
       <div class="sheet-bar"></div>
-      <h3 style="font-size:1rem; font-weight:900; margin-bottom:10px;">تنزيل عدة روابط</h3>
+      <h3 style="font-size:1.02rem; font-weight:900; margin-bottom:10px;">تنزيل عدة روابط</h3>
       <textarea class="field-input" id="batchTextarea" rows="5" dir="ltr" placeholder="ألصق كل رابط في سطر..." style="resize:vertical; margin-bottom:10px;"></textarea>
       <div style="display:flex; gap:8px; margin-bottom:14px;">
         <button class="soft-btn" type="button" onclick="pickBatchFileAction()">📂 استيراد .txt</button>
         <select class="field-input" id="batchTypeSel" style="flex:1;">
-          <option value="video">فيديو 1080p</option>
-          <option value="audio">صوت MP3</option>
+          <option value="video">🎬 فيديو 1080p</option>
+          <option value="audio">🎵 صوت MP3</option>
         </select>
       </div>
       <button class="cta-primary" type="button" onclick="submitBatchQueue()">بدء تنزيل الكل</button>
@@ -892,7 +1268,7 @@
   <div class="sheet-overlay" id="scheduleModal" onclick="if(event.target===this)closeSheet('scheduleModal')">
     <div class="bottom-sheet">
       <div class="sheet-bar"></div>
-      <h3 style="font-size:1rem; font-weight:900; margin-bottom:10px;">تحديد وقت التنزيل</h3>
+      <h3 style="font-size:1.02rem; font-weight:900; margin-bottom:10px;">تحديد وقت التنزيل</h3>
       <input class="field-input" id="scheduleTimeInp" type="datetime-local" style="margin-bottom:14px;">
       <button class="cta-primary" type="button" onclick="confirmScheduleDownload()">تأكيد الجدولة</button>
     </div>
@@ -900,7 +1276,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.89';
+    let CURRENT_VERSION = '1.0.90';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
@@ -910,6 +1286,7 @@
     let gSelectedQuality = '1080';
     let gCookiePath = '';
     let gFilesFilter = 'all';
+    let gFilesSearchQuery = '';
     let gTaskSeq = 0;
     let gQueueRenderLimit = 120;
     let gQueueTasks = [];
@@ -997,6 +1374,11 @@
       document.body.classList.toggle('light-theme', !isDark);
       const sw = document.getElementById('darkThemeSwitch');
       if (sw) sw.checked = isDark;
+      const ico = document.getElementById('hdrThemeIco');
+      if (ico) ico.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isDark ? '#080B14' : '#F4F7FB');
+      try { window.androidInterface?.setSystemBarsTheme?.(Boolean(isDark)); } catch (_) {}
       localStorage.setItem('sdn_soft_dark', isDark ? '1' : '0');
     }
     function toggleSoftTheme() {
@@ -1017,6 +1399,9 @@
     }
 
     urlInput.addEventListener('input', () => btnClearUrl.classList.toggle('visible', urlInput.value.trim().length > 0));
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); handleTopBarSubmit(); }
+    });
     btnClearUrl.addEventListener('click', () => { urlInput.value = ''; btnClearUrl.classList.remove('visible'); });
     document.getElementById('btnPasteUrl').addEventListener('click', async () => {
       let pasted = '';
@@ -1145,7 +1530,7 @@
     function loadSettingsState() {
       try {
         const dark = localStorage.getItem('sdn_soft_dark');
-        if (dark !== null) setSoftTheme(dark !== '0');
+        setSoftTheme(dark === null ? true : dark !== '0');
         const s = JSON.parse(localStorage.getItem('sdn_mobile_cfg_v2') || '{}');
         if (s.sbCats) document.getElementById('sbCatsInp').value = s.sbCats;
         if (s.tmpl) document.getElementById('tmplInp').value = s.tmpl;
@@ -1216,6 +1601,26 @@
       };
     }
 
+    function updateQueueBadges() {
+      const activeCnt = gQueueTasks.filter(x => x.status === 'downloading' || x.status === 'queued' || x.status === 'scheduled').length;
+      const doneCnt = gQueueTasks.filter(x => x.status === 'complete').length;
+      const badge = document.getElementById('navQueueBadge');
+      if (badge) {
+        badge.style.display = activeCnt > 0 ? 'inline-flex' : 'none';
+        badge.textContent = activeCnt > 99 ? '99+' : String(activeCnt);
+      }
+      const statPill = document.getElementById('homeStatsPill');
+      if (statPill) {
+        if (activeCnt > 0) {
+          statPill.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${activeCnt} جاري`;
+        } else if (doneCnt > 0) {
+          statPill.innerHTML = `<i class="fas fa-check-circle" style="color:var(--green);"></i> ${doneCnt} ملف`;
+        } else {
+          statPill.innerHTML = `<i class="fas fa-bolt"></i> جاهز`;
+        }
+      }
+    }
+
     function _flushQueueSave() {
       gSaveQueueTimer = null;
       const shouldRender = gSaveQueuePendingRender;
@@ -1231,6 +1636,7 @@
           localStorage.setItem('sdn_mobile_queue_v2', JSON.stringify(compact));
         } catch (__) {}
       }
+      updateQueueBadges();
       if (shouldRender) {
         renderHomeRecent();
         if (document.getElementById('tabFiles')?.classList.contains('active')) renderFilesTab();
@@ -1361,7 +1767,7 @@
       wrap.style.display = 'block';
       box.innerHTML = recents.map(t => `
         <div class="media-row">
-          <div class="media-ico"><i class="${t.type === 'audio' ? 'fas fa-music' : 'fas fa-video'}"></i></div>
+          <div class="media-ico ${t.type === 'audio' ? 'audio' : ''}"><i class="${t.type === 'audio' ? 'fas fa-music' : 'fas fa-video'}"></i></div>
           <div class="media-txt">
             <strong>${escapeHtml(t.title)}</strong>
             <small>${t.status === 'complete' ? 'مكتمل' : (t.status === 'queued' ? 'في الطابور' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : escapeHtml(t.speed)))}</small>
@@ -1369,6 +1775,11 @@
           ${t.status === 'complete' && t.filepath ? `<button class="soft-btn primary" type="button" data-action="open" data-path="${escapeHtml(t.filepath)}">تشغيل</button>` : ''}
         </div>
       `).join('');
+    }
+
+    function onFilesSearchInput(q) {
+      gFilesSearchQuery = String(q || '').trim().toLowerCase();
+      renderFilesTab();
     }
 
     function setFilesFilter(f, btn) {
@@ -1382,6 +1793,7 @@
     function renderFilesTab() {
       const box = document.getElementById('filesListContainer');
       if (!box) return;
+      const q = gFilesSearchQuery;
       if (gFilesFilter === 'video' || gFilesFilter === 'audio') {
         const isAudioTab = (gFilesFilter === 'audio');
         let list = [];
@@ -1403,18 +1815,20 @@
             .map(t => ({ title: t.title, filepath: t.filepath, url: t.filepath, format: 'MP4' }));
         }
         if (isAudioTab) gAudioTracks = list;
-        if (!list.length) {
-          box.innerHTML = `<div style="text-align:center;padding:42px;color:var(--muted);">لا توجد ملفات هنا بعد</div>`;
+        const shown = q ? list.filter(x => String(x.title || '').toLowerCase().includes(q)) : list;
+        if (!shown.length) {
+          box.innerHTML = `<div style="text-align:center;padding:42px;color:var(--muted);font-weight:700;">لا توجد ملفات مطابقة</div>`;
           return;
         }
-        box.innerHTML = list.map((t, idx) => {
+        box.innerHTML = shown.map((t) => {
+          const origIdx = isAudioTab ? gAudioTracks.indexOf(t) : -1;
           const target = t.filepath || t.url || '';
           const playAttr = isAudioTab
-            ? `data-action="play-audio" data-idx="${idx}"`
+            ? `data-action="play-audio" data-idx="${origIdx}"`
             : `data-action="open" data-path="${escapeHtml(target)}"`;
           return `
             <div class="media-row">
-              <div class="media-ico"><i class="${isAudioTab ? 'fas fa-music' : 'fas fa-film'}"></i></div>
+              <div class="media-ico ${isAudioTab ? 'audio' : ''}"><i class="${isAudioTab ? 'fas fa-music' : 'fas fa-film'}"></i></div>
               <div class="media-txt" ${playAttr}>
                 <strong>${escapeHtml(t.title || 'ملف')}</strong>
                 <small>${escapeHtml(t.format || 'MEDIA')}</small>
@@ -1428,28 +1842,32 @@
         return;
       }
 
-      if (!gQueueTasks.length) {
-        box.innerHTML = '<div style="text-align:center;padding:42px;color:var(--muted);">لا توجد تنزيلات حتى الآن</div>';
+      const filteredTasks = q
+        ? gQueueTasks.filter(t => String(t.title || t.url || '').toLowerCase().includes(q))
+        : gQueueTasks;
+
+      if (!filteredTasks.length) {
+        box.innerHTML = '<div style="text-align:center;padding:42px;color:var(--muted);font-weight:700;">لا توجد تنزيلات حتى الآن</div>';
         return;
       }
-      const activeCnt = gQueueTasks.filter(x => x.status === 'downloading' || x.status === 'queued' || x.status === 'scheduled').length;
-      const doneCnt = gQueueTasks.filter(x => x.status === 'complete').length;
-      const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:12px;background:var(--surface-soft);font-size:0.75rem;color:var(--sub);margin-bottom:6px;">
-        <span>الإجمالي: <strong>${gQueueTasks.length}</strong> • قيد التنفيذ/الانتظار: <strong>${activeCnt}</strong> • مكتمل: <strong>${doneCnt}</strong></span>
+      const activeCnt = filteredTasks.filter(x => x.status === 'downloading' || x.status === 'queued' || x.status === 'scheduled').length;
+      const doneCnt = filteredTasks.filter(x => x.status === 'complete').length;
+      const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:0.75rem;color:var(--sub);">
+        <span>الإجمالي: <strong style="color:var(--text);">${filteredTasks.length}</strong> • نشط/طابور: <strong style="color:var(--accent-1);">${activeCnt}</strong> • مكتمل: <strong style="color:var(--green);">${doneCnt}</strong></span>
       </div>`;
-      const slice = gQueueTasks.slice(0, gQueueRenderLimit);
-      const statusLabel = t => (
-        t.status === 'complete' ? 'مكتمل' :
-        t.status === 'scheduled' ? 'مجدول' :
-        t.status === 'queued' ? 'في الطابور' :
-        t.status === 'downloading' ? Math.round(t.percent || 0) + '%' :
-        'متوقف'
-      );
+      const slice = filteredTasks.slice(0, gQueueRenderLimit);
+      const statusChip = t => {
+        if (t.status === 'complete') return '<span class="status-chip done">مكتمل</span>';
+        if (t.status === 'scheduled') return '<span class="status-chip queued">مجدول</span>';
+        if (t.status === 'queued') return '<span class="status-chip queued">طابور</span>';
+        if (t.status === 'downloading') return `<span class="status-chip active">${Math.round(t.percent || 0)}%</span>`;
+        return '<span class="status-chip stopped">متوقف</span>';
+      };
       const rowsHtml = slice.map(t => `
         <div class="media-row" style="flex-direction:column; align-items:stretch;">
           <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
-            <strong style="font-size:0.85rem; flex:1; min-width:0; white-space:normal; word-break:break-word; overflow-wrap:anywhere; line-height:1.45;">${escapeHtml(t.title)}</strong>
-            <span style="font-size:0.74rem; font-weight:800; color:var(--accent-1); flex-shrink:0;">${statusLabel(t)}</span>
+            <strong style="font-size:0.86rem; font-weight:800; flex:1; min-width:0; white-space:normal; word-break:break-word; overflow-wrap:anywhere; line-height:1.45;">${escapeHtml(t.title)}</strong>
+            ${statusChip(t)}
           </div>
           ${t.status === 'downloading' ? `<div class="prog-track"><div class="prog-fill" style="width:${t.percent || 0}%"></div></div>` : ''}
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.73rem; color:var(--sub);">
@@ -1463,8 +1881,8 @@
           </div>
         </div>
       `).join('');
-      const moreHtml = gQueueTasks.length > gQueueRenderLimit
-        ? `<button class="soft-btn" type="button" style="width:100%;padding:12px;margin-top:4px;" data-action="load-more">عرض المزيد (${gQueueTasks.length - gQueueRenderLimit} عنصر متبقي)</button>`
+      const moreHtml = filteredTasks.length > gQueueRenderLimit
+        ? `<button class="soft-btn" type="button" style="width:100%;padding:12px;margin-top:4px;" data-action="load-more">عرض المزيد (${filteredTasks.length - gQueueRenderLimit} عنصر متبقي)</button>`
         : '';
       box.innerHTML = summaryHtml + rowsHtml + moreHtml;
     }
@@ -1514,6 +1932,10 @@
 
     /* Audio Player */
     function _trackKey(t) { return (t && (t.filepath || t.url)) || ''; }
+    function _syncAudioPlayingState(playing) {
+      document.getElementById('musicPlayerBox')?.classList.toggle('is-playing', Boolean(playing));
+      document.getElementById('playPauseIcon').className = playing ? 'fas fa-pause' : 'fas fa-play';
+    }
     function playTrackAt(idx) {
       const t = gAudioTracks[idx];
       if (!t) return;
@@ -1524,16 +1946,19 @@
       document.getElementById('audioCurrentTime').textContent = '00:00';
       document.getElementById('audioTotalDuration').textContent = '00:00';
       nativeAudio.src = toPlayableSrc(t.url || t.filepath);
-      nativeAudio.play().catch(() => {
-        document.getElementById('playPauseIcon').className = 'fas fa-play';
+      nativeAudio.play().then(() => _syncAudioPlayingState(true)).catch(() => {
+        _syncAudioPlayingState(false);
         toast('تعذر تشغيل هذا المقطع');
       });
-      document.getElementById('playPauseIcon').className = 'fas fa-pause';
     }
     function toggleAudioPlayback() {
       if (!nativeAudio.src) return;
-      if (nativeAudio.paused) { nativeAudio.play().catch(() => {}); document.getElementById('playPauseIcon').className = 'fas fa-pause'; }
-      else { nativeAudio.pause(); document.getElementById('playPauseIcon').className = 'fas fa-play'; }
+      if (nativeAudio.paused) {
+        nativeAudio.play().then(() => _syncAudioPlayingState(true)).catch(() => _syncAudioPlayingState(false));
+      } else {
+        nativeAudio.pause();
+        _syncAudioPlayingState(false);
+      }
     }
     function _findCurrentTrackIdx() {
       if (!gCurrentTrackKey) return -1;
@@ -1550,11 +1975,11 @@
       playTrackAt(((idx < 0 ? 0 : idx) - 1 + gAudioTracks.length) % gAudioTracks.length);
     }
     nativeAudio.addEventListener('ended', () => {
-      document.getElementById('playPauseIcon').className = 'fas fa-play';
+      _syncAudioPlayingState(false);
       if (gAudioTracks.length > 1) nextAudioTrack();
     });
     nativeAudio.addEventListener('error', () => {
-      document.getElementById('playPauseIcon').className = 'fas fa-play';
+      _syncAudioPlayingState(false);
       toast('تعذر تحميل الملف الصوتي');
     });
     nativeAudio.addEventListener('timeupdate', () => {
@@ -1650,9 +2075,9 @@
       const val = document.getElementById('scheduleTimeInp')?.value;
       const ms = val ? new Date(val).getTime() : (Date.now() + 60000);
       if (!gActiveUrl || isNaN(ms)) return;
-      const opt = buildDownloadOption();
+      const opt = buildDownloadOption({}, true);
       gQueueTasks.unshift({ task_id: opt.task_id, url: gActiveUrl, title: opt.media_title, status: 'scheduled', percent: 0, speed: new Date(ms).toLocaleString('ar-EG'), option: opt });
-      saveQueueState();
+      saveQueueState(true);
       window.androidInterface?.scheduleDownload?.(opt.task_id, gActiveUrl, JSON.stringify(opt), ms);
       closeSheet('scheduleModal');
       gSheetActiveProbeUrl = '';
@@ -1661,7 +2086,7 @@
     }
     window.onScheduledTaskStarted = tid => {
       const t = gQueueTasks.find(x => x.task_id === tid);
-      if (t) { t.status = 'downloading'; t.speed = 'بدأ الموعد المجدول'; saveQueueState(); }
+      if (t) { t.status = 'downloading'; t.speed = 'بدأ الموعد المجدول'; saveQueueState(true); }
     };
 
     /* Pickers & Clipboard */
@@ -1834,6 +2259,8 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadSettingsState();
       saveQueueState(true);
+      const verTag = document.getElementById('hdrVerTag');
+      if (verTag) verTag.textContent = 'v' + CURRENT_VERSION;
       if (window.androidInterface?.getSharedUrl) {
         const shared = window.androidInterface.getSharedUrl();
         if (shared) window.handleSharedUrl(shared);
