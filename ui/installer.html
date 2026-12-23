@@ -4,534 +4,593 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>تثبيت SDN Downloader Ultra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;900&family=Tajawal:wght@500;700;800;900&display=swap');
-
 :root {
-  --bg:       #060812;
-  --s1:       rgba(15, 20, 42, 0.55);
-  --s2:       rgba(22, 29, 54, 0.6);
-  --acc:      #00f2fe;
-  --acc2:     #a78bfa;
-  --pink:     #ec4899;
-  --grd:      linear-gradient(135deg, #00f2fe 0%, #a78bfa 50%, #ec4899 100%);
-  --grd-dl:   linear-gradient(135deg, #10b981 0%, #00f2fe 100%);
-  --border:   rgba(255, 255, 255, 0.14);
-  --border-a: rgba(0, 242, 254, 0.35);
-  --txt:      #f1f5f9;
-  --sub:      #cbd5e1;
-  --muted:    #64748b;
+  --bg: #0e1525;
+  --surface: rgba(21, 31, 52, 0.86);
+  --surface-soft: rgba(30, 44, 72, 0.65);
+  --border: rgba(147, 197, 253, 0.14);
+  --border-strong: rgba(96, 165, 250, 0.34);
+  --blue: #60a5fa;
+  --blue-deep: #3b82f6;
+  --blue-grad: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+  --mint: #34d399;
+  --text: #eff6ff;
+  --sub: #9db4d4;
+  --muted: #6b82a4;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
 html, body {
+  width: 100%;
   height: 100%;
   background: var(--bg);
-  color: var(--txt);
-  font-family: 'Tajawal', sans-serif;
+  color: var(--text);
+  font-family: 'Tajawal', 'Outfit', system-ui, sans-serif;
   overflow: hidden;
-  position: relative;
+  border-radius: 18px;
 }
 
-/* Background Starfield Canvas & Glow Orbs */
-.star-canvas {
-  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+/* Soft Serene Ocean Mist Background */
+.ocean-mist {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(59, 130, 246, 0.24), transparent 65%),
+    radial-gradient(circle at 12% 92%, rgba(96, 165, 250, 0.14), transparent 50%),
+    radial-gradient(circle at 88% 75%, rgba(56, 189, 248, 0.10), transparent 48%);
+  z-index: 0;
 }
 
-.bg-glow {
-  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-}
-
-.glow-orb {
-  position: absolute; border-radius: 50%; filter: blur(75px); opacity: 0.6;
-  animation: floatOrb 12s ease-in-out infinite alternate;
-}
-.orb-1 { width: 320px; height: 320px; background: radial-gradient(circle, #2563eb 0%, transparent 70%); top: -80px; right: -60px; }
-.orb-2 { width: 350px; height: 350px; background: radial-gradient(circle, #ec4899 0%, transparent 70%); bottom: -100px; left: -80px; animation-delay: -5s; }
-
-@keyframes floatOrb {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(30px, 30px) scale(1.1); }
-}
-
-/* Frameless Window Bar */
+/* Frameless Soft Header */
 .titlebar {
-  position: relative; z-index: 10;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px;
-  background: rgba(13, 17, 36, 0.65);
-  backdrop-filter: blur(25px) saturate(200%);
-  -webkit-backdrop-filter: blur(25px) saturate(200%);
-  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
   -webkit-app-region: drag;
 }
-
 .brand {
-  display: flex; align-items: center; gap: 8px;
-  font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 13px;
-  letter-spacing: 1px;
-  background: var(--grd);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.3));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: 'Outfit', 'Tajawal', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sub);
+  letter-spacing: 0.4px;
 }
-.brand-icon {
-  width: 22px; height: 22px; border-radius: 6px;
-  background: var(--grd); display: flex; align-items: center; justify-content: center;
-  font-size: 12px; color: #fff; -webkit-text-fill-color: initial;
-  box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);
+.brand-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--blue-grad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.32);
 }
-
-.window-controls { display: flex; gap: 6px; -webkit-app-region: no-drag; }
-.win-btn {
-  width: 26px; height: 26px; border-radius: 6px;
-  border: 1px solid var(--border); background: rgba(255,255,255,0.05);
-  color: var(--sub); display: flex; align-items: center; justify-content: center;
-  font-size: 12px; cursor: pointer; transition: all .2s ease;
+.close-btn {
+  -webkit-app-region: no-drag;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--sub);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
 }
-.win-btn:hover { background: rgba(244,63,94,.25); color: #fff; border-color: rgba(244,63,94,.5); }
-
-/* Main Installer Body */
-.container {
-  position: relative; z-index: 5;
-  padding: 16px 24px;
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  height: calc(100% - 47px); justify-content: space-between;
-}
-
-/* Cosmic Animated Logo Ring */
-.logo-cnt {
-  position: relative; display: flex; align-items: center; justify-content: center;
-  width: 72px; height: 72px; margin: 0 auto 4px auto;
-}
-
-.ring-outer {
-  position: absolute; inset: -4px; border-radius: 50%;
-  border: 2px solid transparent;
-  border-top-color: #00f2fe; border-bottom-color: #ec4899;
-  animation: spinClockwise 5s linear infinite;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+.close-btn:hover {
+  background: rgba(248, 113, 113, 0.18);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fecaca;
 }
 
-@keyframes spinClockwise {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Main Content */
+.shell {
+  position: relative;
+  z-index: 2;
+  height: calc(100% - 52px);
+  padding: 4px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
 }
 
-.hero-logo {
-  width: 64px; height: 64px; border-radius: 18px;
-  background: var(--grd);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 34px; color: #fff;
-  box-shadow: 0 0 35px rgba(0, 242, 254, 0.45);
+/* Soft Breathing Emblem / Ring */
+.hero-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ring-stage {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 84px;
+  height: 84px;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: none;
+  stroke: rgba(147, 197, 253, 0.14);
+  stroke-width: 4.5;
+}
+.ring-progress {
+  fill: none;
+  stroke: url(#blueStroke);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 238.76;
+  stroke-dashoffset: 238.76;
+  transition: stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.emblem-core {
+  width: 62px;
+  height: 62px;
+  border-radius: 22px;
+  background: var(--blue-grad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 28px;
+  box-shadow: 0 12px 28px rgba(59, 130, 246, 0.34);
+  animation: breathe 3.6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(59, 130, 246, 0.34); }
+  50% { transform: scale(1.03); box-shadow: 0 16px 36px rgba(96, 165, 250, 0.44); }
 }
 
 .hero-title {
-  font-family: 'Outfit', 'Tajawal', sans-serif;
-  font-size: 19px; font-weight: 900; margin-top: 6px; color: #fff;
-  letter-spacing: 0.5px;
-  text-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ver-pill {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid var(--border-strong);
+  color: var(--blue);
 }
 .hero-sub {
-  font-size: 11.5px; color: var(--sub); font-weight: 700; margin-top: 2px;
-}
-
-/* Smart Update Notification Banner */
-.update-banner {
-  width: 100%;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
-  border-radius: 12px;
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: right;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: fadeInBanner 0.4s ease;
-}
-
-@keyframes fadeInBanner {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.update-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #34d399;
-}
-
-.pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 8px #10b981;
-  animation: pulseDot 1.5s infinite;
-}
-
-@keyframes pulseDot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
-}
-
-.badge-ver {
-  background: rgba(16, 185, 129, 0.25);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #a7f3d0;
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-family: 'Outfit', sans-serif;
-  font-size: 10.5px;
-}
-
-.update-banner-desc {
-  font-size: 11px;
-  color: #e2e8f0;
-  line-height: 1.4;
+  font-size: 12.5px;
+  color: var(--sub);
   font-weight: 600;
 }
 
-/* Glassmorphic Options Card */
-.options-box {
+/* Soft Update Banner */
+.update-banner {
+  display: none;
   width: 100%;
-  background: rgba(15, 20, 42, 0.55);
-  backdrop-filter: blur(25px) saturate(200%);
-  -webkit-backdrop-filter: blur(25px) saturate(200%);
-  border: 1.5px solid rgba(0, 242, 254, 0.25);
-  border-top: 1.5px solid rgba(255, 255, 255, 0.35);
-  border-radius: 16px; padding: 11px 14px;
-  display: flex; flex-direction: column; gap: 8px; text-align: right;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(52, 211, 153, 0.10);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  text-align: right;
+  gap: 3px;
+  flex-direction: column;
+}
+.update-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--mint);
+}
+.update-banner-desc {
+  font-size: 11.5px;
+  color: var(--sub);
+  line-height: 1.45;
+}
+
+/* Options Soft Card */
+.card {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: right;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.26);
 }
 .path-row {
-  display: flex; align-items: center; gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .path-inp {
-  flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #00f2fe; border-radius: 9px; padding: 7px 11px;
-  font-size: 11px; font-family: 'Outfit', sans-serif; direction: ltr;
-  outline: none; font-weight: 600;
-  transition: all 0.2s ease;
+  flex: 1;
+  min-width: 0;
+  background: rgba(14, 21, 37, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 12px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 11.5px;
+  direction: ltr;
+  outline: none;
 }
-.path-inp:focus {
-  border-color: #00f2fe; box-shadow: 0 0 12px rgba(0, 242, 254, 0.3);
-}
-
 .btn-browse {
-  background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.3);
-  color: #38bdf8; border-radius: 9px; padding: 7px 13px;
-  font-size: 11.5px; font-weight: 800; cursor: pointer;
-  font-family: 'Tajawal', sans-serif; transition: all .2s ease;
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid var(--border-strong);
+  color: var(--blue);
+  border-radius: 13px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
 }
-.btn-browse:hover {
-  background: rgba(0, 242, 254, 0.25); color: #fff; border-color: rgba(0, 242, 254, 0.6);
-  transform: translateY(-1px);
-}
+.btn-browse:hover { background: rgba(96, 165, 250, 0.22); }
 
-.chk-lbl {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 11.5px; font-weight: 800; color: var(--sub); cursor: pointer;
+.toggles-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.chk-lbl input { accent-color: #00f2fe; width: 15px; height: 15px; cursor: pointer; }
+.toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  cursor: pointer;
+}
+.sw {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.sw input { opacity: 0; width: 0; height: 0; }
+.sw-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(148, 179, 219, 0.18);
+  transition: 0.2s;
+}
+.sw-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: 0.2s;
+}
+.sw input:checked + .sw-track { background: var(--blue-grad); }
+.sw input:checked + .sw-track::after { transform: translateX(18px); background: #fff; }
 
-/* Buttons & Progress */
-.btn-install {
-  width: 100%; background: var(--grd); color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 14px; padding: 11px;
-  font-size: 14.5px; font-weight: 900; cursor: pointer;
-  font-family: 'Tajawal', sans-serif;
-  box-shadow: 0 8px 30px rgba(0, 242, 254, 0.4), inset 0 1px 0 rgba(255,255,255,0.4);
-  transition: all .25s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+/* Live Progress Panel */
+.prog-panel {
+  display: none;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 16px;
+  flex-direction: column;
+  gap: 12px;
 }
-.btn-install:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 12px 38px rgba(0, 242, 254, 0.6), inset 0 1px 0 rgba(255,255,255,0.6);
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
 }
-.btn-install.update-mode {
-  background: linear-gradient(135deg, #10b981 0%, #00f2fe 50%, #8b5cf6 100%);
-  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255,255,255,0.4);
+.step-pill {
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: all 0.22s ease;
 }
-.btn-install.update-mode:hover {
-  box-shadow: 0 12px 38px rgba(16, 185, 129, 0.65), inset 0 1px 0 rgba(255,255,255,0.6);
+.step-pill.active {
+  background: rgba(96, 165, 250, 0.14);
+  border-color: var(--border-strong);
+  color: var(--blue);
 }
-
-/* Progress Container */
-.prog-container {
-  width: 100%; display: none; flex-direction: column; gap: 8px;
-  background: rgba(15, 20, 42, 0.55); border: 1.5px solid rgba(0, 242, 254, 0.3);
-  border-radius: 16px; padding: 12px 14px;
+.step-pill.done {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.34);
+  color: var(--mint);
 }
-.prog-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; }
-.prog-st { color: #fff; text-shadow: 0 0 8px rgba(0,242,254,0.4); }
-.prog-pct { color: #00f2fe; font-family: 'Outfit', sans-serif; text-shadow: 0 0 10px rgba(0,242,254,0.6); }
-
+.prog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.prog-pct {
+  font-family: 'Outfit', sans-serif;
+  color: var(--blue);
+}
 .prog-bar {
-  width: 100%; height: 8px; background: rgba(255,255,255,0.08);
-  border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 179, 219, 0.14);
+  overflow: hidden;
 }
 .prog-fill {
-  height: 100%; width: 0%;
-  background: linear-gradient(90deg, #ff0844 0%, #a78bfa 50%, #00f2fe 100%);
-  background-size: 200% 100%;
-  animation: waveGradient 2s linear infinite;
-  border-radius: 10px; transition: width .3s ease;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.6);
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--blue-grad);
+  transition: width 0.25s ease;
 }
 
-@keyframes waveGradient {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.btn-launch {
-  display: none; width: 100%; background: var(--grd-dl); color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 14px; padding: 12px;
-  font-size: 15px; font-weight: 900; cursor: pointer;
+/* Primary Buttons */
+.btn-primary {
+  width: 100%;
+  border: none;
+  border-radius: 16px;
+  padding: 13px 18px;
+  background: var(--blue-grad);
+  color: #fff;
   font-family: 'Tajawal', sans-serif;
-  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255,255,255,0.4);
-  transition: all .25s ease;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 10px 26px rgba(59, 130, 246, 0.34);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
-.btn-launch:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 12px 38px rgba(16, 185, 129, 0.6);
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(96, 165, 250, 0.44);
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-launch {
+  display: none;
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.34);
+}
+.done-badge {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--mint);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.32);
 }
 </style>
 </head>
 <body>
+<div class="ocean-mist"></div>
 
-<canvas id="starCanvas" class="star-canvas"></canvas>
-
-<div class="bg-glow">
-  <div class="glow-orb orb-1"></div>
-  <div class="glow-orb orb-2"></div>
-</div>
-
-<div class="titlebar">
+<header class="titlebar">
   <div class="brand">
-    <div class="brand-icon">⚡</div>
-    <span id="brandText">SDN ULTRA INSTALLER</span>
+    <div class="brand-dot">⚡</div>
+    <span id="brandText">SDN INSTALLER</span>
   </div>
-  <div class="window-controls">
-    <button class="win-btn" id="closeBtn" title="إغلاق">✕</button>
-  </div>
-</div>
+  <button class="close-btn" id="closeBtn" title="إغلاق">✕</button>
+</header>
 
-<div class="container">
-  <div>
-    <div class="logo-cnt">
-      <div class="ring-outer"></div>
-      <div class="hero-logo">⚡</div>
+<main class="shell">
+  <div class="hero-wrap">
+    <div class="ring-stage">
+      <svg class="ring-svg" viewBox="0 0 84 84">
+        <defs>
+          <linearGradient id="blueStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3b82f6"/>
+            <stop offset="100%" stop-color="#93c5fd"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="42" cy="42" r="38"/>
+        <circle class="ring-progress" id="ringProg" cx="42" cy="42" r="38"/>
+      </svg>
+      <div class="emblem-core" id="emblemCore">⚡</div>
     </div>
-    <div class="hero-title" id="heroTitle">SDN Downloader ⚡ Ultra <span class="badge-ver" id="heroVerBadge" style="font-size:11px; vertical-align:middle; margin-right:6px; background:rgba(0,242,254,0.18); border:1px solid rgba(0,242,254,0.35); color:#38bdf8;">v1.0.91</span></div>
-    <div class="hero-sub" id="heroSub">المثبت الذكي فائق السرعة — الإصدار v1.0.91</div>
+    <div class="hero-title">
+      <span>SDN Downloader</span>
+      <span class="ver-pill" id="heroVerBadge">v1.0.92</span>
+    </div>
+    <div class="hero-sub" id="heroSub">مثبّت ذكي فائق السرعة • جاهز بلمسة واحدة</div>
   </div>
 
-  <div class="update-banner" id="updateBanner" style="display: none;">
-    <div class="update-badge-pill">
-      <span class="pulse-dot"></span>
-      <span id="updateModeTitle">الترقية إلى الإصدار الجديد:</span>
-      <span class="badge-ver" id="prevVerBadge" style="background:rgba(16,185,129,0.25); color:#a7f3d0; border-color:rgba(16,185,129,0.4);">v1.0.91</span>
+  <div class="update-banner" id="updateBanner">
+    <div class="update-banner-head">
+      <span>●</span>
+      <span id="updateModeTitle">تحديث سلس للإصدار الجديد</span>
+      <span class="ver-pill" id="prevVerBadge" style="background:rgba(52,211,153,0.16); color:#6ee7b7; border-color:rgba(52,211,153,0.34);">v1.0.92</span>
     </div>
     <div class="update-banner-desc" id="updateBannerDesc">
-      تم العثور على البرنامج مثبت مسبقاً — سيتم التحديث إلى الإصدار الأحدث v1.0.84 في نفس المسار مع الحفاظ الكامل على إعداداتك وبياناتك.
+      سيتم التحديث الفوري في نفس المجلد مع الحفاظ الكامل على إعداداتك وسجل التحميلات.
     </div>
   </div>
 
-  <div class="options-box" id="optsBox">
+  <div class="card" id="optsBox">
     <div class="path-row">
       <input type="text" id="installPath" class="path-inp" readonly>
-      <button class="btn-browse" id="browseBtn">تغيير 📁</button>
+      <button class="btn-browse" id="browseBtn" type="button">تغيير المجلد</button>
     </div>
-    <label class="chk-lbl">
-      <input type="checkbox" id="chkDesktop" checked>
-      <span id="chkDesktopText">إنشاء اختصار على سطح المكتب (Desktop Shortcut)</span>
-    </label>
+    <div class="toggles-row">
+      <label class="toggle-item">
+        <span id="chkDesktopText">إنشاء اختصار على سطح المكتب</span>
+        <span class="sw"><input type="checkbox" id="chkDesktop" checked><span class="sw-track"></span></span>
+      </label>
+      <label class="toggle-item">
+        <span>تشغيل البرنامج تلقائياً فور انتهاء التثبيت</span>
+        <span class="sw"><input type="checkbox" id="chkAutoLaunch" checked><span class="sw-track"></span></span>
+      </label>
+    </div>
   </div>
 
-  <div class="prog-container" id="progBox">
-    <div class="prog-top">
-      <span id="progSt" class="prog-st">جاري التثبيت...</span>
+  <div class="prog-panel" id="progBox">
+    <div class="stepper">
+      <div class="step-pill" id="st1">1. التجهيز</div>
+      <div class="step-pill" id="st2">2. النسخ السريع</div>
+      <div class="step-pill" id="st3">3. الاختصارات</div>
+    </div>
+    <div class="prog-head">
+      <span id="progSt">جاري التثبيت...</span>
       <span id="progPct" class="prog-pct">0%</span>
     </div>
-    <div class="prog-bar">
-      <div id="progFill" class="prog-fill"></div>
-    </div>
+    <div class="prog-bar"><div id="progFill" class="prog-fill"></div></div>
   </div>
 
-  <button class="btn-install" id="installBtn">
-    <span id="installBtnText">⚡ تثبيت بنقرة واحدة الآن</span>
+  <div class="done-badge" id="doneBadge">✓ اكتمل التثبيت بنجاح</div>
+
+  <button class="btn-primary" id="installBtn" type="button">
+    <span id="installBtnText">تثبيت سريع الآن</span>
   </button>
 
-  <button class="btn-launch" id="launchBtn">
-    <span id="launchBtnText">🚀 تشغيل SDN Downloader الآن</span>
+  <button class="btn-primary btn-launch" id="launchBtn" type="button">
+    <span id="launchBtnText">تشغيل SDN الآن</span>
   </button>
-</div>
+</main>
 
 <script>
 'use strict';
 
+const FALLBACK_VERSION = '1.0.92';
+const RING_CIRC = 238.76;
 let isUpdateMode = false;
+
+function setRingPercent(pct) {
+  const ring = document.getElementById('ringProg');
+  if (!ring) return;
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  ring.style.strokeDashoffset = String(RING_CIRC * (1 - clamped / 100));
+}
+
+function setStepper(step) {
+  [1, 2, 3].forEach(i => {
+    const el = document.getElementById('st' + i);
+    if (!el) return;
+    el.classList.remove('active', 'done');
+    if (step > i) el.classList.add('done');
+    else if (step === i) el.classList.add('active');
+  });
+}
 
 function applyInstallInfo(info) {
   if (!info) return;
   const path = (typeof info === 'string') ? info : (info.install_dir || info.path);
-  if (path) {
-    document.getElementById('installPath').value = path;
-  }
+  if (path) document.getElementById('installPath').value = path;
 
   isUpdateMode = (typeof info === 'object') && Boolean(info.is_update);
   const existingVer = (typeof info === 'object' && info.existing_version) ? String(info.existing_version).replace(/^v/i, '') : '';
-  const appVer = (typeof info === 'object' && info.app_version) ? String(info.app_version).replace(/^v/i, '') : '1.0.91';
+  const appVer = (typeof info === 'object' && info.app_version) ? String(info.app_version).replace(/^v/i, '') : FALLBACK_VERSION;
 
-  const brandText = document.getElementById('brandText');
-  const heroSub = document.getElementById('heroSub');
-  const heroVerBadge = document.getElementById('heroVerBadge');
-  const updateBanner = document.getElementById('updateBanner');
-  const updateModeTitle = document.getElementById('updateModeTitle');
-  const updateBannerDesc = document.getElementById('updateBannerDesc');
-  const prevVerBadge = document.getElementById('prevVerBadge');
-  const installBtn = document.getElementById('installBtn');
-  const installBtnText = document.getElementById('installBtnText');
-  const chkDesktopText = document.getElementById('chkDesktopText');
-  const progSt = document.getElementById('progSt');
-  const launchBtnText = document.getElementById('launchBtnText');
-
-  if (heroVerBadge) heroVerBadge.textContent = 'v' + appVer;
+  document.getElementById('heroVerBadge').textContent = 'v' + appVer;
+  document.getElementById('launchBtnText').textContent = `تشغيل SDN v${appVer} الآن`;
 
   if (isUpdateMode) {
-    if (brandText) brandText.textContent = `SDN ULTRA UPDATER (v${appVer})`;
-    if (heroSub) heroSub.textContent = `الترقية إلى الإصدار الأحدث v${appVer} — الحفاظ الكامل على إعداداتك وبياناتك`;
-    if (updateBanner) updateBanner.style.display = 'flex';
-    if (updateModeTitle) updateModeTitle.textContent = 'الترقية إلى الإصدار الجديد:';
-    if (prevVerBadge) {
-      prevVerBadge.textContent = existingVer ? (`v${existingVer} ➔ v${appVer}`) : ('v' + appVer);
-    }
-    if (updateBannerDesc) {
-      updateBannerDesc.textContent = existingVer 
-        ? `تم العثور على إصدار سابق مثبت (v${existingVer}) — سيتم ترقية البرنامج إلى الإصدار الأحدث v${appVer} مع الحفاظ التام على بياناتك.`
-        : `سيتم تحديث البرنامج إلى الإصدار الأحدث v${appVer} مع الحفاظ الكامل على إعداداتك وبياناتك.`;
-    }
-    if (installBtn) installBtn.classList.add('update-mode');
-    if (installBtnText) {
-      installBtnText.textContent = `🔄 تحديث إلى v${appVer} الآن`;
-    }
-    if (chkDesktopText) {
-      chkDesktopText.textContent = 'تحديث اختصار سطح المكتب (Desktop Shortcut)';
-    }
-    if (progSt) {
-      progSt.textContent = `جاري تحديث ملفات البرنامج إلى v${appVer}...`;
-    }
-    if (launchBtnText) {
-      launchBtnText.textContent = `🚀 تشغيل SDN Downloader Ultra (v${appVer}) الآن`;
-    }
-    document.title = `تحديث SDN Downloader Ultra (v${appVer})`;
+    document.getElementById('brandText').textContent = `SDN UPDATER • v${appVer}`;
+    document.getElementById('heroSub').textContent = `تحديث فوري ناعم مع الحفاظ على جميع إعداداتك`;
+    document.getElementById('updateBanner').style.display = 'flex';
+    document.getElementById('prevVerBadge').textContent = existingVer ? `v${existingVer} → v${appVer}` : `v${appVer}`;
+    document.getElementById('updateBannerDesc').textContent = existingVer
+      ? `تم رصد الإصدار السابق (v${existingVer}) — سيتم تحديث الملفات إلى v${appVer} خلال ثوانٍ.`
+      : `سيتم التحديث السريع إلى الإصدار v${appVer} مع الحفاظ التام على إعداداتك وملفاتك.`;
+    document.getElementById('installBtnText').textContent = `تحديث فوري إلى v${appVer}`;
+    document.getElementById('chkDesktopText').textContent = 'تحديث اختصار سطح المكتب';
+    document.title = `تحديث SDN v${appVer}`;
   } else {
-    if (brandText) brandText.textContent = `SDN ULTRA INSTALLER (v${appVer})`;
-    if (heroSub) heroSub.textContent = `المثبت الذكي فائق السرعة — الإصدار v${appVer}`;
-    if (updateBanner) updateBanner.style.display = 'none';
-    if (installBtn) installBtn.classList.remove('update-mode');
-    if (installBtnText) {
-      installBtnText.textContent = `⚡ تثبيت الإصدار v${appVer} الآن`;
-    }
-    if (chkDesktopText) {
-      chkDesktopText.textContent = 'إنشاء اختصار على سطح المكتب (Desktop Shortcut)';
-    }
-    if (progSt) {
-      progSt.textContent = 'جاري التثبيت...';
-    }
-    if (launchBtnText) {
-      launchBtnText.textContent = `🚀 تشغيل SDN Downloader Ultra (v${appVer}) الآن`;
-    }
-    document.title = `تثبيت SDN Downloader Ultra (v${appVer})`;
+    document.getElementById('brandText').textContent = `SDN INSTALLER • v${appVer}`;
+    document.getElementById('heroSub').textContent = `تثبيت فائق السرعة بلمسة واحدة • الإصدار v${appVer}`;
+    document.getElementById('updateBanner').style.display = 'none';
+    document.getElementById('installBtnText').textContent = `تثبيت سريع (v${appVer})`;
+    document.getElementById('chkDesktopText').textContent = 'إنشاء اختصار على سطح المكتب';
+    document.title = `تثبيت SDN v${appVer}`;
   }
 }
-
-/* Background Starfield Particles */
-(function initStars() {
-  const canvas = document.getElementById('starCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  let w, h, particles = [];
-  function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  const colors = ['#00f2fe', '#ec4899', '#a78bfa', '#ffffff'];
-  for (let i = 0; i < 45; i++) {
-    particles.push({
-      x: Math.random() * w, y: Math.random() * h,
-      r: Math.random() * 1.5 + 0.3,
-      vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
-      alpha: Math.random() * 0.7 + 0.3,
-      color: colors[Math.floor(Math.random() * colors.length)]
-    });
-  }
-
-  function render() {
-    ctx.clearRect(0, 0, w, h);
-    particles.forEach(p => {
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
-      if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = p.alpha;
-      ctx.shadowBlur = 6; ctx.shadowColor = p.color;
-      ctx.fill();
-    });
-    requestAnimationFrame(render);
-  }
-  render();
-})();
 
 document.getElementById('closeBtn').addEventListener('click', () => {
   window.pywebview?.api?.close_window?.();
 });
 
 document.getElementById('browseBtn').addEventListener('click', () => {
-  window.pywebview?.api?.choose_install_dir?.().then(res => {
-    applyInstallInfo(res);
-  });
+  window.pywebview?.api?.choose_install_dir?.().then(applyInstallInfo);
 });
 
 document.getElementById('installBtn').addEventListener('click', () => {
   const targetDir = document.getElementById('installPath').value.trim();
   const createDesktop = document.getElementById('chkDesktop').checked;
+  const autoLaunch = document.getElementById('chkAutoLaunch').checked;
 
   document.getElementById('optsBox').style.display = 'none';
-  const updateBanner = document.getElementById('updateBanner');
-  if (updateBanner) updateBanner.style.display = 'none';
+  document.getElementById('updateBanner').style.display = 'none';
   document.getElementById('installBtn').style.display = 'none';
   document.getElementById('progBox').style.display = 'flex';
+  setStepper(1);
 
-  window.pywebview?.api?.start_install?.(targetDir, createDesktop);
+  window.pywebview?.api?.start_install?.(targetDir, createDesktop, autoLaunch);
 });
 
 document.getElementById('launchBtn').addEventListener('click', () => {
   window.pywebview?.api?.launch_app?.();
 });
 
-window.updateInstallProgress = function(percent, statusText, isDone) {
+window.updateInstallProgress = function(percent, statusText, isDone, step) {
   document.getElementById('progFill').style.width = percent + '%';
   document.getElementById('progPct').textContent = percent + '%';
   document.getElementById('progSt').textContent = statusText;
+  setRingPercent(percent);
+  if (step) setStepper(step);
 
   if (isDone) {
+    setStepper(4);
+    document.getElementById('emblemCore').textContent = '✓';
+    document.getElementById('emblemCore').style.background = 'linear-gradient(135deg, #10b981 0%, #34d399 100%)';
     document.getElementById('progBox').style.display = 'none';
-    document.getElementById('launchBtn').style.display = 'block';
+    const done = document.getElementById('doneBadge');
+    done.textContent = statusText;
+    done.style.display = 'inline-block';
+    document.getElementById('launchBtn').style.display = 'flex';
   }
 };
 

@@ -461,7 +461,7 @@
 
     setSystemBarsTheme: function(isDark) {
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#09090B' : '#FAF8F5');
+      if (meta) meta.setAttribute('content', isDark ? '#0E1525' : '#F3F7FD');
     }
 
   };

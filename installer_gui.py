@@ -18,6 +18,8 @@ import winreg
 import base64
 import ctypes
 import json
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import webview
 from version import APP_VERSION
 
@@ -28,14 +30,17 @@ try:
 except Exception:
     pass
 
+
 def get_bundle_dir():
     if getattr(sys, 'frozen', False):
         return sys._MEIPASS
     return os.path.dirname(os.path.abspath(__file__))
 
+
 def get_default_install_dir():
     local_app_data = os.environ.get('LOCALAPPDATA', os.path.expanduser('~\\AppData\\Local'))
     return os.path.join(local_app_data, 'Programs', 'SDN Downloader Ultra')
+
 
 def get_real_desktop():
     try:
@@ -51,6 +56,7 @@ def get_real_desktop():
         return onedrive_desktop
     return os.path.join(os.path.expanduser('~'), 'Desktop')
 
+
 def get_real_start_menu():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as key:
@@ -61,6 +67,41 @@ def get_real_start_menu():
     except Exception:
         pass
     return os.path.join(os.environ.get('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
+
+
+def _fast_copy_file(src, dst, bufsize=4 * 1024 * 1024):
+    """High-throughput file copy with 4MB buffer for near-instant installs."""
+    os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+        shutil.copyfileobj(fsrc, fdst, length=bufsize)
+    try:
+        shutil.copystat(src, dst)
+    except Exception:
+        pass
+
+
+def _files_match_fast(src, dst):
+    """Fast check whether destination already matches source (size + head/tail 64KB)."""
+    try:
+        if not (os.path.isfile(src) and os.path.isfile(dst)):
+            return False
+        s1 = os.stat(src)
+        s2 = os.stat(dst)
+        if s1.st_size != s2.st_size:
+            return False
+        chunk = 65536
+        with open(src, 'rb') as f1, open(dst, 'rb') as f2:
+            if f1.read(chunk) != f2.read(chunk):
+                return False
+            if s1.st_size > chunk:
+                f1.seek(max(0, s1.st_size - chunk))
+                f2.seek(max(0, s2.st_size - chunk))
+                if f1.read(chunk) != f2.read(chunk):
+                    return False
+        return True
+    except Exception:
+        return False
+
 
 def check_dir_is_installation(folder):
     """
@@ -83,12 +124,12 @@ def check_dir_is_installation(folder):
         return True, ver
     return False, None
 
+
 def find_existing_installation():
     """
     Search Windows Registry and known standard locations for an existing installation of SDN Downloader Ultra.
     Returns: (install_dir: str | None, version: str | None)
     """
-    # 1. Search Registry Uninstall keys (HKCU first, then HKLM)
     subkeys = [
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra",
         r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra"
@@ -120,7 +161,6 @@ def find_existing_installation():
             except OSError:
                 pass
 
-    # 2. Search Default Standard Directories
     local_app_data = os.environ.get('LOCALAPPDATA', '')
     prog_files = os.environ.get('ProgramFiles', '')
     prog_files_x86 = os.environ.get('ProgramFiles(x86)', '')
@@ -137,6 +177,7 @@ def find_existing_installation():
 
     return None, None
 
+
 class InstallerAPI:
     def __init__(self):
         self._window = None
@@ -150,6 +191,7 @@ class InstallerAPI:
             self.is_update = False
             self.existing_version = None
         self.exe_path = None
+        self._auto_launch = False
 
     def set_window(self, window):
         self._window = window
@@ -191,10 +233,11 @@ class InstallerAPI:
         if self._window:
             self._window.destroy()
 
-    def start_install(self, target_dir, create_desktop):
+    def start_install(self, target_dir, create_desktop, auto_launch=False):
         if getattr(self, '_installing', False):
             return
         self._installing = True
+        self._auto_launch = bool(auto_launch)
         if target_dir:
             target_dir = target_dir.strip()
             is_inst, ver = check_dir_is_installation(target_dir)
@@ -218,30 +261,45 @@ class InstallerAPI:
             daemon=True
         ).start()
 
-    def _update_progress(self, percent, text, is_done=False):
+    def _update_progress(self, percent, text, is_done=False, step=0, elapsed=0.0):
         if self._window:
             try:
                 safe_text = json.dumps(str(text))
-                js = f"updateInstallProgress({int(percent)}, {safe_text}, {str(is_done).lower()});"
+                js = f"updateInstallProgress({int(percent)}, {safe_text}, {str(is_done).lower()}, {int(step)}, {round(float(elapsed), 2)});"
                 self._window.evaluate_js(js)
             except Exception:
                 pass
 
+    def _terminate_running_sdn(self):
+        """Fast process termination: zero delay when SDN is not running."""
+        CREATE_NO_WINDOW = 0x08000000
+        killed_any = False
+        for img in ('SDN_Downloader.exe', 'SDN_Downloader_Standalone.exe'):
+            try:
+                res = subprocess.run(
+                    ['taskkill', '/f', '/im', img],
+                    capture_output=True,
+                    creationflags=CREATE_NO_WINDOW,
+                    timeout=5,
+                )
+                if res.returncode == 0:
+                    killed_any = True
+            except Exception:
+                pass
+        if killed_any:
+            time.sleep(0.25)
+
     def _run_installation(self, create_desktop):
+        started_at = time.perf_counter()
         try:
-            init_msg = 'جاري إيقاف التطبيق والعمليات النشطة...' if self.is_update else 'جاري إنشاء مجلدات النظام...'
-            self._update_progress(10, init_msg)
+            init_msg = 'جاري تجهيز التحديث السريع...' if self.is_update else 'جاري تجهيز مجلد التثبيت...'
+            self._update_progress(12, init_msg, step=1, elapsed=time.perf_counter() - started_at)
 
-            CREATE_NO_WINDOW = 0x08000000
-            subprocess.run(['taskkill', '/f', '/im', 'SDN_Downloader.exe'], capture_output=True, creationflags=CREATE_NO_WINDOW)
-            subprocess.run(['taskkill', '/f', '/im', 'SDN_Downloader_Standalone.exe'], capture_output=True, creationflags=CREATE_NO_WINDOW)
-            time.sleep(0.5)
-
+            self._terminate_running_sdn()
             os.makedirs(self.install_dir, exist_ok=True)
-            time.sleep(0.2)
 
-            copy_msg = 'جاري تحديث ملفات البرنامج ومكونات النظام...' if self.is_update else 'جاري نسخ ملفات البرنامج ومكونات النظام...'
-            self._update_progress(30, copy_msg)
+            copy_msg = 'جاري تحديث ملفات البرنامج بسرعة فائقة...' if self.is_update else 'جاري نسخ ملفات البرنامج بسرعة فائقة...'
+            self._update_progress(32, copy_msg, step=2, elapsed=time.perf_counter() - started_at)
             bundle_dir = get_bundle_dir()
 
             # 1. Main Application Executable (SDN_Downloader.exe)
@@ -257,11 +315,11 @@ class InstallerAPI:
                 staged_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe.new')
                 copied = False
                 last_err = None
-                for _ in range(20):
+                for _ in range(15):
                     try:
                         if os.path.exists(staged_exe):
                             os.remove(staged_exe)
-                        shutil.copy2(src_exe, staged_exe)
+                        _fast_copy_file(src_exe, staged_exe)
                         if os.path.exists(backup_exe):
                             try:
                                 os.remove(backup_exe)
@@ -279,7 +337,7 @@ class InstallerAPI:
                         break
                     except Exception as exc:
                         last_err = exc
-                        time.sleep(0.5)
+                        time.sleep(0.25)
                 if not copied:
                     if os.path.exists(staged_exe):
                         try:
@@ -300,78 +358,110 @@ class InstallerAPI:
                         except Exception:
                             pass
 
-            # 3. Standard configuration and engine files (settings.json, app.config, engine.ini)
-            for cfg_name in ('settings.json', 'app.config', 'engine.ini'):
-                src_cfg = os.path.join(bundle_dir, 'config', cfg_name)
-                if not os.path.exists(src_cfg):
-                    src_cfg = os.path.join(bundle_dir, 'assets', 'config', cfg_name)
-                if not os.path.exists(src_cfg):
-                    src_cfg = os.path.join(os.path.dirname(bundle_dir), 'assets', 'config', cfg_name)
-                if os.path.exists(src_cfg):
-                    dest_cfg = os.path.join(self.install_dir, cfg_name)
-                    # If this is an update and settings.json already exists, PRESERVE user configuration!
-                    if self.is_update and cfg_name == 'settings.json' and os.path.exists(dest_cfg):
-                        continue
+            self._update_progress(58, 'جاري مزامنة الأصول والواجهة...', step=2, elapsed=time.perf_counter() - started_at)
+
+            # 3-8 & 10-11. Parallel copy of auxiliary assets & smart skip for unchanged binaries
+            dest_uninst = os.path.join(self.install_dir, 'Uninstall.exe')
+            dest_icon = os.path.join(self.install_dir, 'app_icon.ico')
+            has_uninst_exe = False
+
+            def _copy_configs():
+                for cfg_name in ('settings.json', 'app.config', 'engine.ini'):
+                    src_cfg = os.path.join(bundle_dir, 'config', cfg_name)
+                    if not os.path.exists(src_cfg):
+                        src_cfg = os.path.join(bundle_dir, 'assets', 'config', cfg_name)
+                    if not os.path.exists(src_cfg):
+                        src_cfg = os.path.join(os.path.dirname(bundle_dir), 'assets', 'config', cfg_name)
+                    if os.path.exists(src_cfg):
+                        dest_cfg = os.path.join(self.install_dir, cfg_name)
+                        if self.is_update and cfg_name == 'settings.json' and os.path.exists(dest_cfg):
+                            continue
+                        try:
+                            shutil.copy2(src_cfg, dest_cfg)
+                        except Exception:
+                            pass
+
+            def _copy_trees():
+                src_locales = os.path.join(bundle_dir, 'locales')
+                if not os.path.exists(src_locales):
+                    src_locales = os.path.join(os.path.dirname(bundle_dir), 'locales')
+                if os.path.exists(src_locales):
                     try:
-                        shutil.copy2(src_cfg, dest_cfg)
+                        shutil.copytree(src_locales, os.path.join(self.install_dir, 'locales'), dirs_exist_ok=True)
                     except Exception:
                         pass
 
-            # 4. Localization files (locales directory)
-            src_locales = os.path.join(bundle_dir, 'locales')
-            if not os.path.exists(src_locales):
-                src_locales = os.path.join(os.path.dirname(bundle_dir), 'locales')
-            if os.path.exists(src_locales):
-                dest_locales = os.path.join(self.install_dir, 'locales')
-                try:
-                    shutil.copytree(src_locales, dest_locales, dirs_exist_ok=True)
-                except Exception:
-                    pass
+                for cand in (
+                    os.path.join(bundle_dir, '_internal'),
+                    os.path.join(bundle_dir, 'assets', '_internal'),
+                    os.path.join(os.path.dirname(bundle_dir), 'assets', '_internal'),
+                    os.path.join(bundle_dir, 'dist', 'SDN_Downloader_App', '_internal'),
+                ):
+                    if os.path.exists(cand):
+                        try:
+                            shutil.copytree(cand, os.path.join(self.install_dir, '_internal'), dirs_exist_ok=True)
+                        except Exception:
+                            pass
+                        break
 
-            # 5. Core support and library directory (_internal directory)
-            src_internal = os.path.join(bundle_dir, '_internal')
-            if not os.path.exists(src_internal):
-                src_internal = os.path.join(bundle_dir, 'assets', '_internal')
-            if not os.path.exists(src_internal):
-                src_internal = os.path.join(os.path.dirname(bundle_dir), 'assets', '_internal')
-            if not os.path.exists(src_internal):
-                src_internal = os.path.join(bundle_dir, 'dist', 'SDN_Downloader_App', '_internal')
-            if os.path.exists(src_internal):
-                dest_internal = os.path.join(self.install_dir, '_internal')
-                try:
-                    shutil.copytree(src_internal, dest_internal, dirs_exist_ok=True)
-                except Exception:
-                    pass
+                src_ui = os.path.join(bundle_dir, 'ui')
+                if not os.path.exists(src_ui):
+                    src_ui = os.path.join(os.path.dirname(bundle_dir), 'ui')
+                if os.path.exists(src_ui):
+                    shutil.copytree(src_ui, os.path.join(self.install_dir, 'ui'), dirs_exist_ok=True)
 
-            # 6. FFmpeg engine (ffmpeg.exe)
-            src_ffmpeg = os.path.join(bundle_dir, 'ffmpeg.exe')
-            if not os.path.exists(src_ffmpeg):
-                src_ffmpeg = os.path.join(os.path.dirname(bundle_dir), 'ffmpeg.exe')
-            if os.path.exists(src_ffmpeg):
-                shutil.copy2(src_ffmpeg, os.path.join(self.install_dir, 'ffmpeg.exe'))
+                docs_dir = os.path.join(self.install_dir, 'docs')
+                os.makedirs(docs_dir, exist_ok=True)
+                src_docs = os.path.join(bundle_dir, 'docs')
+                if not os.path.exists(src_docs):
+                    src_docs = os.path.join(os.path.dirname(bundle_dir), 'docs')
+                if os.path.exists(src_docs) and os.path.isdir(src_docs):
+                    shutil.copytree(src_docs, docs_dir, dirs_exist_ok=True)
+                for doc_name, doc_target in [('README.md', 'README.txt'), ('LICENSE', 'LICENSE.txt'), ('THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.txt')]:
+                    src_doc = os.path.join(bundle_dir, doc_name)
+                    if not os.path.exists(src_doc):
+                        src_doc = os.path.join(os.path.dirname(bundle_dir), doc_name)
+                    if os.path.exists(src_doc):
+                        try:
+                            shutil.copy2(src_doc, os.path.join(docs_dir, doc_target))
+                        except Exception:
+                            pass
 
-            # 7. User interface assets (ui directory)
-            src_ui = os.path.join(bundle_dir, 'ui')
-            if not os.path.exists(src_ui):
-                src_ui = os.path.join(os.path.dirname(bundle_dir), 'ui')
-            if os.path.exists(src_ui):
-                dest_ui = os.path.join(self.install_dir, 'ui')
-                shutil.copytree(src_ui, dest_ui, dirs_exist_ok=True)
+            def _copy_aux_binaries():
+                # Optional standalone ffmpeg.exe only if bundled externally (not already inside exe)
+                src_ffmpeg = os.path.join(bundle_dir, 'ffmpeg.exe')
+                if os.path.isfile(src_ffmpeg):
+                    dst_ffmpeg = os.path.join(self.install_dir, 'ffmpeg.exe')
+                    if not _files_match_fast(src_ffmpeg, dst_ffmpeg):
+                        _fast_copy_file(src_ffmpeg, dst_ffmpeg)
 
-            # 8. Documentation and License (docs directory)
-            docs_dir = os.path.join(self.install_dir, 'docs')
-            os.makedirs(docs_dir, exist_ok=True)
-            src_docs = os.path.join(bundle_dir, 'docs')
-            if not os.path.exists(src_docs):
-                src_docs = os.path.join(os.path.dirname(bundle_dir), 'docs')
-            if os.path.exists(src_docs) and os.path.isdir(src_docs):
-                shutil.copytree(src_docs, docs_dir, dirs_exist_ok=True)
-            for doc_name, doc_target in [('README.md', 'README.txt'), ('LICENSE', 'LICENSE.txt'), ('THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.txt')]:
-                src_doc = os.path.join(bundle_dir, doc_name)
-                if not os.path.exists(src_doc):
-                    src_doc = os.path.join(os.path.dirname(bundle_dir), doc_name)
-                if os.path.exists(src_doc):
-                    shutil.copy2(src_doc, os.path.join(docs_dir, doc_target))
+                src_icon = os.path.join(bundle_dir, 'app_icon.ico')
+                if not os.path.exists(src_icon):
+                    src_icon = os.path.join(os.path.dirname(bundle_dir), 'app_icon.ico')
+                if os.path.exists(src_icon) and not _files_match_fast(src_icon, dest_icon):
+                    try:
+                        shutil.copy2(src_icon, dest_icon)
+                    except Exception:
+                        pass
+
+                for cand in (
+                    os.path.join(bundle_dir, 'Uninstall.exe'),
+                    os.path.join(bundle_dir, 'dist', 'Uninstall.exe'),
+                    os.path.join(os.path.dirname(bundle_dir), 'dist', 'Uninstall.exe'),
+                ):
+                    if os.path.exists(cand):
+                        if not _files_match_fast(cand, dest_uninst):
+                            _fast_copy_file(cand, dest_uninst)
+                        return True
+                return os.path.exists(dest_uninst)
+
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                f_cfg = pool.submit(_copy_configs)
+                f_tree = pool.submit(_copy_trees)
+                f_bin = pool.submit(_copy_aux_binaries)
+                f_cfg.result()
+                f_tree.result()
+                has_uninst_exe = bool(f_bin.result())
 
             # 9. Version and installation metadata (version.json)
             version_info = {
@@ -390,20 +480,6 @@ class InstallerAPI:
             except Exception:
                 pass
 
-            # 10. Dedicated Uninstaller (Uninstall.exe)
-            src_uninst = os.path.join(bundle_dir, 'Uninstall.exe')
-            if not os.path.exists(src_uninst):
-                src_uninst = os.path.join(bundle_dir, 'dist', 'Uninstall.exe')
-            if not os.path.exists(src_uninst):
-                src_uninst = os.path.join(os.path.dirname(bundle_dir), 'dist', 'Uninstall.exe')
-
-            dest_uninst = os.path.join(self.install_dir, 'Uninstall.exe')
-            has_uninst_exe = False
-            if os.path.exists(src_uninst):
-                shutil.copy2(src_uninst, dest_uninst)
-                has_uninst_exe = True
-
-            # Clean up old uninstall.vbs if present
             old_vbs = os.path.join(self.install_dir, 'uninstall.vbs')
             if os.path.exists(old_vbs):
                 try:
@@ -412,26 +488,14 @@ class InstallerAPI:
                     pass
 
             self.exe_path = dest_exe
-
-            # 11. Copy icon file to install directory
-            dest_icon = os.path.join(self.install_dir, 'app_icon.ico')
-            src_icon = os.path.join(bundle_dir, 'app_icon.ico')
-            if not os.path.exists(src_icon):
-                src_icon = os.path.join(os.path.dirname(bundle_dir), 'app_icon.ico')
-            if os.path.exists(src_icon):
-                try:
-                    shutil.copy2(src_icon, dest_icon)
-                except Exception:
-                    pass
-
             icon_path_for_lnk = dest_icon if os.path.exists(dest_icon) else dest_exe
 
-            time.sleep(0.4)
-            short_msg = 'جاري تحديث الاختصارات...' if self.is_update else 'جاري إنشاء الاختصارات...'
-            self._update_progress(65, short_msg)
+            short_msg = 'جاري تحديث الاختصارات وتسجيل النظام...' if self.is_update else 'جاري إنشاء الاختصارات وتسجيل النظام...'
+            self._update_progress(82, short_msg, step=3, elapsed=time.perf_counter() - started_at)
             app_name = "SDN Downloader Ultra"
 
-            # Create / Update Desktop Shortcut (Prevent duplicate desktop icons)
+            # Batch all shortcut requests into ONE fast call (~40ms total!)
+            shortcuts_to_create = []
             desktop_folder = get_real_desktop()
             possible_desktop_dirs = [
                 desktop_folder,
@@ -450,21 +514,19 @@ class InstallerAPI:
                             existing_shortcuts.append(p)
 
             if self.is_update:
-                # Update mode: NEVER create a second desktop icon!
                 if existing_shortcuts:
                     primary_shortcut = existing_shortcuts[0]
-                    self._create_shortcut(dest_exe, primary_shortcut, icon_path_for_lnk)
+                    shortcuts_to_create.append((dest_exe, primary_shortcut, icon_path_for_lnk, ""))
                     for dup in existing_shortcuts[1:]:
                         try:
                             if os.path.abspath(dup) != os.path.abspath(primary_shortcut):
                                 os.remove(dup)
                         except Exception:
                             pass
-                # If no shortcut exists, do NOT create one (respect user choice)
             else:
                 if create_desktop:
                     primary_shortcut = os.path.join(desktop_folder, f"{app_name}.lnk")
-                    self._create_shortcut(dest_exe, primary_shortcut, icon_path_for_lnk)
+                    shortcuts_to_create.append((dest_exe, primary_shortcut, icon_path_for_lnk, ""))
                     for dup in existing_shortcuts:
                         try:
                             if os.path.abspath(dup) != os.path.abspath(primary_shortcut):
@@ -472,32 +534,37 @@ class InstallerAPI:
                         except Exception:
                             pass
 
-            # Create Start Menu Shortcuts
             start_menu = get_real_start_menu()
             start_shortcut = os.path.join(start_menu, f"{app_name}.lnk")
-            self._create_shortcut(dest_exe, start_shortcut, icon_path_for_lnk)
+            shortcuts_to_create.append((dest_exe, start_shortcut, icon_path_for_lnk, ""))
 
             if has_uninst_exe and os.path.exists(dest_uninst):
                 uninst_shortcut = os.path.join(start_menu, f"إلغاء تثبيت {app_name}.lnk")
-                self._create_shortcut(dest_uninst, uninst_shortcut, dest_uninst)
+                shortcuts_to_create.append((dest_uninst, uninst_shortcut, dest_uninst, ""))
             else:
                 uninstaller_cmd = self._create_uninstaller_script(dest_exe)
                 if uninstaller_cmd and os.path.exists(uninstaller_cmd):
                     uninst_shortcut = os.path.join(start_menu, f"إلغاء تثبيت {app_name}.lnk")
-                    self._create_shortcut("wscript.exe", uninst_shortcut, icon_path_for_lnk, args=f'//nologo "{uninstaller_cmd}"')
+                    shortcuts_to_create.append(("wscript.exe", uninst_shortcut, icon_path_for_lnk, f'//nologo "{uninstaller_cmd}"'))
 
-            time.sleep(0.3)
-            reg_msg = 'جاري تحديث سجل النظام (Windows Registry)...' if self.is_update else 'جاري تسجيل البرنامج في Windows...'
-            self._update_progress(85, reg_msg)
+            self._create_shortcuts_batch(shortcuts_to_create)
             self._register_uninstall(dest_exe, dest_uninst if has_uninst_exe else None)
 
-            time.sleep(0.3)
-            done_msg = f'🎉 اكتمل تحديث البرنامج بنجاح إلى الإصدار {APP_VERSION}!' if self.is_update else '🎉 اكتمل التثبيت بنجاح!'
-            self._update_progress(100, done_msg, is_done=True)
+            elapsed = time.perf_counter() - started_at
+            done_msg = (
+                f'تم التحديث بنجاح إلى v{APP_VERSION} خلال {elapsed:.1f} ثانية!'
+                if self.is_update
+                else f'تم التثبيت بنجاح خلال {elapsed:.1f} ثانية!'
+            )
+            self._update_progress(100, done_msg, is_done=True, step=4, elapsed=elapsed)
+
+            if self._auto_launch and self._window:
+                time.sleep(0.75)
+                self.launch_app()
 
         except Exception as e:
             self._installing = False
-            self._update_progress(0, f'❌ حدث خطأ أثناء التثبيت: {str(e)}', is_done=False)
+            self._update_progress(0, f'حدث خطأ أثناء التثبيت: {str(e)}', is_done=False, step=0, elapsed=time.perf_counter() - started_at)
             raise
 
     def _create_uninstaller_script(self, target_exe):
@@ -542,6 +609,54 @@ class InstallerAPI:
         except Exception:
             pass
         return uninstaller_path
+
+    def _create_shortcuts_batch(self, items):
+        """Create multiple .lnk shortcuts in ONE ~40ms WScript call (with PowerShell fallback)."""
+        if not items:
+            return
+        CREATE_NO_WINDOW = 0x08000000
+
+        def _vbs_esc(s):
+            return str(s or '').replace('"', '""')
+
+        lines = ['On Error Resume Next', 'Set sh = CreateObject("WScript.Shell")']
+        for target_exe, shortcut_path, icon_path, args in items:
+            if not icon_path or not os.path.exists(icon_path):
+                icon_path = target_exe
+            work_dir = os.path.dirname(target_exe) if os.path.dirname(target_exe) else self.install_dir
+            lines.append(f'Set sc = sh.CreateShortcut("{_vbs_esc(shortcut_path)}")')
+            lines.append(f'sc.TargetPath = "{_vbs_esc(target_exe)}"')
+            if args:
+                lines.append(f'sc.Arguments = "{_vbs_esc(args)}"')
+            lines.append(f'sc.WorkingDirectory = "{_vbs_esc(work_dir)}"')
+            lines.append(f'sc.IconLocation = "{_vbs_esc(icon_path)},0"')
+            lines.append('sc.Save')
+
+        vbs_path = None
+        try:
+            fd, vbs_path = tempfile.mkstemp(prefix='sdn_sc_', suffix='.vbs', dir=self.install_dir)
+            os.close(fd)
+            with open(vbs_path, 'w', encoding='utf-16') as f:
+                f.write('\r\n'.join(lines) + '\r\n')
+            res = subprocess.run(
+                ['wscript.exe', '//nologo', '//B', vbs_path],
+                capture_output=True,
+                creationflags=CREATE_NO_WINDOW,
+                timeout=8,
+            )
+            if res.returncode == 0:
+                return
+        except Exception:
+            pass
+        finally:
+            if vbs_path and os.path.exists(vbs_path):
+                try:
+                    os.remove(vbs_path)
+                except Exception:
+                    pass
+
+        for target_exe, shortcut_path, icon_path, args in items:
+            self._create_shortcut(target_exe, shortcut_path, icon_path, args=args or None)
 
     def _create_shortcut(self, target_exe, shortcut_path, icon_path=None, args=None):
         if not icon_path or not os.path.exists(icon_path):
@@ -595,7 +710,7 @@ class InstallerAPI:
                 winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, install_folder)
                 winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, uninst_icon)
                 winreg.SetValueEx(key, "UninstallString", 0, winreg.REG_SZ, uninst_string)
-                winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, 275000)
+                winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, 145000)
         except Exception:
             pass
 
@@ -608,10 +723,11 @@ class InstallerAPI:
         except Exception:
             self.close_window()
 
+
 def main():
     args_lower = [arg.lower() for arg in sys.argv]
     is_silent = any(flag in args_lower for flag in ('--silent', '-s', '/silent', '/verysilent'))
-    
+
     if is_silent:
         log_path = None
         for arg in sys.argv:
@@ -619,25 +735,20 @@ def main():
                 log_path = arg.split('=', 1)[1].strip('\"\'')
         try:
             api = InstallerAPI()
-            CREATE_NO_WINDOW = 0x08000000
-            subprocess.run(['taskkill', '/f', '/im', 'SDN_Downloader.exe'], capture_output=True, creationflags=CREATE_NO_WINDOW)
-            subprocess.run(['taskkill', '/f', '/im', 'SDN_Downloader_Standalone.exe'], capture_output=True, creationflags=CREATE_NO_WINDOW)
-            time.sleep(1.0)
-            
             target_dir = None
             for arg in sys.argv:
                 if arg.upper().startswith('/DIR='):
                     target_dir = arg.split('=', 1)[1].strip('\"\'')
                 elif arg.lower().startswith('--dir='):
                     target_dir = arg.split('=', 1)[1].strip('\"\'')
-            
+
             if target_dir:
                 api.install_dir = target_dir
                 is_inst, ver = check_dir_is_installation(target_dir)
                 if is_inst:
                     api.is_update = True
                     api.existing_version = ver
-            
+
             api._run_installation(create_desktop=not api.is_update)
             if log_path:
                 try:
@@ -645,7 +756,6 @@ def main():
                         lf.write(f"OK updated to {APP_VERSION} in {api.install_dir}\n")
                 except Exception:
                     pass
-            time.sleep(0.5)
             api.launch_app()
             sys.exit(0)
         except Exception as exc:
@@ -661,22 +771,22 @@ def main():
     bundle_dir = get_bundle_dir()
     html_file = os.path.join(bundle_dir, 'ui', 'installer.html')
 
-    window_title = f"تحديث SDN Downloader Ultra ({APP_VERSION})" if api.is_update else f"تثبيت SDN Downloader Ultra ({APP_VERSION})"
+    window_title = f"تحديث SDN ({APP_VERSION})" if api.is_update else f"تثبيت SDN ({APP_VERSION})"
     window = webview.create_window(
         title=window_title,
         url=html_file,
-        width=560,
-        height=480,
+        width=540,
+        height=495,
         resizable=False,
         frameless=True,
         easy_drag=True,
-        background_color='#070a14',
+        background_color='#0e1525',
         js_api=api
     )
     api.set_window(window)
     webview.start(debug=False)
 
+
 if __name__ == '__main__':
-    import multiprocessing
     multiprocessing.freeze_support()
     main()

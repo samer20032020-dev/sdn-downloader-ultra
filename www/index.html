@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="capacitor" content="true">
-  <meta name="theme-color" content="#09090B">
+  <meta name="theme-color" content="#0E1525">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SDN">
@@ -15,69 +15,63 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Outfit:wght@600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <style>
     /* ========================================================================
-       SDN NOIR LUXE (DARK) & IVORY SILK (LIGHT) — BESPOKE MOBILE EDITION
+       SDN OCEAN SILK (DARK) & CLOUD BREEZE (LIGHT) — ULTRA-SOFT MOBILE EDITION
        ======================================================================== */
     :root {
       color-scheme: dark;
-      --bg: #09090B;
-      --surface: #121216;
-      --surface-elev: #191920;
-      --surface-soft: #1F1F27;
-      --glass: rgba(15, 15, 19, 0.86);
-      --border: rgba(235, 198, 120, 0.14);
-      --border-strong: rgba(235, 198, 120, 0.28);
-      --gold-light: #F8DE96;
-      --gold: #E5B95C;
-      --gold-deep: #C6902E;
-      --gold-gradient: linear-gradient(135deg, #F8DE96 0%, #E5B95C 48%, #C6902E 100%);
-      --gold-ink: #09090B;
-      --copper: #D98A6C;
-      --accent-1: #E5B95C;
-      --accent-2: #C6902E;
-      --accent-3: #D98A6C;
-      --accent-glow: rgba(229, 185, 92, 0.28);
+      --bg: #0E1525;
+      --surface: #151F34;
+      --surface-elev: #1B2842;
+      --surface-soft: #1E2C47;
+      --glass: rgba(18, 27, 46, 0.86);
+      --border: rgba(147, 197, 253, 0.12);
+      --border-strong: rgba(96, 165, 250, 0.30);
+      --blue: #60A5FA;
+      --blue-deep: #3B82F6;
+      --blue-grad: linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%);
+      --accent-1: #60A5FA;
+      --accent-2: #3B82F6;
+      --accent-3: #38BDF8;
+      --accent-glow: rgba(59, 130, 246, 0.24);
       --green: #34D399;
       --amber: #FBBF24;
       --red: #FB7185;
-      --text: #FAFAF9;
-      --sub: #A1A1AA;
-      --muted: #71717A;
-      --shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+      --text: #EFF6FF;
+      --sub: #9DB4D4;
+      --muted: #6B82A4;
+      --shadow: 0 12px 32px rgba(4, 10, 24, 0.28);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     body.light-theme {
       color-scheme: light;
-      --bg: #FAF8F5;
+      --bg: #F3F7FD;
       --surface: #FFFFFF;
       --surface-elev: #FFFFFF;
-      --surface-soft: #F2EDE4;
-      --glass: rgba(255, 253, 249, 0.9);
-      --border: rgba(181, 129, 36, 0.15);
-      --border-strong: rgba(181, 129, 36, 0.3);
-      --gold-light: #E2B862;
-      --gold: #B58124;
-      --gold-deep: #8F6213;
-      --gold-gradient: linear-gradient(135deg, #D8A647 0%, #B58124 55%, #936414 100%);
-      --gold-ink: #FFFDF8;
-      --copper: #B86545;
-      --accent-1: #B58124;
-      --accent-2: #8F6213;
-      --accent-3: #B86545;
-      --accent-glow: rgba(181, 129, 36, 0.22);
+      --surface-soft: #EAF1FB;
+      --glass: rgba(255, 255, 255, 0.90);
+      --border: rgba(37, 99, 235, 0.10);
+      --border-strong: rgba(37, 99, 235, 0.26);
+      --blue: #2563EB;
+      --blue-deep: #1D4ED8;
+      --blue-grad: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+      --accent-1: #2563EB;
+      --accent-2: #3B82F6;
+      --accent-3: #0284C7;
+      --accent-glow: rgba(37, 99, 235, 0.18);
       --green: #059669;
       --amber: #D97706;
       --red: #E11D48;
-      --text: #18181B;
-      --sub: #52525B;
-      --muted: #71717A;
-      --shadow: 0 12px 30px rgba(24, 24, 27, 0.07);
+      --text: #152238;
+      --sub: #526685;
+      --muted: #7C91B0;
+      --shadow: 0 10px 26px rgba(37, 99, 235, 0.06);
     }
 
     * {
@@ -85,7 +79,7 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: 'Tajawal', 'Cairo', 'Outfit', system-ui, -apple-system, sans-serif;
+      font-family: 'Tajawal', 'Outfit', system-ui, -apple-system, sans-serif;
     }
 
     html, body {
@@ -97,21 +91,20 @@
       transition: background 0.28s ease, color 0.28s ease;
     }
 
-    /* Ambient Champagne Obsidian Glow */
+    /* Gentle Calm Ocean Mist */
     .soft-bg {
       position: fixed;
       inset: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 85% 42% at 50% -6%, rgba(229, 185, 92, 0.16), transparent 62%),
-        radial-gradient(circle at 10% 34%, rgba(217, 138, 108, 0.08), transparent 44%),
-        radial-gradient(circle at 88% 82%, rgba(229, 185, 92, 0.07), transparent 46%);
+        radial-gradient(ellipse 90% 42% at 50% -8%, rgba(59, 130, 246, 0.20), transparent 64%),
+        radial-gradient(circle at 12% 76%, rgba(56, 189, 248, 0.09), transparent 46%);
       z-index: 0;
     }
     body.light-theme .soft-bg {
       background:
-        radial-gradient(ellipse 85% 40% at 50% -6%, rgba(181, 129, 36, 0.13), transparent 60%),
-        radial-gradient(circle at 12% 35%, rgba(184, 101, 69, 0.06), transparent 45%);
+        radial-gradient(ellipse 90% 40% at 50% -8%, rgba(37, 99, 235, 0.10), transparent 62%),
+        radial-gradient(circle at 86% 80%, rgba(56, 189, 248, 0.07), transparent 46%);
     }
 
     .app-shell {
@@ -127,7 +120,7 @@
     }
 
     /* ========================================================================
-       EDITORIAL NOIR HEADER
+       WHISPER-SOFT TOP HEADER
        ======================================================================== */
     .top-header {
       padding: calc(var(--safe-top) + 12px) 18px 10px;
@@ -140,78 +133,63 @@
     .brand-row {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
     }
     .brand-orb {
-      width: 40px;
-      height: 40px;
-      border-radius: 14px;
-      background: var(--gold-gradient);
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: var(--blue-grad);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--gold-ink);
-      font-size: 1.06rem;
-      box-shadow: 0 8px 22px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-      position: relative;
+      color: #fff;
+      font-size: 1rem;
+      box-shadow: 0 8px 20px var(--accent-glow);
     }
     .brand-title-wrap {
       display: flex;
       flex-direction: column;
-      line-height: 1.1;
-      gap: 2px;
+      line-height: 1.15;
     }
     .brand-name {
-      font-family: 'Outfit', 'Cairo', sans-serif;
-      font-size: 1.22rem;
-      font-weight: 900;
-      letter-spacing: 0.6px;
+      font-family: 'Outfit', 'Tajawal', sans-serif;
+      font-size: 1.16rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
       display: flex;
       align-items: center;
-      gap: 6px;
-    }
-    .brand-noir-chip {
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.6rem;
-      font-weight: 800;
-      letter-spacing: 1.3px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(229, 185, 92, 0.14);
-      border: 1px solid var(--border-strong);
-      color: var(--gold-light);
-    }
-    body.light-theme .brand-noir-chip {
-      color: var(--gold-deep);
-      background: rgba(181, 129, 36, 0.12);
+      gap: 7px;
     }
     .brand-ver-tag {
       font-family: 'Outfit', sans-serif;
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       font-weight: 700;
-      color: var(--sub);
-      letter-spacing: 0.3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.14);
+      color: var(--blue);
     }
     .hdr-actions { display: flex; align-items: center; gap: 8px; }
 
     .soft-update-pill {
       display: none;
-      border: 1px solid rgba(52, 211, 153, 0.48);
+      border: 1px solid rgba(52, 211, 153, 0.42);
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.15);
+      background: rgba(52, 211, 153, 0.14);
       color: var(--green);
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       font-weight: 800;
       padding: 7px 12px;
       align-items: center;
       gap: 5px;
       cursor: pointer;
-      animation: pulseSoft 1.8s ease-in-out infinite alternate;
+      animation: pulseSoft 2s ease-in-out infinite alternate;
     }
     .soft-icon-btn {
-      width: 39px;
-      height: 39px;
-      border-radius: 13px;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--sub);
@@ -219,10 +197,10 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
-    .soft-icon-btn:active { transform: scale(0.92); color: var(--gold); border-color: var(--border-strong); }
+    .soft-icon-btn:active { transform: scale(0.92); color: var(--blue); border-color: var(--border-strong); }
 
     /* ========================================================================
        SCROLLABLE MAIN CANVAS
@@ -239,17 +217,17 @@
       display: none;
       flex-direction: column;
       gap: 15px;
-      animation: softFade 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: softFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tab-view.active { display: flex; }
 
     @keyframes softFade {
-      from { opacity: 0; transform: translateY(10px); }
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     @keyframes pulseSoft {
-      from { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.22); }
-      to { box-shadow: 0 0 16px 2px rgba(52, 211, 153, 0.42); }
+      from { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.20); }
+      to { box-shadow: 0 0 14px 2px rgba(52, 211, 153, 0.38); }
     }
     @keyframes shimmerBar {
       0% { background-position: 0% 50%; }
@@ -257,36 +235,23 @@
     }
     @keyframes eqWave {
       from { height: 5px; }
-      to { height: 17px; }
+      to { height: 16px; }
     }
 
     /* ========================================================================
-       NOIR LUXE HERO SHOWCASE CARD & JEWEL INPUT CAPSULE
+       SERENE OCEAN HERO & SILKY INPUT CAPSULE
        ======================================================================== */
-    .noir-hero-card {
-      position: relative;
+    .ocean-hero-card {
       border-radius: 28px;
-      padding: 20px 16px 17px;
+      padding: 20px 16px 16px;
       background:
-        radial-gradient(circle at 84% 0%, rgba(229, 185, 92, 0.18), transparent 56%),
-        radial-gradient(circle at 14% 100%, rgba(217, 138, 108, 0.1), transparent 52%),
+        radial-gradient(circle at 86% 0%, rgba(96, 165, 250, 0.15), transparent 56%),
         var(--surface);
-      border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(248, 222, 150, 0.2);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 15px;
-      overflow: hidden;
-    }
-    .noir-hero-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 20%;
-      right: 20%;
-      height: 1.5px;
-      background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
-      opacity: 0.72;
+      gap: 14px;
     }
     .hero-top-row {
       display: flex;
@@ -294,43 +259,31 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .hero-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.69rem;
-      font-weight: 800;
-      color: var(--gold);
-      margin-bottom: 4px;
-      letter-spacing: 0.2px;
-    }
     .hero-block h1 {
-      font-family: 'Cairo', 'Tajawal', sans-serif;
-      font-size: 1.38rem;
+      font-size: 1.32rem;
       font-weight: 900;
-      line-height: 1.28;
+      line-height: 1.3;
       letter-spacing: -0.2px;
     }
     .hero-block p {
-      font-size: 0.79rem;
+      font-size: 0.8rem;
       color: var(--sub);
-      margin-top: 4px;
+      margin-top: 3px;
     }
     .hero-stat-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 11px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: rgba(229, 185, 92, 0.12);
-      border: 1px solid var(--border-strong);
-      color: var(--gold-light);
+      background: rgba(96, 165, 250, 0.12);
+      border: 1px solid var(--border);
+      color: var(--blue);
       font-size: 0.72rem;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
     }
-    body.light-theme .hero-stat-pill { color: var(--gold-deep); }
 
     .soft-input-bar {
       background: var(--bg);
@@ -340,13 +293,11 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.22);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    body.light-theme .soft-input-bar { box-shadow: inset 0 1px 4px rgba(24, 24, 27, 0.05); }
     .soft-input-bar:focus-within {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(229, 185, 92, 0.18);
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
     .soft-input-bar input {
       flex: 1;
@@ -371,31 +322,29 @@
     }
     .clear-btn.visible { display: block; }
     .paste-txt-btn {
-      border: 1px solid var(--border);
-      background: rgba(229, 185, 92, 0.12);
-      color: var(--gold-light);
+      border: none;
+      background: rgba(96, 165, 250, 0.13);
+      color: var(--blue);
       font-weight: 800;
-      font-size: 0.77rem;
-      padding: 7px 11px;
+      font-size: 0.78rem;
+      padding: 7px 12px;
       border-radius: 12px;
       cursor: pointer;
       flex-shrink: 0;
     }
-    body.light-theme .paste-txt-btn { color: var(--gold-deep); }
     .go-circle-btn {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 15px;
       border: none;
-      background: var(--gold-gradient);
-      color: var(--gold-ink);
-      font-size: 1.02rem;
-      font-weight: 900;
+      background: var(--blue-grad);
+      color: #fff;
+      font-size: 1rem;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 20px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: 0 8px 18px var(--accent-glow);
       flex-shrink: 0;
       transition: transform 0.15s ease;
     }
@@ -407,16 +356,16 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 13px 15px;
+      padding: 12px 15px;
       border-radius: 20px;
-      background: linear-gradient(135deg, rgba(229, 185, 92, 0.12), transparent), var(--surface);
+      background: var(--surface);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow);
       animation: softFade 0.22s ease;
     }
     .clip-pill.show { display: flex; }
     .clip-pill-info { min-width: 0; flex: 1; }
-    .clip-pill-info strong { font-size: 0.79rem; color: var(--gold); display: block; }
+    .clip-pill-info strong { font-size: 0.79rem; color: var(--blue); display: block; }
     .clip-pill-info small {
       font-size: 0.72rem;
       color: var(--sub);
@@ -428,62 +377,35 @@
       text-align: right;
     }
 
-    /* ========================================================================
-       2x2 LUXURY BENTO PLATFORM DECK
-       ======================================================================== */
-    .bento-sites {
+    /* Calm 4-Tile Platform Strip */
+    .quick-sites {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
     }
-    .site-bento-card {
+    .site-tile {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 13px 13px;
+      border-radius: 22px;
+      padding: 13px 6px 11px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 11px;
+      gap: 8px;
       cursor: pointer;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease;
     }
-    body.light-theme .site-bento-card { box-shadow: 0 6px 18px rgba(24, 24, 27, 0.05); }
-    .site-bento-card:active {
-      transform: scale(0.96);
-      border-color: var(--gold);
-      background: var(--surface-elev);
-    }
+    .site-tile:active { transform: scale(0.94); border-color: var(--blue); }
     .site-ico-circle {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.16rem;
-      flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 1.15rem;
     }
-    .site-bento-meta {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-    .site-bento-meta strong {
-      font-family: 'Outfit', 'Cairo', sans-serif;
-      font-size: 0.86rem;
-      font-weight: 800;
-      color: var(--text);
-    }
-    .site-bento-meta small {
-      font-size: 0.7rem;
-      color: var(--sub);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .site-tile span { font-size: 0.73rem; font-weight: 800; color: var(--sub); }
 
     /* Quick Utility Strip */
     .quick-strip {
@@ -494,7 +416,7 @@
     .quick-strip-btn {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 17px;
+      border-radius: 18px;
       padding: 12px 12px;
       color: var(--text);
       font-size: 0.79rem;
@@ -506,10 +428,10 @@
       cursor: pointer;
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .quick-strip-btn:active { transform: scale(0.96); border-color: var(--gold); }
+    .quick-strip-btn:active { transform: scale(0.96); border-color: var(--blue); }
 
     /* ========================================================================
-       CARDS, LIQUID-GOLD PROGRESS & MEDIA ROWS
+       SOFT CARDS, PROGRESS & MEDIA ROWS
        ======================================================================== */
     .soft-card {
       background: var(--surface);
@@ -524,14 +446,14 @@
       align-items: center;
       margin-bottom: 12px;
     }
-    .card-hdr strong { font-family: 'Cairo', 'Tajawal', sans-serif; font-size: 0.94rem; font-weight: 900; }
-    .card-hdr span { font-size: 0.78rem; color: var(--gold); font-weight: 800; cursor: pointer; }
+    .card-hdr strong { font-size: 0.92rem; font-weight: 900; }
+    .card-hdr span { font-size: 0.78rem; color: var(--blue); font-weight: 800; cursor: pointer; }
 
     .prog-card {
       display: none;
       flex-direction: column;
       gap: 10px;
-      background: linear-gradient(145deg, rgba(229, 185, 92, 0.13), rgba(217, 138, 108, 0.05) 60%, transparent), var(--surface);
+      background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: 24px;
       padding: 16px;
@@ -548,7 +470,7 @@
     .prog-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--gold-deep), var(--gold-light), var(--copper), var(--gold-deep));
+      background: linear-gradient(90deg, #3B82F6, #60A5FA, #38BDF8, #3B82F6);
       background-size: 200% 100%;
       animation: shimmerBar 2s linear infinite;
       border-radius: 999px;
@@ -569,9 +491,8 @@
       width: 42px;
       height: 42px;
       border-radius: 14px;
-      background: rgba(229, 185, 92, 0.11);
-      border: 1px solid var(--border);
-      color: var(--gold);
+      background: rgba(96, 165, 250, 0.12);
+      color: var(--blue);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -579,9 +500,8 @@
       flex-shrink: 0;
     }
     .media-ico.audio {
-      background: rgba(217, 138, 108, 0.14);
-      border-color: rgba(217, 138, 108, 0.26);
-      color: var(--copper);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-3);
     }
     .media-txt { flex: 1; min-width: 0; }
     .media-txt strong {
@@ -608,8 +528,7 @@
       flex-shrink: 0;
     }
     .status-chip.done { background: rgba(52, 211, 153, 0.14); color: var(--green); }
-    .status-chip.active { background: rgba(229, 185, 92, 0.16); color: var(--gold-light); border: 1px solid var(--border-strong); }
-    body.light-theme .status-chip.active { color: var(--gold-deep); }
+    .status-chip.active { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
     .status-chip.queued { background: rgba(251, 191, 36, 0.14); color: var(--amber); }
     .status-chip.stopped { background: rgba(251, 113, 133, 0.14); color: var(--red); }
 
@@ -622,23 +541,23 @@
       font-size: 0.76rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.14s ease;
     }
     .soft-btn:active { transform: scale(0.94); }
     .soft-btn.primary {
       border-color: transparent;
-      background: var(--gold-gradient);
-      color: var(--gold-ink);
+      background: var(--blue-grad);
+      color: #fff;
       box-shadow: 0 5px 14px var(--accent-glow);
     }
     .soft-btn.danger {
       background: rgba(251, 113, 133, 0.12);
-      border-color: rgba(251, 113, 133, 0.28);
+      border-color: rgba(251, 113, 133, 0.25);
       color: var(--red);
     }
 
     /* ========================================================================
-       FILES HUB & GOLD AUDIO STUDIO PLAYER
+       FILES HUB & OCEAN AUDIO MOOD PLAYER
        ======================================================================== */
     .seg-bar {
       display: grid;
@@ -661,20 +580,18 @@
       transition: all 0.18s ease;
     }
     .seg-tab.active {
-      background: var(--gold-gradient);
-      color: var(--gold-ink);
+      background: var(--blue-grad);
+      color: #fff;
       box-shadow: 0 4px 12px var(--accent-glow);
     }
 
-    .files-search-wrap {
-      position: relative;
-    }
+    .files-search-wrap { position: relative; }
     .files-search-wrap i {
       position: absolute;
       right: 14px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--gold);
+      color: var(--muted);
       font-size: 0.82rem;
       pointer-events: none;
     }
@@ -689,13 +606,15 @@
       font-weight: 600;
       outline: none;
     }
-    .files-search-wrap input:focus { border-color: var(--gold); }
+    .files-search-wrap input:focus { border-color: var(--blue); }
 
     .mini-player {
       display: none;
       flex-direction: column;
-      gap: 11px;
-      background: linear-gradient(145deg, rgba(229, 185, 92, 0.14), rgba(217, 138, 108, 0.08)), var(--surface);
+      gap: 10px;
+      background:
+        radial-gradient(circle at 85% 0%, rgba(96, 165, 250, 0.14), transparent 60%),
+        var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: 24px;
       padding: 16px;
@@ -705,24 +624,47 @@
       display: flex;
       align-items: flex-end;
       gap: 2.5px;
-      height: 17px;
+      height: 16px;
     }
     .audio-eq span {
       width: 3px;
       height: 6px;
       border-radius: 999px;
-      background: var(--gold);
+      background: var(--blue);
     }
     .mini-player.is-playing .audio-eq span:nth-child(1) { animation: eqWave 0.55s ease-in-out infinite alternate; }
     .mini-player.is-playing .audio-eq span:nth-child(2) { animation: eqWave 0.75s ease-in-out infinite alternate 0.15s; }
-    .mini-player.is-playing .audio-eq span:nth-child(3) { animation: eqWave 0.6s ease-in-out infinite alternate 0.25s; }
+    .mini-player.is-playing .audio-eq span:nth-child(3) { animation: eqWave 0.60s ease-in-out infinite alternate 0.25s; }
+
+    .mob-mood-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .mob-mood-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--sub);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mob-mood-pill.active {
+      background: var(--blue-grad);
+      color: #fff;
+      border-color: transparent;
+    }
 
     /* ========================================================================
-       LUXURY SETTINGS CARDS
+       SIMPLE ESSENTIAL SETTINGS
        ======================================================================== */
     .update-hero-card {
       background:
-        radial-gradient(circle at 90% 10%, rgba(229, 185, 92, 0.18), transparent 55%),
+        radial-gradient(circle at 90% 10%, rgba(96, 165, 250, 0.16), transparent 58%),
         var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: 24px;
@@ -749,7 +691,6 @@
       height: 38px;
       border-radius: 13px;
       background: var(--surface-soft);
-      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -768,12 +709,12 @@
       text-overflow: ellipsis;
     }
 
-    .switch { position: relative; display: inline-block; width: 48px; height: 27px; flex-shrink: 0; }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; inset: 0; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; transition: 0.22s; cursor: pointer; }
-    .slider:before { content: ""; position: absolute; width: 21px; height: 21px; left: 3px; bottom: 2px; background: var(--sub); border-radius: 50%; transition: 0.22s; }
-    input:checked + .slider { background: var(--gold-gradient); border-color: transparent; }
-    input:checked + .slider:before { transform: translateX(20px); background: var(--gold-ink); }
+    .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 2px; background: var(--sub); border-radius: 50%; transition: 0.22s; }
+    input:checked + .slider { background: var(--blue-grad); border-color: transparent; }
+    input:checked + .slider:before { transform: translateX(19px); background: #fff; }
 
     .adv-accordion-btn {
       width: 100%;
@@ -802,10 +743,10 @@
       font-size: 0.82rem;
       outline: none;
     }
-    .field-input:focus { border-color: var(--gold); }
+    .field-input:focus { border-color: var(--blue); }
 
     /* ========================================================================
-       FLOATING FROSTED NOIR BOTTOM DOCK
+       FLOATING FROSTED OCEAN BOTTOM DOCK
        ======================================================================== */
     .bottom-dock {
       position: fixed;
@@ -815,15 +756,15 @@
       max-width: 528px;
       margin: 0 auto;
       background: var(--glass);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       border: 1px solid var(--border-strong);
       border-radius: 26px;
       padding: 6px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 14px 36px rgba(4, 10, 24, 0.32);
       z-index: 80;
     }
     .dock-btn {
@@ -842,37 +783,36 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
-    .dock-btn i { font-size: 1.08rem; }
+    .dock-btn i { font-size: 1.06rem; }
     .dock-btn.active {
-      background: var(--gold-gradient);
-      color: var(--gold-ink);
-      box-shadow: 0 6px 18px var(--accent-glow);
+      background: var(--blue-grad);
+      color: #fff;
+      box-shadow: 0 6px 16px var(--accent-glow);
     }
     .dock-badge {
       position: absolute;
       top: 4px;
-      left: calc(50% - 23px);
+      left: calc(50% - 22px);
       min-width: 18px;
       height: 18px;
       padding: 0 4px;
       border-radius: 999px;
-      background: var(--copper);
-      color: #fff;
+      background: var(--green);
+      color: #0e1525;
       font-size: 0.62rem;
       font-weight: 900;
       display: none;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
     /* ========================================================================
-       SCULPTED NOIR BOTTOM SHEETS
+       SILKY BOTTOM SHEETS
        ======================================================================== */
     .sheet-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(5, 5, 7, 0.72);
+      background: rgba(8, 13, 25, 0.66);
       backdrop-filter: blur(10px);
       display: none;
       align-items: flex-end;
@@ -886,36 +826,35 @@
       max-height: 90vh;
       overflow-y: auto;
       background: var(--surface);
-      border-top-left-radius: 32px;
-      border-top-right-radius: 32px;
+      border-top-left-radius: 30px;
+      border-top-right-radius: 30px;
       border-top: 1px solid var(--border-strong);
       padding: 12px 18px calc(22px + var(--safe-bottom));
       animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.55);
     }
     @keyframes slideUp {
       from { transform: translateY(36px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .sheet-bar { width: 46px; height: 4px; border-radius: 999px; background: var(--gold); opacity: 0.5; margin: 0 auto 14px; }
+    .sheet-bar { width: 44px; height: 4px; border-radius: 999px; background: var(--blue); opacity: 0.4; margin: 0 auto 14px; }
 
-    .sheet-thumb { width: 92px; height: 58px; border-radius: 14px; object-fit: cover; background: var(--surface-soft); display: none; flex-shrink: 0; border: 1px solid var(--border-strong); }
+    .sheet-thumb { width: 92px; height: 58px; border-radius: 14px; object-fit: cover; background: var(--surface-soft); display: none; flex-shrink: 0; border: 1px solid var(--border); }
     .fmt-pills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 11px; }
     .q-choice {
       background: var(--surface-soft);
       border: 1.5px solid var(--border);
       border-radius: 18px;
-      padding: 13px 10px;
+      padding: 12px 10px;
       text-align: center;
       cursor: pointer;
       transition: all 0.18s ease;
     }
-    .q-choice strong { display: block; font-size: 0.88rem; font-weight: 900; }
+    .q-choice strong { display: block; font-size: 0.87rem; font-weight: 900; }
     .q-choice small { font-size: 0.71rem; color: var(--sub); }
     .q-choice.selected {
-      border-color: var(--gold);
-      background: rgba(229, 185, 92, 0.14);
-      box-shadow: 0 6px 18px rgba(229, 185, 92, 0.16);
+      border-color: var(--blue);
+      background: rgba(96, 165, 250, 0.14);
+      box-shadow: 0 6px 16px var(--accent-glow);
     }
 
     .cta-primary {
@@ -923,8 +862,8 @@
       border: none;
       border-radius: 18px;
       padding: 14px;
-      background: var(--gold-gradient);
-      color: var(--gold-ink);
+      background: var(--blue-grad);
+      color: #fff;
       font-size: 0.96rem;
       font-weight: 900;
       cursor: pointer;
@@ -932,7 +871,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 10px 26px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: 0 10px 24px var(--accent-glow);
     }
     .cta-primary:active { transform: scale(0.98); }
 
@@ -945,8 +884,7 @@
       background: var(--surface-soft); border: 1px solid var(--border); color: var(--sub);
       padding: 6px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; cursor: pointer;
     }
-    .soft-chip.on { background: rgba(229, 185, 92, 0.18); border-color: var(--gold); color: var(--gold-light); }
-    body.light-theme .soft-chip.on { color: var(--gold-deep); }
+    .soft-chip.on { background: rgba(96, 165, 250, 0.16); border-color: var(--blue); color: var(--blue); }
 
     /* Toast */
     .toast-box {
@@ -971,7 +909,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 14px 32px rgba(4, 10, 24, 0.36);
       animation: softFade 0.2s ease;
     }
   </style>
@@ -980,13 +918,12 @@
   <div class="soft-bg"></div>
 
   <div class="app-shell">
-    <!-- Editorial Noir Header -->
+    <!-- Whisper-Soft Header -->
     <header class="top-header">
       <div class="brand-row">
         <div class="brand-orb"><i class="fas fa-bolt"></i></div>
         <div class="brand-title-wrap">
-          <span class="brand-name">SDN <span class="brand-noir-chip">NOIR</span></span>
-          <span class="brand-ver-tag" id="hdrVerTag">v1.0.90</span>
+          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.92</span></span>
         </div>
       </div>
       <div class="hdr-actions">
@@ -1003,12 +940,11 @@
 
       <!-- TAB 1: HOME -->
       <section class="tab-view active" id="tabHome">
-        <div class="noir-hero-card">
+        <div class="ocean-hero-card">
           <div class="hero-top-row">
             <div class="hero-block">
-              <span class="hero-kicker"><i class="fas fa-crown"></i> استوديو التحميل الفائق</span>
-              <h1>نزّل أي فيديو بفخامة وسرعة</h1>
-              <p>دقة 4K وصوتيات نقية من أي موقع في العالم</p>
+              <h1>نزّل أي فيديو بهدوء وسرعة</h1>
+              <p>ألصق رابطاً أو رسالة كاملة تحتوي على روابط</p>
             </div>
             <span class="hero-stat-pill" id="homeStatsPill"><i class="fas fa-bolt"></i> جاهز</span>
           </div>
@@ -1030,45 +966,33 @@
           <button class="soft-btn primary" type="button" onclick="useClipboardBannerUrl()">تنزيل</button>
         </div>
 
-        <!-- 2x2 Luxury Bento Platform Deck -->
-        <div class="bento-sites">
-          <div class="site-bento-card" onclick="launchSnifferBrowser('https://www.youtube.com')">
-            <div class="site-ico-circle" style="background:rgba(239,68,68,0.14); color:#F87171;"><i class="fab fa-youtube"></i></div>
-            <div class="site-bento-meta">
-              <strong>YouTube</strong>
-              <small>4K وقوائم تشغيل</small>
-            </div>
+        <!-- Soft 4-Tile Platform Strip -->
+        <div class="quick-sites">
+          <div class="site-tile" onclick="launchSnifferBrowser('https://www.youtube.com')">
+            <div class="site-ico-circle" style="background:rgba(248,113,113,0.13); color:#F87171;"><i class="fab fa-youtube"></i></div>
+            <span>YouTube</span>
           </div>
-          <div class="site-bento-card" onclick="launchSnifferBrowser('https://www.tiktok.com')">
-            <div class="site-ico-circle" style="background:rgba(229,185,92,0.14); color:var(--gold);"><i class="fab fa-tiktok"></i></div>
-            <div class="site-bento-meta">
-              <strong>TikTok</strong>
-              <small>بدون علامة مائية</small>
-            </div>
+          <div class="site-tile" onclick="launchSnifferBrowser('https://www.tiktok.com')">
+            <div class="site-ico-circle" style="background:rgba(96,165,250,0.14); color:var(--blue);"><i class="fab fa-tiktok"></i></div>
+            <span>TikTok</span>
           </div>
-          <div class="site-bento-card" onclick="launchSnifferBrowser('https://www.instagram.com')">
-            <div class="site-ico-circle" style="background:rgba(217,138,108,0.16); color:var(--copper);"><i class="fab fa-instagram"></i></div>
-            <div class="site-bento-meta">
-              <strong>Instagram</strong>
-              <small>ريلز وستوري عالية</small>
-            </div>
+          <div class="site-tile" onclick="launchSnifferBrowser('https://www.instagram.com')">
+            <div class="site-ico-circle" style="background:rgba(244,114,182,0.13); color:#F472B6;"><i class="fab fa-instagram"></i></div>
+            <span>Instagram</span>
           </div>
-          <div class="site-bento-card" onclick="launchSnifferBrowser('https://www.google.com')">
-            <div class="site-ico-circle" style="background:rgba(248,222,150,0.14); color:var(--gold-light);"><i class="fas fa-compass"></i></div>
-            <div class="site-bento-meta">
-              <strong>المتصفح الذكي</strong>
-              <small>استخراج فوري لأي موقع</small>
-            </div>
+          <div class="site-tile" onclick="launchSnifferBrowser('https://www.google.com')">
+            <div class="site-ico-circle" style="background:rgba(56,189,248,0.14); color:var(--accent-3);"><i class="fas fa-compass"></i></div>
+            <span>المتصفح</span>
           </div>
         </div>
 
         <!-- Quick Utility Strip -->
         <div class="quick-strip">
           <button class="quick-strip-btn" type="button" onclick="openBatchModal()">
-            <i class="fas fa-list-ul" style="color:var(--gold);"></i><span>دفعة روابط (.txt)</span>
+            <i class="fas fa-list-ul" style="color:var(--blue);"></i><span>دفعة روابط (.txt)</span>
           </button>
           <button class="quick-strip-btn" type="button" onclick="openSystemDownloadsFolder()">
-            <i class="fas fa-folder-open" style="color:var(--copper);"></i><span>مجلد التنزيلات</span>
+            <i class="fas fa-folder-open" style="color:var(--green);"></i><span>مجلد التنزيلات</span>
           </button>
         </div>
 
@@ -1113,16 +1037,24 @@
             <div class="media-ico audio"><i class="fas fa-music"></i></div>
             <div style="flex:1; min-width:0;">
               <strong id="playerTitle" style="font-size:0.86rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</strong>
-              <small id="playerArtist" style="font-size:0.72rem; color:var(--sub);">مكتبة SDN Noir</small>
+              <small id="playerArtist" style="font-size:0.72rem; color:var(--sub);">مكتبة SDN</small>
             </div>
             <div class="audio-eq" aria-hidden="true"><span></span><span></span><span></span></div>
             <button class="soft-btn" type="button" onclick="prevAudioTrack()"><i class="fas fa-backward-step"></i></button>
             <button class="soft-btn primary" type="button" onclick="toggleAudioPlayback()"><i class="fas fa-play" id="playPauseIcon"></i></button>
             <button class="soft-btn" type="button" onclick="nextAudioTrack()"><i class="fas fa-forward-step"></i></button>
           </div>
-          <input type="range" id="audioSeekRange" value="0" min="0" max="100" style="width:100%; accent-color:var(--gold);">
+          <input type="range" id="audioSeekRange" value="0" min="0" max="100" style="width:100%; accent-color:var(--blue);">
           <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--sub); font-weight:700;">
             <span id="audioCurrentTime">00:00</span><span id="audioTotalDuration">00:00</span>
+          </div>
+          <!-- Live Mobile Audio Moods & Sleep Timer -->
+          <div class="mob-mood-bar">
+            <button class="mob-mood-pill active" data-mood="normal" type="button" onclick="setMobileAudioMood('normal')">عادي</button>
+            <button class="mob-mood-pill" data-mood="8d" type="button" onclick="setMobileAudioMood('8d')">🎧 8D</button>
+            <button class="mob-mood-pill" data-mood="slowed" type="button" onclick="setMobileAudioMood('slowed')">🌊 Slowed</button>
+            <button class="mob-mood-pill" data-mood="bass" type="button" onclick="setMobileAudioMood('bass')">🔥 Bass</button>
+            <button class="mob-mood-pill" id="mobSleepBtn" type="button" onclick="cycleMobileSleepTimer()">🌙 نوم</button>
           </div>
           <audio id="nativeAudioPlayer" preload="metadata"></audio>
         </div>
@@ -1138,32 +1070,32 @@
         <div id="filesListContainer" style="display:flex; flex-direction:column; gap:9px;"></div>
       </section>
 
-      <!-- TAB 3: LUXURY SETTINGS -->
+      <!-- TAB 3: ULTRA-SIMPLE SETTINGS -->
       <section class="tab-view" id="tabSettings">
         <!-- Hero Update Card -->
         <div class="update-hero-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div class="set-item-lead">
-              <div class="set-ico" style="background:rgba(229,185,92,0.16); color:var(--gold);"><i class="fas fa-crown"></i></div>
+              <div class="set-ico" style="background:rgba(96,165,250,0.14); color:var(--blue);"><i class="fas fa-sparkles"></i></div>
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.91</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.92</small>
               </div>
             </div>
             <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
           </div>
           <div id="updateProgWrap" style="display:none;">
             <div class="prog-track"><div class="prog-fill" id="updateProgFill"></div></div>
-            <small id="updateProgTxt" style="display:block; margin-top:6px; font-size:0.74rem; color:var(--gold); font-weight:800;"></small>
+            <small id="updateProgTxt" style="display:block; margin-top:6px; font-size:0.74rem; color:var(--blue); font-weight:800;"></small>
           </div>
         </div>
 
-        <!-- Core Preferences -->
+        <!-- Essential Controls Card -->
         <div class="soft-card">
           <div class="set-list">
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:var(--gold);"><i class="fas fa-folder"></i></div>
+                <div class="set-ico" style="color:var(--green);"><i class="fas fa-folder"></i></div>
                 <div class="set-item-txt">
                   <strong>مجلد الحفظ</strong>
                   <small id="savePathLabel">Download / SDN Downloader</small>
@@ -1174,10 +1106,10 @@
 
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:var(--gold-light);"><i class="fas fa-moon"></i></div>
+                <div class="set-ico" style="color:var(--blue);"><i class="fas fa-moon"></i></div>
                 <div class="set-item-txt">
-                  <strong>مظهر Noir Luxe الداكن</strong>
-                  <small>تبديل فوري بين الأسود الذهبي والعاجي الحريري</small>
+                  <strong>المظهر الأزرق الداكن</strong>
+                  <small>مريح للعين — أو بدّل للفاتح السحابي</small>
                 </div>
               </div>
               <label class="switch"><input type="checkbox" id="darkThemeSwitch" checked onchange="setSoftTheme(this.checked)"><span class="slider"></span></label>
@@ -1185,23 +1117,18 @@
 
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:var(--copper);"><i class="fas fa-bolt"></i></div>
+                <div class="set-ico" style="color:var(--accent-3);"><i class="fas fa-bolt"></i></div>
                 <div class="set-item-txt">
                   <strong>التسريع الفائق والحافظة</strong>
-                  <small>تسريع التحميل واكتشاف الروابط المنسوخة</small>
+                  <small>أقصى سرعة + رصد الروابط المنسوخة</small>
                 </div>
               </div>
               <label class="switch"><input type="checkbox" id="turboSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
             </div>
-          </div>
-        </div>
 
-        <!-- Account & Batch -->
-        <div class="soft-card">
-          <div class="set-list">
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:#F87171; background:rgba(239,68,68,0.12);"><i class="fab fa-youtube"></i></div>
+                <div class="set-ico" style="color:#F87171; background:rgba(248,113,113,0.12);"><i class="fab fa-youtube"></i></div>
                 <div class="set-item-txt">
                   <strong>حساب YouTube</strong>
                   <small id="ytLoginChip">غير متصل — للمحتوى الخاص و+18</small>
@@ -1212,24 +1139,13 @@
                 <button class="soft-btn danger" type="button" onclick="logoutYouTube()">خروج</button>
               </div>
             </div>
-
-            <div class="set-item">
-              <div class="set-item-lead">
-                <div class="set-ico" style="color:var(--gold);"><i class="fas fa-layer-group"></i></div>
-                <div class="set-item-txt">
-                  <strong>تنزيل عدة روابط (.txt)</strong>
-                  <small>استيراد قائمة روابط دفعة واحدة</small>
-                </div>
-              </div>
-              <button class="soft-btn" type="button" onclick="openBatchModal()">فتح</button>
-            </div>
           </div>
         </div>
 
-        <!-- Advanced Collapsible -->
+        <!-- Collapsed Advanced Accordion -->
         <div>
           <button class="adv-accordion-btn" type="button" onclick="toggleAdvSettings(this)">
-            <span><i class="fas fa-wrench" style="margin-left:6px; color:var(--gold);"></i> خيارات متقدمة (اختياري)</span>
+            <span><i class="fas fa-wrench" style="margin-left:6px; color:var(--blue);"></i> خيارات متقدمة للمحترفين (اختياري)</span>
             <i class="fas fa-chevron-down" id="advChevron"></i>
           </button>
           <div class="soft-card adv-panel" id="advSettingsPanel">
@@ -1273,7 +1189,7 @@
       </section>
     </main>
 
-    <!-- Floating Frosted Noir Bottom Dock -->
+    <!-- Floating Frosted Bottom Dock -->
     <nav class="bottom-dock">
       <button class="dock-btn active" id="navHomeBtn" type="button" onclick="switchTab('tabHome', this)">
         <i class="fas fa-house"></i><span>الرئيسية</span>
@@ -1324,7 +1240,7 @@
 
       <div id="sheetPlaylistBox" style="display:none; margin-top:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:0.8rem; color:var(--gold);" id="sheetPlLabel">قائمة التشغيل</strong>
+          <strong style="font-size:0.8rem; color:var(--blue);" id="sheetPlLabel">قائمة التشغيل</strong>
           <div style="display:flex; gap:6px;">
             <button class="soft-btn" type="button" onclick="toggleSheetPlAll(true)">الكل</button>
             <button class="soft-btn" type="button" onclick="toggleSheetPlAll(false)">إلغاء</button>
@@ -1334,7 +1250,7 @@
       </div>
 
       <button type="button" onclick="toggleSheetExtras()" style="background:none; border:none; color:var(--sub); font-size:0.78rem; font-weight:800; margin-top:12px; cursor:pointer;">
-        خيارات إضافية (قص، SponsorBlock، ترجمة) ▾
+        خيارات إضافية (قص، نغمة 30 ثانية، SponsorBlock، ترجمة) ▾
       </button>
       <div id="sheetExtrasWrap" style="display:none;">
         <div class="chip-row">
@@ -1342,6 +1258,7 @@
           <button class="soft-chip" id="chipChapters" type="button" onclick="this.classList.toggle('on')">تقسيم الفصول</button>
           <button class="soft-chip" id="chipSubs" type="button" onclick="this.classList.toggle('on')">ترجمة .srt</button>
           <button class="soft-chip" id="chipThumb" type="button" onclick="this.classList.toggle('on')">تضمين الغلاف</button>
+          <button class="soft-chip" type="button" onclick="applyRingtonePreset()">🔔 نغمة 30ث</button>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
           <input class="field-input" id="trimStartInp" type="text" placeholder="قص من 00:30" dir="ltr">
@@ -1353,7 +1270,7 @@
         <button class="cta-primary" type="button" onclick="startSheetDownloadNow()">
           <i class="fas fa-arrow-down"></i><span>تنزيل الآن</span>
         </button>
-        <button class="soft-btn" style="border-radius:18px; padding:0 16px;" type="button" onclick="openScheduleFromSheet()" title="جدولة"><i class="fas fa-clock" style="color:var(--gold);"></i></button>
+        <button class="soft-btn" style="border-radius:18px; padding:0 16px;" type="button" onclick="openScheduleFromSheet()" title="جدولة"><i class="fas fa-clock" style="color:var(--blue);"></i></button>
       </div>
     </div>
   </div>
@@ -1387,7 +1304,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.91';
+    let CURRENT_VERSION = '1.0.92';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
@@ -1463,7 +1380,7 @@
       pill.className = 'toast-msg';
       const ico = document.createElement('i');
       ico.className = safeIconClass(icon);
-      ico.style.color = 'var(--gold)';
+      ico.style.color = 'var(--blue)';
       const span = document.createElement('span');
       span.textContent = String(msg || '');
       pill.appendChild(ico);
@@ -1488,7 +1405,7 @@
       const ico = document.getElementById('hdrThemeIco');
       if (ico) ico.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#09090B' : '#FAF8F5');
+      if (meta) meta.setAttribute('content', isDark ? '#0E1525' : '#F3F7FD');
       try { window.androidInterface?.setSystemBarsTheme?.(Boolean(isDark)); } catch (_) {}
       localStorage.setItem('sdn_soft_dark', isDark ? '1' : '0');
     }
@@ -1509,6 +1426,15 @@
       document.getElementById(id)?.classList.remove('open');
     }
 
+    function applyRingtonePreset() {
+      setSheetMode('audio');
+      const s = document.getElementById('trimStartInp');
+      const e = document.getElementById('trimEndInp');
+      if (s && !s.value.trim()) s.value = '00:00';
+      if (e) e.value = '00:30';
+      toast('🔔 تم ضبط قص نغمة رنين 30 ثانية MP3');
+    }
+
     urlInput.addEventListener('input', () => btnClearUrl.classList.toggle('visible', urlInput.value.trim().length > 0));
     urlInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); handleTopBarSubmit(); }
@@ -1520,6 +1446,14 @@
         if (window.androidInterface?.readClipboardUrl) pasted = window.androidInterface.readClipboardUrl();
         if (!pasted && navigator.clipboard?.readText) pasted = await navigator.clipboard.readText();
       } catch (_) {}
+      const multiUrls = String(pasted || '').match(/https?:\/\/[^\s<>"'`]+/gi) || [];
+      if (multiUrls.length > 1) {
+        const uniq = Array.from(new Set(multiUrls.map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u))));
+        document.getElementById('batchTextarea').value = uniq.join('\n');
+        openSheet('batchModal');
+        toast(`✨ تم استخراج ${uniq.length} رابط من النص المنسوخ`);
+        return;
+      }
       const clean = normalizeAnyUrl(pasted);
       if (clean) {
         urlInput.value = clean;
@@ -1535,7 +1469,7 @@
       if (!raw) { toast('ألصق رابطاً أو اكتب ما تريد البحث عنه'); return; }
       const multiUrls = raw.match(/https?:\/\/[^\s<>"'`]+/gi) || [];
       if (multiUrls.length > 1) {
-        const cleanUrls = multiUrls.map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
+        const cleanUrls = Array.from(new Set(multiUrls.map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u))));
         document.getElementById('batchTextarea').value = cleanUrls.join('\n');
         openSheet('batchModal');
         toast(`تم رصد ${cleanUrls.length} رابط — اضغط بدء تنزيل الكل`);
@@ -1964,7 +1898,7 @@
       const activeCnt = filteredTasks.filter(x => x.status === 'downloading' || x.status === 'queued' || x.status === 'scheduled').length;
       const doneCnt = filteredTasks.filter(x => x.status === 'complete').length;
       const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:0.75rem;color:var(--sub);">
-        <span>الإجمالي: <strong style="color:var(--text);">${filteredTasks.length}</strong> • نشط/طابور: <strong style="color:var(--gold);">${activeCnt}</strong> • مكتمل: <strong style="color:var(--green);">${doneCnt}</strong></span>
+        <span>الإجمالي: <strong style="color:var(--text);">${filteredTasks.length}</strong> • نشط/طابور: <strong style="color:var(--blue);">${activeCnt}</strong> • مكتمل: <strong style="color:var(--green);">${doneCnt}</strong></span>
       </div>`;
       const slice = filteredTasks.slice(0, gQueueRenderLimit);
       const statusChip = t => {
@@ -2041,7 +1975,103 @@
     document.getElementById('filesListContainer')?.addEventListener('click', handleDelegatedMediaAction);
     document.getElementById('homeRecentList')?.addEventListener('click', handleDelegatedMediaAction);
 
-    /* Audio Player */
+    /* Audio Player + Live Mobile Mood Studio (8D / Slowed+Reverb / Bass) + Sleep Timer */
+    let mAudioCtx = null, mSrcNode = null, mBassNode = null, mPanNode = null, mConvNode = null, mDryGain = null, mWetGain = null;
+    let m8dTimer = null, m8dPhase = 0, mCurrentMood = 'normal';
+    let mSleepEnd = 0, mSleepTimer = null, mSleepIdx = 0;
+
+    function _ensureMobileAudioGraph() {
+      if (mAudioCtx) { if (mAudioCtx.state === 'suspended') mAudioCtx.resume().catch(() => {}); return true; }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx || !nativeAudio) return false;
+      try {
+        mAudioCtx = new Ctx();
+        mSrcNode = mAudioCtx.createMediaElementSource(nativeAudio);
+        mBassNode = mAudioCtx.createBiquadFilter();
+        mBassNode.type = 'lowshelf';
+        mBassNode.frequency.value = 95;
+        mDryGain = mAudioCtx.createGain();
+        mWetGain = mAudioCtx.createGain();
+        mDryGain.gain.value = 1;
+        mWetGain.gain.value = 0;
+        mConvNode = mAudioCtx.createConvolver();
+        const rate = mAudioCtx.sampleRate, len = Math.floor(rate * 1.9);
+        const buf = mAudioCtx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.3);
+        }
+        mConvNode.buffer = buf;
+        mPanNode = typeof mAudioCtx.createStereoPanner === 'function' ? mAudioCtx.createStereoPanner() : null;
+        const out = mPanNode || mAudioCtx.destination;
+        if (mPanNode) mPanNode.connect(mAudioCtx.destination);
+        mSrcNode.connect(mBassNode);
+        mBassNode.connect(mDryGain); mDryGain.connect(out);
+        mBassNode.connect(mConvNode); mConvNode.connect(mWetGain); mWetGain.connect(out);
+        return true;
+      } catch (_) { return false; }
+    }
+
+    function setMobileAudioMood(mood, silent = false) {
+      mCurrentMood = mood || 'normal';
+      document.querySelectorAll('.mob-mood-pill[data-mood]').forEach(b => b.classList.toggle('active', b.dataset.mood === mCurrentMood));
+      if (m8dTimer) { clearInterval(m8dTimer); m8dTimer = null; }
+      const hasGraph = mCurrentMood === 'normal' ? Boolean(mAudioCtx) : _ensureMobileAudioGraph();
+      nativeAudio.playbackRate = 1.0;
+      if ('preservesPitch' in nativeAudio) nativeAudio.preservesPitch = true;
+      if (hasGraph && mBassNode && mDryGain && mWetGain) {
+        mBassNode.gain.value = 0; mDryGain.gain.value = 1; mWetGain.gain.value = 0;
+        if (mPanNode) mPanNode.pan.value = 0;
+      }
+      if (mCurrentMood === '8d' && hasGraph) {
+        mBassNode.gain.value = 3; mWetGain.gain.value = 0.2; mDryGain.gain.value = 0.88;
+        m8dTimer = setInterval(() => { if (mPanNode) { m8dPhase += 0.05; mPanNode.pan.value = Math.sin(m8dPhase) * 0.88; } }, 55);
+      } else if (mCurrentMood === 'slowed') {
+        if ('preservesPitch' in nativeAudio) nativeAudio.preservesPitch = false;
+        nativeAudio.playbackRate = 0.86;
+        if (hasGraph) { mBassNode.gain.value = 2.5; mDryGain.gain.value = 0.72; mWetGain.gain.value = 0.42; }
+      } else if (mCurrentMood === 'bass' && hasGraph) {
+        mBassNode.gain.value = 9.5;
+      }
+      if (!silent) {
+        const map = { normal: 'الصوت العادي', '8d': '🎧 تفعيل 8D المحيطي', slowed: '🌊 تفعيل Slowed + Reverb', bass: '🔥 تفعيل Bass عميق' };
+        toast(map[mCurrentMood] || 'الصوت العادي');
+      }
+    }
+
+    function cycleMobileSleepTimer() {
+      const presets = [0, 15, 30, 60];
+      mSleepIdx = (mSleepIdx + 1) % presets.length;
+      const mins = presets[mSleepIdx];
+      if (mSleepTimer) { clearInterval(mSleepTimer); mSleepTimer = null; }
+      const btn = document.getElementById('mobSleepBtn');
+      if (!mins) {
+        mSleepEnd = 0;
+        if (btn) { btn.classList.remove('active'); btn.textContent = '🌙 نوم'; }
+        toast('تم إيقاف مؤقت النوم');
+        return;
+      }
+      mSleepEnd = Date.now() + mins * 60000;
+      const baseVol = nativeAudio.volume || 1;
+      if (btn) btn.classList.add('active');
+      toast(`🌙 سيتوقف الصوت بهدوء بعد ${mins} دقيقة`);
+      const tick = () => {
+        const rem = mSleepEnd - Date.now();
+        if (rem <= 0) {
+          clearInterval(mSleepTimer); mSleepTimer = null; mSleepIdx = 0; mSleepEnd = 0;
+          nativeAudio.pause(); nativeAudio.volume = baseVol; _syncAudioPlayingState(false);
+          if (btn) { btn.classList.remove('active'); btn.textContent = '🌙 نوم'; }
+          toast('🌙 تصبح على خير');
+          return;
+        }
+        if (rem <= 8000 && !nativeAudio.paused) nativeAudio.volume = Math.max(0.02, baseVol * (rem / 8000));
+        const m = Math.floor(rem / 60000), s = Math.floor((rem % 60000) / 1000);
+        if (btn) btn.textContent = `🌙 ${m}:${String(s).padStart(2, '0')}`;
+      };
+      tick();
+      mSleepTimer = setInterval(tick, 1000);
+    }
+
     function _trackKey(t) { return (t && (t.filepath || t.url)) || ''; }
     function _syncAudioPlayingState(playing) {
       document.getElementById('musicPlayerBox')?.classList.toggle('is-playing', Boolean(playing));
@@ -2057,6 +2087,7 @@
       document.getElementById('audioCurrentTime').textContent = '00:00';
       document.getElementById('audioTotalDuration').textContent = '00:00';
       nativeAudio.src = toPlayableSrc(t.url || t.filepath);
+      if (mCurrentMood !== 'normal') setMobileAudioMood(mCurrentMood, true);
       nativeAudio.play().then(() => _syncAudioPlayingState(true)).catch(() => {
         _syncAudioPlayingState(false);
         toast('تعذر تشغيل هذا المقطع');

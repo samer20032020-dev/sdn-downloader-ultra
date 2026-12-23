@@ -107,6 +107,7 @@ def update_mobile_index_html(new_version: str) -> None:
     text = mobile_file.read_text(encoding="utf-8")
     text = re.sub(r"let CURRENT_VERSION\s*=\s*'[^']*';", f"let CURRENT_VERSION = '{new_version}';", text, count=1)
     text = re.sub(r'SDN Ultra v[\d\.]+', f'SDN Ultra v{new_version}', text)
+    text = re.sub(r'(id="hdrVerTag">)v[\d\.]+(<)', rf'\g<1>v{new_version}\g<2>', text)
     mobile_file.write_text(text, encoding="utf-8")
     print(f"  [✓] Updated www/index.html (Mobile UI) -> v{new_version}")
 
@@ -149,8 +150,9 @@ def update_installer_html(new_version: str) -> None:
     if not html_file.is_file():
         return
     text = html_file.read_text(encoding="utf-8")
-    text = re.sub(r'(الإصدار\s+|SDN\s+|>\s*)v\d+\.\d+\.\d+', rf'\g<1>v{new_version}', text)
-    text = re.sub(r'(app_version[^0-9]*)\d+\.\d+\.\d+', rf'\g<1>{new_version}', text)
+    text = re.sub(r'\bv\d+\.\d+\.\d+\b', f'v{new_version}', text)
+    text = re.sub(r"(app_version[^'\"]*['\"])\d+\.\d+\.\d+(['\"])", rf'\g<1>{new_version}\g<2>', text)
+    text = re.sub(r"(FALLBACK_VERSION\s*=\s*['\"])\d+\.\d+\.\d+(['\"])", rf'\g<1>{new_version}\g<2>', text)
     html_file.write_text(text, encoding="utf-8")
     print(f"  [✓] Updated ui/installer.html -> v{new_version}")
 

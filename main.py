@@ -5215,6 +5215,175 @@ class DownloaderBridgeAPI:
         """Compatibility alias for older bundled UI code."""
         return self.restart_and_apply_update(setup_path)
 
+    # ================================================================
+    # MEDIA MAGIC STUDIO: Instant Video->MP3, Viral GIF, 30s Ringtone
+    # ================================================================
+    def convert_local_media(self, filepath, mode='mp3', start_sec=0, duration_sec=None):
+        """Transform a downloaded media file into MP3, animated GIF, or 30s Ringtone via FFmpeg."""
+        try:
+            source = Path(str(filepath or '')).resolve(strict=True)
+            if not source.is_file():
+                return {'ok': False, 'error': 'الملف غير موجود على الجهاز'}
+
+            mode = str(mode or 'mp3').strip().lower()
+            if mode not in ('mp3', 'gif', 'ringtone'):
+                return {'ok': False, 'error': 'نوع التحويل غير مدعوم'}
+
+            try:
+                start_val = max(0.0, float(start_sec or 0))
+            except (TypeError, ValueError):
+                start_val = 0.0
+
+            from downloader import get_ffmpeg_path
+            ffmpeg_path = get_ffmpeg_path()
+
+            suffix_map = {
+                'mp3': ('_audio', '.mp3'),
+                'gif': ('_clip', '.gif'),
+                'ringtone': ('_ringtone', '.mp3'),
+            }
+            tag, ext = suffix_map[mode]
+            stem = source.stem
+            if stem.endswith(tag):
+                stem = stem[:-len(tag)] or 'SDN_Media'
+
+            out_path = source.parent / f"{stem}{tag}{ext}"
+            counter = 1
+            while out_path.exists():
+                out_path = source.parent / f"{stem}{tag}_{counter}{ext}"
+                counter += 1
+
+            cmd = [ffmpeg_path, '-nostdin', '-hide_banner', '-loglevel', 'error', '-y']
+            if start_val > 0:
+                cmd += ['-ss', str(start_val)]
+            cmd += ['-i', str(source)]
+
+            if mode == 'mp3':
+                cmd += ['-vn', '-c:a', 'libmp3lame', '-b:a', '320k', '-id3v2_version', '3', str(out_path)]
+            elif mode == 'gif':
+                try:
+                    dur_val = max(1.0, min(15.0, float(duration_sec))) if duration_sec else 6.0
+                except (TypeError, ValueError):
+                    dur_val = 6.0
+                vf = "fps=12,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse=dither=bayer"
+                cmd += ['-t', str(dur_val), '-vf', vf, '-loop', '0', str(out_path)]
+            else:  # ringtone (30s with smooth fade-in & fade-out)
+                try:
+                    dur_val = max(5.0, min(40.0, float(duration_sec))) if duration_sec else 30.0
+                except (TypeError, ValueError):
+                    dur_val = 30.0
+                fade_out_start = max(1.0, dur_val - 2.0)
+                af = f"afade=t=in:st=0:d=1.2,afade=t=out:st={fade_out_start:.1f}:d=2.0"
+                cmd += ['-t', str(dur_val), '-vn', '-af', af, '-c:a', 'libmp3lame', '-b:a', '192k', str(out_path)]
+
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding='utf-8',
+                errors='replace',
+                timeout=300,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0,
+            )
+            if proc.returncode != 0 or not out_path.is_file() or out_path.stat().st_size == 0:
+                try:
+                    out_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                detail = (proc.stderr or proc.stdout or 'FFmpeg failed').strip()
+                _log.warning(f"Media Magic ({mode}) failed for {source.name}: {detail[:300]}")
+                return {'ok': False, 'error': 'تعذر تحويل الملف — تأكد أن الملف يحتوي على الصوت/الفيديو المطلوب'}
+
+            _log.info(f"Media Magic ({mode}) created: {out_path}")
+            return {
+                'ok': True,
+                'mode': mode,
+                'output_path': str(out_path),
+                'filename': out_path.name,
+                'size_bytes': out_path.stat().st_size,
+            }
+        except subprocess.TimeoutExpired:
+            return {'ok': False, 'error': 'انتهت مهلة التحويل — الملف كبير جداً'}
+        except Exception as e:
+            _log.warning(f"convert_local_media error: {e}")
+            return {'ok': False, 'error': f'حدث خطأ: {e}'}
+
+    # ================================================================
+    # SMART AUTO-ORGANIZER: Neat Subfolders by Media Type
+    # ================================================================
+    def organize_downloads_folder(self):
+        """Organize loose completed media files in save_dir into clean Arabic subfolders."""
+        try:
+            root = Path(self.save_dir)
+            if not root.is_dir():
+                return {'ok': False, 'error': 'مجلد الحفظ غير موجود'}
+
+            video_exts = {'.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v', '.flv', '.ts'}
+            audio_exts = {'.mp3', '.m4a', '.wav', '.flac', '.ogg', '.opus', '.aac', '.wma'}
+            gif_exts = {'.gif'}
+
+            moved_map = {}
+            counts = {'فيديوهات': 0, 'صوتيات': 0, 'نغمات': 0, 'صور متحركة GIF': 0}
+
+            for entry in list(root.iterdir()):
+                if not entry.is_file() or entry.name.startswith('.'):
+                    continue
+                ext = entry.suffix.lower()
+                if ext in ('.part', '.ytdl', '.tmp', '.crdownload'):
+                    continue
+
+                if ext in video_exts:
+                    bucket = 'فيديوهات'
+                elif ext in gif_exts:
+                    bucket = 'صور متحركة GIF'
+                elif ext in audio_exts:
+                    bucket = 'نغمات' if '_ringtone' in entry.stem.lower() else 'صوتيات'
+                else:
+                    continue
+
+                target_dir = root / bucket
+                target_dir.mkdir(exist_ok=True)
+                dest = target_dir / entry.name
+                idx = 1
+                while dest.exists():
+                    dest = target_dir / f"{entry.stem}_{idx}{entry.suffix}"
+                    idx += 1
+                try:
+                    shutil.move(str(entry), str(dest))
+                    moved_map[os.path.normcase(os.path.normpath(str(entry)))] = str(dest)
+                    counts[bucket] += 1
+                except Exception as exc:
+                    _log.debug(f"Could not move {entry.name}: {exc}")
+
+            total_moved = sum(counts.values())
+            if total_moved > 0 and moved_map:
+                hist_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
+                try:
+                    with self._history_lock:
+                        items = self._read_history_raw()
+                        changed = False
+                        for it in items:
+                            if isinstance(it, dict) and it.get('filepath'):
+                                norm = os.path.normcase(os.path.normpath(str(it['filepath'])))
+                                if norm in moved_map:
+                                    it['filepath'] = moved_map[norm]
+                                    changed = True
+                        if changed:
+                            self._atomic_write_json(hist_path, items)
+                except Exception as exc:
+                    _log.debug(f"History sync after organize skipped: {exc}")
+
+            parts = [f"{k}: {v}" for k, v in counts.items() if v > 0]
+            return {
+                'ok': True,
+                'moved': total_moved,
+                'counts': counts,
+                'summary': ' • '.join(parts) if parts else 'المجلد مرتب بالفعل',
+            }
+        except Exception as e:
+            _log.warning(f"organize_downloads_folder error: {e}")
+            return {'ok': False, 'error': str(e)}
+
 
 # ================================================================
 # ULTRA MAIN - Optimized startup sequence
@@ -5272,11 +5441,11 @@ def main():
     window = webview.create_window(
         title='SDN',
         url=html_file,
-        width=1100,
-        height=740,
+        width=1060,
+        height=730,
         min_size=(640, 560),
         resizable=True,
-        background_color='#09090b',
+        background_color='#0e1525',
         js_api=api
     )
     api.set_window(window)

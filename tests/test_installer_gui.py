@@ -11,7 +11,9 @@ from installer_gui import (
     check_dir_is_installation,
     find_existing_installation,
     InstallerAPI,
-    APP_VERSION
+    APP_VERSION,
+    _fast_copy_file,
+    _files_match_fast,
 )
 
 class TestInstallerGUI(unittest.TestCase):
@@ -74,6 +76,41 @@ class TestInstallerGUI(unittest.TestCase):
             api.start_install(existing_path, create_desktop=False)
             self.assertEqual(api.install_dir, existing_path)
             self.assertTrue(api.is_update)
+
+    def test_fast_copy_and_match_helpers(self):
+        src = os.path.join(self.temp_dir.name, "src.bin")
+        dst = os.path.join(self.temp_dir.name, "sub", "dst.bin")
+        with open(src, "wb") as f:
+            f.write(b"SDN" * 50000)
+        self.assertFalse(_files_match_fast(src, dst))
+        _fast_copy_file(src, dst)
+        self.assertTrue(_files_match_fast(src, dst))
+
+    def test_organize_downloads_and_media_magic_guards(self):
+        import main
+        api = main.DownloaderBridgeAPI.__new__(main.DownloaderBridgeAPI)
+        api.save_dir = self.temp_dir.name
+        api._history_lock = main.threading.RLock()
+        api._read_history_raw = lambda: []
+        api._atomic_write_json = lambda p, d: None
+
+        for name in ("clip.mp4", "song.mp3", "alert_ringtone.mp3", "anim.gif", "in_progress.part"):
+            with open(os.path.join(self.temp_dir.name, name), "wb") as f:
+                f.write(b"data")
+
+        res = api.organize_downloads_folder()
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["moved"], 4)
+        self.assertTrue(os.path.isfile(os.path.join(self.temp_dir.name, "فيديوهات", "clip.mp4")))
+        self.assertTrue(os.path.isfile(os.path.join(self.temp_dir.name, "صوتيات", "song.mp3")))
+        self.assertTrue(os.path.isfile(os.path.join(self.temp_dir.name, "نغمات", "alert_ringtone.mp3")))
+        self.assertTrue(os.path.isfile(os.path.join(self.temp_dir.name, "صور متحركة GIF", "anim.gif")))
+        self.assertTrue(os.path.isfile(os.path.join(self.temp_dir.name, "in_progress.part")))
+
+        bad = api.convert_local_media(os.path.join(self.temp_dir.name, "missing.mp4"), "mp3")
+        self.assertFalse(bad["ok"])
+        bad_mode = api.convert_local_media(os.path.join(self.temp_dir.name, "فيديوهات", "clip.mp4"), "unknown")
+        self.assertFalse(bad_mode["ok"])
 
 if __name__ == '__main__':
     unittest.main()
