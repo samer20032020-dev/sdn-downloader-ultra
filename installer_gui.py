@@ -410,6 +410,15 @@ class InstallerAPI:
                 if os.path.exists(src_ui):
                     shutil.copytree(src_ui, os.path.join(self.install_dir, 'ui'), dirs_exist_ok=True)
 
+                src_ext = os.path.join(bundle_dir, 'extension')
+                if not os.path.exists(src_ext):
+                    src_ext = os.path.join(os.path.dirname(bundle_dir), 'extension')
+                if os.path.exists(src_ext):
+                    try:
+                        shutil.copytree(src_ext, os.path.join(self.install_dir, 'extension'), dirs_exist_ok=True)
+                    except Exception:
+                        pass
+
                 docs_dir = os.path.join(self.install_dir, 'docs')
                 os.makedirs(docs_dir, exist_ok=True)
                 src_docs = os.path.join(bundle_dir, 'docs')

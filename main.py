@@ -243,7 +243,19 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             params.cmd = 'locate_file';
         }
 
-        // 1. Prefer pywebview API if available and not a stub (single direct call)
+        // 1. Primary guaranteed CSP-proof channel: WebView2 native WebMessageReceived!
+        //    Completely bypasses YouTube CSP, CORS, and pywebview.api race conditions.
+        try {
+            if (window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === 'function') {
+                var msgPayload = Object.assign({ __sdn_ipc: true, token: '__SDN_IPC_TOKEN__' }, params);
+                window.chrome.webview.postMessage(JSON.stringify(msgPayload));
+                return Promise.resolve({ success: true, via: 'webview2_postMessage' });
+            }
+        } catch (e) {
+            console.warn('WebView2 postMessage dispatch note:', e);
+        }
+
+        // 2. Prefer pywebview API if available and not a stub (single direct call)
         if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[funcName] === 'function' && !window.pywebview.api[funcName].__is_sdn_stub) {
             try {
                 var p = window.pywebview.api[funcName].apply(window.pywebview.api, args);
@@ -253,7 +265,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             }
         }
 
-        // 2. Reliable native virtual-URL IPC. The host WebResourceRequested handler
+        // 3. Fallback virtual-URL IPC. The host WebResourceRequested handler
         //    only accepts requests that carry the per-process auth token, so the
         //    placeholder below is replaced with _NATIVE_IPC_SECRET before injection.
         try {
@@ -642,6 +654,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             isWatch: isWatch,
             isShorts: isShorts,
             isPlaylist: isPlaylist,
+            isPlaylistPage: isPlaylistPage,
             singleUrl: singleUrl,
             fullUrl: href
         };
@@ -1586,6 +1599,67 @@ try:
         '/ptracking',
     )
 
+    def _dispatch_native_ipc_params(cmd, params):
+        api = _global_downloader_api
+        if not api:
+            return
+        if cmd == 'download':
+            dl_url = str(params.get('url') or '').strip()
+            dl_quality = str(params.get('quality') or 'best').strip()
+            dl_mode = str(params.get('mode') or 'single').strip()
+            dl_force = str(params.get('force') or '0') in ('1', 'true', 'True')
+            dl_title = str(params.get('title') or '').strip()
+            _log.info(f"Native IPC dispatching quick_download: url={dl_url}, quality={dl_quality}, mode={dl_mode}, title={dl_title}")
+            threading.Thread(
+                target=api.quick_download_from_browser,
+                args=(dl_url, dl_quality, dl_mode, dl_force, dl_title),
+                daemon=True,
+                name="SDN-IPC-Download"
+            ).start()
+        elif cmd == 'cancel':
+            _log.info("Native IPC dispatching cancel_download")
+            threading.Thread(target=api.cancel_download, daemon=True, name="SDN-IPC-Cancel").start()
+        elif cmd == 'send_to_main':
+            dl_url = str(params.get('url') or '').strip()
+            auto_pl = str(params.get('auto') or '0') in ('1', 'true', 'True')
+            _log.info(f"Native IPC dispatching send_to_main: url={dl_url}, auto={auto_pl}")
+            threading.Thread(
+                target=api.load_url_in_main,
+                args=(dl_url, auto_pl),
+                daemon=True,
+                name="SDN-IPC-SendMain"
+            ).start()
+        elif cmd == 'open_folder':
+            folder_p = params.get('path') or None
+            threading.Thread(target=api.open_folder, args=(folder_p,), daemon=True, name="SDN-IPC-OpenFolder").start()
+        elif cmd == 'locate_file':
+            file_p = params.get('path') or None
+            threading.Thread(target=api.locate_file, args=(file_p,), daemon=True, name="SDN-IPC-Locate").start()
+
+    def _on_sdn_web_message_received(sender, args):
+        try:
+            raw = None
+            try:
+                raw = args.TryGetWebMessageAsString()
+            except Exception:
+                raw = getattr(args, 'WebMessageAsJson', None)
+            if not raw:
+                return
+            payload = json.loads(str(raw))
+            if isinstance(payload, str):
+                payload = json.loads(payload)
+            if not isinstance(payload, dict) or not payload.get('__sdn_ipc'):
+                return
+            token = str(payload.get('token') or '')
+            if not secrets.compare_digest(token, _NATIVE_IPC_SECRET):
+                _log.warning("WebView2 WebMessage IPC rejected: invalid token")
+                return
+            cmd = str(payload.get('cmd') or '').strip()
+            _log.info(f"WebView2 WebMessage IPC received: cmd={cmd}")
+            _dispatch_native_ipc_params(cmd, payload)
+        except Exception as _e_wm:
+            _log.debug(f"WebMessage IPC note: {_e_wm}")
+
     def _native_adblock_on_web_resource_request(self, sender, args):
         try:
             raw_uri = str(args.Request.Uri)
@@ -1606,7 +1680,6 @@ try:
                         "Access-Control-Allow-Headers: *\r\n"
                     )
 
-                    # التحقق من رمز المصادقة السري قبل تنفيذ أي أمر عبر IPC
                     token = q.get('token', [''])[0]
                     if not secrets.compare_digest(token, _NATIVE_IPC_SECRET):
                         _log.warning("Native sdn.internal IPC rejected: invalid or missing auth token")
@@ -1614,55 +1687,8 @@ try:
                         return
 
                     args.Response = sender.Environment.CreateWebResourceResponse(None, 200, "OK", headers)
-
-                    api = _global_downloader_api
-                    if api:
-                        if cmd == 'download':
-                            dl_url = q.get('url', [''])[0]
-                            dl_quality = q.get('quality', ['best'])[0]
-                            dl_mode = q.get('mode', ['single'])[0]
-                            dl_force = (q.get('force', ['0'])[0] == '1')
-                            dl_title = q.get('title', [''])[0]
-                            _log.info(f"Native IPC dispatching quick_download: url={dl_url}, quality={dl_quality}, mode={dl_mode}, title={dl_title}")
-                            threading.Thread(
-                                target=api.quick_download_from_browser,
-                                args=(dl_url, dl_quality, dl_mode, dl_force, dl_title),
-                                daemon=True,
-                                name="SDN-IPC-Download"
-                            ).start()
-                        elif cmd == 'cancel':
-                            _log.info("Native IPC dispatching cancel_download")
-                            threading.Thread(
-                                target=api.cancel_download,
-                                daemon=True,
-                                name="SDN-IPC-Cancel"
-                            ).start()
-                        elif cmd == 'send_to_main':
-                            dl_url = q.get('url', [''])[0]
-                            auto_pl = (q.get('auto', ['0'])[0] == '1')
-                            _log.info(f"Native IPC dispatching send_to_main: url={dl_url}")
-                            threading.Thread(
-                                target=api.load_url_in_main,
-                                args=(dl_url, auto_pl),
-                                daemon=True,
-                                name="SDN-IPC-SendMain"
-                            ).start()
-                        elif cmd == 'open_folder':
-                            folder_p = q.get('path', [None])[0]
-                            threading.Thread(
-                                target=api.open_folder,
-                                args=(folder_p,),
-                                daemon=True,
-                                name="SDN-IPC-OpenFolder"
-                            ).start()
-                        elif cmd == 'locate_file':
-                            file_p = q.get('path', [None])[0]
-                            threading.Thread(
-                                target=api.locate_file,
-                                args=(file_p,),
-                                daemon=True,
-                                name="SDN-IPC-Locate"
-                            ).start()
+                    flat_params = {k: (v[0] if v else '') for k, v in q.items()}
+                    _dispatch_native_ipc_params(cmd, flat_params)
                 except Exception as _e_ipc:
                     _log.error(f"Error handling sdn.internal IPC: {_e_ipc}")
                 return
@@ -1677,12 +1703,22 @@ try:
 
     def _custom_on_webview_ready(self, sender, args):
         if args.IsSuccess and sender.CoreWebView2:
-            if getattr(self.pywebview_window, '_is_sdn_sniffer', False):
+            win_obj = getattr(self, 'pywebview_window', None)
+            win_title = str(getattr(win_obj, 'title', '') or '')
+            is_yt_win = bool(
+                getattr(win_obj, '_is_sdn_youtube_browser', False)
+                or 'متصفح YouTube' in win_title
+            )
+            if getattr(win_obj, '_is_sdn_sniffer', False):
                 try:
                     sender.CoreWebView2.IsMuted = True
                 except Exception:
                     pass
-            elif getattr(self.pywebview_window, '_is_sdn_youtube_browser', False):
+            elif is_yt_win:
+                try:
+                    sender.CoreWebView2.WebMessageReceived += _on_sdn_web_message_received
+                except Exception as _ex_wm:
+                    _log.debug(f"WebMessageReceived hook note: {_ex_wm}")
                 try:
                     sender.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(_adblock_script())
                 except Exception as _ex:
@@ -1780,8 +1816,32 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
         if _is_allowed_extension_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-SDN-Token")
+
+    def do_GET(self):
+        origin = self.headers.get("Origin", "")
+        if not _is_allowed_extension_origin(origin):
+            return self._reject(403, "Origin not allowed")
+        if not self._authorized():
+            return self._reject(401, "Unauthorized")
+        api = ExtensionHTTPHandler.bridge_api
+        busy = False
+        if api:
+            try:
+                with api._dl_state_lock:
+                    busy = bool(api._download_thread and api._download_thread.is_alive())
+            except Exception:
+                busy = False
+        self.send_response(200)
+        self._cors_headers()
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps({
+            "status": "ok",
+            "version": CURRENT_APP_VERSION,
+            "busy": busy,
+        }).encode("utf-8"))
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin", "")
@@ -1828,15 +1888,50 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
         post_data = self.rfile.read(content_length)
         try:
             payload = json.loads(post_data.decode('utf-8'))
-            url = str(payload.get('url') or '').strip()
-            parsed = urllib.parse.urlsplit(url)
-            if parsed.scheme in ('http', 'https') and parsed.netloc and ExtensionHTTPHandler.bridge_api:
-                ExtensionHTTPHandler.bridge_api.handle_extension_url(url)
+            api = ExtensionHTTPHandler.bridge_api
+            if not api:
+                return self._reject(503, "SDN app not ready")
+
+            action = str(payload.get('action') or 'fetch').strip().lower()
+            if action == 'cancel':
+                api.cancel_download()
                 self.send_response(200)
                 self._cors_headers()
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
-                self.wfile.write(json.dumps({'status': 'ok'}).encode('utf-8'))
+                self.wfile.write(json.dumps({'status': 'ok', 'action': 'cancel'}).encode('utf-8'))
+                return
+            if action == 'open_folder':
+                api.open_folder()
+                self.send_response(200)
+                self._cors_headers()
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'status': 'ok', 'action': 'open_folder'}).encode('utf-8'))
+                return
+
+            url = str(payload.get('url') or '').strip()
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.scheme in ('http', 'https') and parsed.netloc:
+                if action == 'download':
+                    quality = str(payload.get('quality') or 'best').strip()
+                    mode = str(payload.get('mode') or 'single').strip()
+                    force = bool(payload.get('force', False))
+                    title = str(payload.get('title') or '').strip() or None
+                    res = api.quick_download_from_browser(url, quality=quality, mode=mode, force=force, title=title)
+                    resp_body = {'status': 'ok', **(res if isinstance(res, dict) else {})}
+                elif action == 'playlist_select':
+                    api.load_url_in_main(url, auto_playlist_select=True)
+                    resp_body = {'status': 'ok', 'mode': 'playlist_select'}
+                else:
+                    api.handle_extension_url(url)
+                    resp_body = {'status': 'ok'}
+
+                self.send_response(200)
+                self._cors_headers()
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(resp_body, ensure_ascii=False).encode('utf-8'))
             else:
                 self._reject(400, "No URL provided")
         except Exception as e:
@@ -4071,12 +4166,24 @@ class DownloaderBridgeAPI:
             }
 
         if is_pl or mode == 'playlist_all':
+            # Convert standard watch?v=...&list=PL... URLs to canonical /playlist?list=PL... so yt-dlp downloads ALL items reliably
+            try:
+                _p = urllib.parse.urlsplit(url)
+                _qs = urllib.parse.parse_qs(_p.query)
+                _list_id = (_qs.get('list') or [''])[0].strip()
+                if _list_id:
+                    _is_mix = _list_id.upper().startswith(('RD', 'UL', 'PU'))
+                    if not _is_mix and 'youtube.com' in (_p.hostname or '').lower():
+                        url = f"https://www.youtube.com/playlist?list={urllib.parse.quote(_list_id)}"
+                    elif _is_mix and not option.get('playlist_count'):
+                        option['playlist_count'] = 50
+            except Exception:
+                pass
+
             option['is_playlist'] = True
             option['playlist_mode'] = 'all'
             option['playlist_title'] = title or 'قائمة تشغيل'
             option['media_title'] = title or 'قائمة تشغيل'
-            if not option.get('playlist_count'):
-                option['playlist_count'] = 50
 
             # Pre-create the dedicated folder on disk right away so the user immediately sees it!
             raw_pl = str(title or option.get('media_title') or 'قائمة تشغيل').strip()
@@ -5214,6 +5321,44 @@ class DownloaderBridgeAPI:
     def launch_installer(self, setup_path=None):
         """Compatibility alias for older bundled UI code."""
         return self.restart_and_apply_update(setup_path)
+
+    def get_extension_folder(self):
+        """Return a persistent, ready-to-load path for the Chrome/Edge IDM extension."""
+        candidates = []
+        if getattr(sys, 'frozen', False):
+            exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+            candidates.append(os.path.join(exe_dir, 'extension'))
+            candidates.append(os.path.join(getattr(sys, '_MEIPASS', ''), 'extension'))
+        else:
+            candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extension'))
+
+        for cand in candidates:
+            if cand and os.path.isfile(os.path.join(cand, 'manifest.json')):
+                # If inside ephemeral _MEIPASS, mirror into persistent LocalAppData so Chrome keeps it across restarts!
+                meipass = getattr(sys, '_MEIPASS', '')
+                if meipass and os.path.normcase(cand).startswith(os.path.normcase(meipass)):
+                    persist = os.path.join(
+                        os.environ.get('LOCALAPPDATA', os.path.expanduser('~')),
+                        'SDN', 'Chrome_Extension'
+                    )
+                    try:
+                        shutil.copytree(cand, persist, dirs_exist_ok=True)
+                        return persist
+                    except Exception:
+                        pass
+                return cand
+        return ''
+
+    def open_extension_folder(self):
+        """Open the Chrome/Edge IDM extension folder in Windows Explorer and return its path."""
+        ext_dir = self.get_extension_folder()
+        if not ext_dir or not os.path.isdir(ext_dir):
+            return {'ok': False, 'error': 'لم يتم العثور على مجلد الإضافة'}
+        try:
+            self.open_folder(ext_dir)
+            return {'ok': True, 'path': ext_dir}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
 
     # ================================================================
     # MEDIA MAGIC STUDIO: Instant Video->MP3, Viral GIF, 30s Ringtone

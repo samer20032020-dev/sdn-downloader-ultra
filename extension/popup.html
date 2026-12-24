@@ -2,61 +2,81 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SDN Downloader Ultra</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      width: 300px;
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-      background: #070914;
-      color: #e2e8f0;
-      padding: 14px;
+      width: 315px;
+      padding: 15px;
+      background: #0e1525;
+      color: #eff6ff;
+      font-family: "Tajawal", "Segoe UI", system-ui, sans-serif;
     }
-    .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .brand img { width: 28px; height: 28px; border-radius: 7px; }
-    .brand h1 { font-size: 0.95rem; font-weight: 700; color: #38bdf8; }
-    .url {
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 9px;
-      padding: 9px 10px;
-      font-size: 0.72rem;
-      line-height: 1.5;
-      word-break: break-all;
-      max-height: 68px;
-      overflow: auto;
-      color: #94a3b8;
-      direction: ltr;
-      text-align: left;
+    .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+    .orb {
+      width: 26px; height: 26px; border-radius: 9px;
+      background: linear-gradient(135deg, #3b82f6, #60a5fa);
+      display: flex; align-items: center; justify-content: center; font-size: 13px;
     }
+    .conn {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: rgba(147, 197, 253, 0.12); color: #9db4d4;
+    }
+    .conn.online { background: rgba(52, 211, 153, 0.14); color: #34d399; }
+    .conn.offline { background: rgba(251, 113, 133, 0.14); color: #fb7185; }
+    .url-box {
+      padding: 9px 11px; border-radius: 12px; margin-bottom: 11px;
+      background: rgba(21, 31, 52, 0.9); border: 1px solid rgba(147, 197, 253, 0.15);
+      font-size: 11.5px; color: #9db4d4; direction: ltr; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 8px; }
     button {
-      width: 100%;
-      margin-top: 11px;
-      padding: 10px;
-      border: 0;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      color: #fff;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: filter 0.15s ease;
+      border: 1px solid rgba(147, 197, 253, 0.18);
+      background: rgba(27, 40, 66, 0.85); color: #eff6ff;
+      border-radius: 12px; padding: 9px 10px; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; font-family: inherit; transition: all 0.15s ease;
     }
-    button:hover { filter: brightness(1.1); }
-    button:disabled { opacity: 0.6; cursor: default; }
-    .status { margin-top: 9px; font-size: 0.72rem; min-height: 16px; text-align: center; }
-    .status.ok { color: #4ade80; }
-    .status.err { color: #f87171; }
+    button:hover:not(:disabled) { border-color: #60a5fa; background: rgba(59, 130, 246, 0.22); }
+    button.primary {
+      width: 100%; background: linear-gradient(135deg, #3b82f6, #60a5fa);
+      border-color: transparent; color: #fff; margin-bottom: 8px; padding: 10px;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pl-box { display: none; margin-bottom: 8px; }
+    .status {
+      min-height: 18px; font-size: 12px; font-weight: 700; text-align: center;
+      color: #9db4d4; margin-top: 6px;
+    }
+    .status.ok { color: #34d399; }
+    .status.err { color: #fb7185; }
   </style>
 </head>
 <body>
-  <div class="brand">
-    <img src="icons/icon128.png" alt="SDN">
-    <h1>SDN Downloader Ultra</h1>
+  <div class="hdr">
+    <div class="brand"><div class="orb">⚡</div><span>SDN Downloader</span></div>
+    <span class="conn" id="connPill">جاري الفحص...</span>
   </div>
-  <div class="url" id="url">جارٍ قراءة الرابط…</div>
-  <button id="send" disabled>⬇️ إرسال إلى التطبيق</button>
+
+  <div class="url-box" id="url">جاري قراءة الرابط...</div>
+
+  <button class="primary" id="btnBest" disabled>⚡ تنزيل فوري (أفضل جودة)</button>
+
+  <div class="grid">
+    <button id="btn1080" disabled>🎬 فيديو 1080p</button>
+    <button id="btnMp3" disabled>🎵 صوت MP3</button>
+  </div>
+
+  <div class="pl-box" id="plBox">
+    <div class="grid" style="margin-bottom:0;">
+      <button id="btnPlVid">📚 القائمة فيديو</button>
+      <button id="btnPlMp3">🎶 القائمة MP3</button>
+    </div>
+  </div>
+
+  <button id="send" style="width:100%;" disabled>↗ فتح وتعديل الرابط في تطبيق SDN</button>
+
   <div class="status" id="status"></div>
   <script src="popup.js"></script>
 </body>

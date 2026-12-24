@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SDN Downloader Ultra",
-  "version": "1.0.93",
-  "description": "Send the current page or any link straight to SDN Downloader Ultra running on your PC.",
+  "name": "SDN Downloader Ultra — IDM Mode",
+  "version": "1.0.94",
+  "description": "زر تحميل عائم مثل IDM على YouTube وكل مواقع الفيديو للتحميل الفوري (فيديو، MP3، وقوائم تشغيل) عبر SDN Downloader Ultra.",
   "minimum_chrome_version": "102",
   "permissions": [
     "contextMenus",
@@ -15,8 +15,20 @@
   "background": {
     "service_worker": "background.js"
   },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
-    "default_title": "Send to SDN Downloader",
+    "default_title": "SDN Downloader Ultra",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

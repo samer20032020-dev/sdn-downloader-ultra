@@ -112,5 +112,88 @@ class TestInstallerGUI(unittest.TestCase):
         bad_mode = api.convert_local_media(os.path.join(self.temp_dir.name, "فيديوهات", "clip.mp4"), "unknown")
         self.assertFalse(bad_mode["ok"])
 
+    def test_v1094_ytdlp_wheel_staging_and_extension_folder(self):
+        import zipfile
+        import downloader
+        import main
+
+        whl_path = os.path.join(self.temp_dir.name, "fake_ytdlp.whl")
+        target_dir = os.path.join(self.temp_dir.name, "ytdlp_out")
+        with zipfile.ZipFile(whl_path, "w") as zf:
+            zf.writestr("yt_dlp/__init__.py", "__version__ = '2026.01.01'\n")
+        downloader._extract_ytdlp_wheel(whl_path, target_dir)
+        self.assertTrue(os.path.isfile(os.path.join(target_dir, "yt_dlp", "__init__.py")))
+
+        api = main.DownloaderBridgeAPI.__new__(main.DownloaderBridgeAPI)
+        ext_dir = api.get_extension_folder()
+        self.assertTrue(os.path.isdir(ext_dir))
+        self.assertTrue(os.path.isfile(os.path.join(ext_dir, "manifest.json")))
+        self.assertTrue(os.path.isfile(os.path.join(ext_dir, "content.js")))
+
+        self.assertIn("window.chrome.webview.postMessage", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
+        self.assertIn("isPlaylistPage:", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
+
+    def test_v1094_extension_http_handler_ping_and_download(self):
+        import http.server
+        import threading
+        import urllib.request
+        import main
+
+        mock_api = MagicMock()
+        mock_api._dl_state_lock = threading.RLock()
+        mock_api._download_thread = None
+        mock_api.quick_download_from_browser.return_value = {"success": True}
+
+        prev_api = main.ExtensionHTTPHandler.bridge_api
+        prev_tok = main.ExtensionHTTPHandler.auth_token
+        main.ExtensionHTTPHandler.bridge_api = mock_api
+        main.ExtensionHTTPHandler.auth_token = ""
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), main.ExtensionHTTPHandler)
+        port = server.server_address[1]
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        try:
+            req_ping = urllib.request.Request(
+                f"http://127.0.0.1:{port}/ping",
+                headers={"Origin": "chrome-extension://abcdefghijklmnop"},
+            )
+            with urllib.request.urlopen(req_ping, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data["status"], "ok")
+                self.assertIn("version", data)
+                self.assertFalse(data["busy"])
+
+            body = json.dumps({
+                "action": "download",
+                "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "quality": "1080p",
+                "mode": "single",
+            }).encode("utf-8")
+            req_dl = urllib.request.Request(
+                f"http://127.0.0.1:{port}/",
+                data=body,
+                method="POST",
+                headers={
+                    "Origin": "chrome-extension://abcdefghijklmnop",
+                    "Content-Type": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req_dl, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data["status"], "ok")
+                self.assertTrue(data["success"])
+            mock_api.quick_download_from_browser.assert_called_once_with(
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                quality="1080p",
+                mode="single",
+                force=False,
+                title=None,
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            main.ExtensionHTTPHandler.bridge_api = prev_api
+            main.ExtensionHTTPHandler.auth_token = prev_tok
+
 if __name__ == '__main__':
     unittest.main()

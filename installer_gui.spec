@@ -21,6 +21,8 @@ if os.path.exists('dist/Uninstall.exe'):
 # so skipping a duplicate copy here cuts setup size in half and doubles extraction speed.
 if os.path.exists('docs'):
     datas.append(('docs', 'docs'))
+if os.path.exists('extension'):
+    datas.append(('extension', 'extension'))
 if os.path.exists('README.md'):
     datas.append(('README.md', 'docs'))
 if os.path.exists('LICENSE'):

@@ -1642,6 +1642,7 @@ def _write_ytdlp_state(state_path: str, checked_at: float, returncode: int, vers
 def _extract_ytdlp_wheel(wheel_path: str, target_dir: str) -> None:
     import zipfile
 
+    staging = target_dir + ".staging"
     backup_dir = target_dir + ".old"
     shutil.rmtree(staging, ignore_errors=True)
     os.makedirs(staging, exist_ok=True)
@@ -2697,7 +2698,7 @@ class MediaDownloader:
         if selected_indices:
             ydl_options["playlist_items"] = ",".join(str(index) for index in selected_indices)
         elif is_playlist:
-            p_end = int(option.get("playlist_count") or 50)
+            p_end = int(option.get("playlist_count") or 0)
             if p_end > 0:
                 ydl_options["playlistend"] = p_end
 

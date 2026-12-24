@@ -34,4 +34,5 @@ validateHtmlScripts('ui/index.html', 'PC UI');
 validateHtmlScripts('www/index.html', 'Mobile UI');
 validateJsFile('www/android_bridge.js', 'Android Bridge');
 validateJsFile('extension/background.js', 'Extension Background');
+validateJsFile('extension/content.js', 'Extension Content (IDM)');
 validateJsFile('extension/popup.js', 'Extension Popup');

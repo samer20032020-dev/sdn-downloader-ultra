@@ -131,9 +131,9 @@ body.light-theme .glow-orb { opacity: 0.24; }
   gap: 14px;
 }
 
-/* Floating Soft Glass Sidebar (RTL right rail) */
+/* Floating Soft Glass Sidebar (RTL right rail — Smoothly Collapsible!) */
 .azure-sidebar {
-  width: 236px;
+  width: 232px;
   flex-shrink: 0;
   border-radius: 26px;
   background: var(--sidebar-bg);
@@ -144,10 +144,35 @@ body.light-theme .glow-orb { opacity: 0.24; }
   padding: 18px 14px 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
   overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease, opacity 0.22s ease, border-color 0.22s ease;
 }
 .azure-sidebar::-webkit-scrollbar { width: 0; }
+.app-viewport.sidebar-collapsed { gap: 0; }
+.app-viewport.sidebar-collapsed .azure-sidebar {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+  border-color: transparent;
+  pointer-events: none;
+}
+.sidebar-collapse-btn {
+  width: 32px; height: 32px; border-radius: 11px;
+  border: 1px solid var(--card-border); background: var(--surface-soft);
+  color: var(--text-sub); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.84rem; flex-shrink: 0; transition: all 0.18s ease;
+}
+.sidebar-collapse-btn:hover { color: var(--primary); border-color: var(--border-strong); background: var(--surface-strong); }
+.workspace-rail-toggle {
+  width: 38px; height: 38px; border-radius: 13px;
+  border: 1px solid var(--card-border); background: var(--card-bg);
+  color: var(--text-sub); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.92rem; flex-shrink: 0; transition: all 0.18s ease;
+}
+.workspace-rail-toggle:hover { color: var(--primary); border-color: var(--border-strong); background: var(--card-bg-hover); }
 
 .sidebar-brand {
   display: flex;
@@ -352,11 +377,11 @@ body.light-theme .workspace-column {
 .main-content::-webkit-scrollbar-thumb { background: rgba(147, 197, 253, 0.18); border-radius: 999px; }
 
 .home-stage {
-  max-width: 900px;
+  max-width: 780px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
   animation: fadeSlide 0.28s ease;
 }
 
@@ -364,33 +389,19 @@ body.light-theme .workspace-column {
 .stage-top-strip {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 2px;
+  gap: 14px;
+  padding: 2px 2px 0;
 }
 .stage-greeting-group h1 {
-  font-size: 1.52rem;
+  font-size: 1.48rem;
   font-weight: 900;
   letter-spacing: -0.3px;
   line-height: 1.25;
 }
 .stage-greeting-group p {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-sub);
   margin-top: 2px;
-}
-.stage-status-chip {
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
 }
 
 /* ==========================================================================
@@ -1287,15 +1298,18 @@ body.light-theme .workspace-column {
   </div>
 
   <!-- RIGHT FLOATING GLASS SIDEBAR -->
-  <aside class="azure-sidebar">
+  <aside class="azure-sidebar" id="azureSidebar">
     <div class="sidebar-brand">
       <div class="sidebar-brand-left">
         <div class="brand-monogram"><i class="fas fa-bolt"></i></div>
         <div>
-          <div class="brand-wordmark">SDN Studio</div>
+          <div class="brand-wordmark">SDN</div>
           <div class="brand-caption"><span class="live-dot"></span><span id="pcPageHeading">جاهز للتنزيل</span></div>
         </div>
       </div>
+      <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" onclick="toggleSidebarCollapse()" title="إخفاء الشريط الجانبي">
+        <i class="fas fa-angles-right"></i>
+      </button>
     </div>
 
     <div class="sidebar-section-label">التنقل</div>
@@ -1314,15 +1328,16 @@ body.light-theme .workspace-column {
     <div class="sidebar-section-label">أدوات ذكية</div>
     <div class="sidebar-nav">
       <button class="side-nav-btn" type="button" onclick="openYouTubeBrowser()"><i class="fab fa-youtube" style="color:#f87171;"></i><span>متصفح YouTube</span></button>
-      <button class="side-nav-btn" type="button" onclick="openPcBatchModal()"><i class="fas fa-layer-group" style="color:var(--primary);"></i><span>دفعة روابط .txt</span></button>
-      <button class="side-nav-btn" type="button" onclick="openPcQueueModal()"><i class="fas fa-clock" style="color:var(--accent);"></i><span>الطابور والجدولة</span></button>
+      <button class="side-nav-btn" type="button" onclick="openExtensionGuideModal()"><i class="fab fa-chrome" style="color:var(--primary);"></i><span>إضافة Chrome (IDM)</span></button>
+      <button class="side-nav-btn" type="button" onclick="openPcBatchModal()"><i class="fas fa-layer-group" style="color:var(--accent);"></i><span>دفعة روابط .txt</span></button>
+      <button class="side-nav-btn" type="button" onclick="openPcQueueModal()"><i class="fas fa-clock" style="color:var(--primary-bright);"></i><span>الطابور والجدولة</span></button>
       <button class="side-nav-btn" type="button" onclick="onOrganizeFolderClick()"><i class="fas fa-wand-magic-sparkles" style="color:var(--green);"></i><span>تنظيم المجلد</span></button>
     </div>
 
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-alt-circle-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.93</span>
+        <span id="updateHeaderTxt">v1.0.94</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد التنزيلات">
@@ -1350,21 +1365,23 @@ body.light-theme .workspace-column {
         <div id="viewHome" class="home-stage">
 
           <div class="stage-top-strip">
+            <button class="workspace-rail-toggle" id="workspaceSidebarToggleBtn" type="button" onclick="toggleSidebarCollapse()" title="إظهار أو إخفاء الشريط الجانبي">
+              <i class="fas fa-bars"></i>
+            </button>
             <div class="stage-greeting-group">
               <h1 id="azureGreeting">أهلاً بك في SDN</h1>
-              <p>مساحة ناعمة وسريعة لتحميل الفيديوهات والصوتيات بأعلى دقة</p>
+              <p>ألصق رابطاً واحداً أو عدة روابط للتحميل بأعلى جودة</p>
             </div>
-            <span class="stage-status-chip"><i class="fas fa-bolt"></i> وضع السرعة الفائقة نشط</span>
           </div>
 
-          <!-- Signature Azure Drop-Zone Command Card -->
+          <!-- Serene Azure Command Card -->
           <section class="azure-command-card">
             <div class="master-input-bar">
               <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة">
                 <i class="fas fa-clipboard"></i><span>لصق</span>
               </button>
               <div class="master-input-field">
-                <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط فيديو أو صوت أو رسالة كاملة تحتوي على روابط..." autocomplete="off" spellcheck="false">
+                <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط الفيديو أو الصوت هنا" autocomplete="off" spellcheck="false">
               </div>
               <button id="clearBtn" class="master-clear-btn" type="button" title="مسح"><i class="fas fa-times"></i></button>
               <button id="fetchBtn" class="master-fetch-btn" type="button">
@@ -1377,9 +1394,8 @@ body.light-theme .workspace-column {
                 <button type="button" class="plat-mini-pill" onclick="openYouTubeBrowser('https://www.youtube.com')"><i class="fab fa-youtube" style="color:#f87171;"></i> YouTube</button>
                 <button type="button" class="plat-mini-pill" onclick="openYouTubeBrowser('https://www.tiktok.com')"><i class="fab fa-tiktok"></i> TikTok</button>
                 <button type="button" class="plat-mini-pill" onclick="openYouTubeBrowser('https://www.instagram.com')"><i class="fab fa-instagram" style="color:#f472b6;"></i> Instagram</button>
-                <span class="plat-mini-pill" style="cursor:default;"><i class="fas fa-globe" style="color:var(--primary);"></i> +1000 موقع</span>
+                <button type="button" class="plat-mini-pill" onclick="openExtensionGuideModal()"><i class="fab fa-chrome" style="color:var(--primary);"></i> إضافة Chrome</button>
               </div>
-              <span class="drop-hint-caption"><i class="fas fa-hand-sparkles"></i> اسحب رابطاً أو ملف .txt وأفلته هنا</span>
             </div>
           </section>
 
@@ -1476,54 +1492,20 @@ body.light-theme .workspace-column {
             <div id="progEta" style="font-size:0.74rem; color:var(--muted); text-align:center;"></div>
           </div>
 
-          <!-- 2-Column Activity Stage -->
-          <div class="activity-grid">
-            <section class="soft-panel-box">
-              <div class="section-hdr">
-                <h3><i class="fas fa-clock-rotate-left" style="color:var(--primary);"></i> التحميلات الأخيرة</h3>
-                <span class="link-all" id="viewAllBtn">عرض الكل <i class="fas fa-chevron-left" style="font-size:0.68rem;"></i></span>
-              </div>
-              <div class="recent-cards-list" id="recentList">
-                <div class="clean-empty-box" id="emptyRecent">
-                  <div class="clean-empty-icon"><i class="fas fa-cloud-arrow-down"></i></div>
-                  <strong class="clean-empty-title">جاهز لاستقبال أول رابط</strong>
-                  <p class="clean-empty-desc">ألصق رابطاً بالأعلى أو اضغط Ctrl+V من أي مكان للبدء فوراً</p>
-                </div>
-              </div>
-            </section>
-
-            <div class="companion-stack">
-              <div class="feature-highlight-card" onclick="switchTab('viewMusicPlayer')">
-                <div class="fh-top">
-                  <div class="fh-ico" style="background:rgba(96,165,250,0.15); color:var(--primary);"><i class="fas fa-headphones-alt"></i></div>
-                  <div>
-                    <strong>استوديو الأجواء الصوتية</strong>
-                    <small>شغّل ملفاتك بتأثيرات فورية ومؤقت نوم</small>
-                  </div>
-                </div>
-                <div class="fh-tags">
-                  <span class="fh-tag">🎧 8D محيطي</span>
-                  <span class="fh-tag">🌊 Slowed</span>
-                  <span class="fh-tag">🔥 Bass</span>
-                  <span class="fh-tag">🌙 نوم</span>
-                </div>
-              </div>
-
-              <div class="feature-highlight-card" onclick="openYouTubeBrowser()">
-                <div class="fh-top">
-                  <div class="fh-ico" style="background:rgba(248,113,113,0.14); color:#f87171;"><i class="fab fa-youtube"></i></div>
-                  <div>
-                    <strong>متصفح YouTube بلا إعلانات</strong>
-                    <small>تصفح الفيديوهات وحمّل بضغطة زر واحدة</small>
-                  </div>
-                </div>
-                <div class="fh-tags">
-                  <span class="fh-tag" style="color:var(--green);">حجب إعلانات مدمج</span>
-                  <span class="fh-tag">قوائم تشغيل</span>
-                </div>
+          <!-- Serene Full-Width Recent Downloads Panel -->
+          <section class="soft-panel-box">
+            <div class="section-hdr">
+              <h3><i class="fas fa-clock-rotate-left" style="color:var(--primary);"></i> التحميلات الأخيرة</h3>
+              <span class="link-all" id="viewAllBtn">عرض الكل <i class="fas fa-chevron-left" style="font-size:0.68rem;"></i></span>
+            </div>
+            <div class="recent-cards-list" id="recentList">
+              <div class="clean-empty-box" id="emptyRecent">
+                <div class="clean-empty-icon"><i class="fas fa-cloud-arrow-down"></i></div>
+                <strong class="clean-empty-title">جاهز لاستقبال أول رابط</strong>
+                <p class="clean-empty-desc">ألصق رابطاً بالأعلى أو اضغط Ctrl+V من أي مكان للبدء فوراً</p>
               </div>
             </div>
-          </div>
+          </section>
 
         </div>
       </div>
@@ -1656,10 +1638,21 @@ body.light-theme .workspace-column {
 
                 <div class="settings-row">
                   <div class="row-info">
+                    <div class="row-icon" style="color:var(--primary);"><i class="fab fa-chrome"></i></div>
+                    <div class="row-texts">
+                      <div class="row-title">إضافة Chrome / Edge (مثل IDM)</div>
+                      <div class="row-desc">زر تحميل عائم يظهر تلقائياً على YouTube وكل مواقع الفيديو</div>
+                    </div>
+                  </div>
+                  <div class="settings-control"><button class="settings-action-btn primary-glow-btn" type="button" onclick="openExtensionGuideModal()"><i class="fas fa-puzzle-piece"></i> تثبيت الإضافة</button></div>
+                </div>
+
+                <div class="settings-row">
+                  <div class="row-info">
                     <div class="row-icon"><i class="fas fa-sparkles"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.93</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.94</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn"><i class="fas fa-redo-alt"></i> فحص التحديث</button></div>
@@ -2437,7 +2430,11 @@ function updateSavePathDisplays(path) {
   const modalTxt = document.getElementById('currentFolderTxt');
   const pathLabel = document.getElementById('currentPathLabel');
 
-  if (desktopTxt) desktopTxt.innerText = path;
+  if (desktopTxt) {
+    const cleanLeaf = String(path || 'Downloads').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || path;
+    desktopTxt.innerText = cleanLeaf;
+    desktopTxt.title = path;
+  }
   if (settingsTxt) settingsTxt.innerText = path;
   if (modalTxt) modalTxt.innerText = path;
   if (pathLabel) pathLabel.innerText = path;
@@ -4864,7 +4861,7 @@ function incrementDlCounter() {
   num.style.animation = 'dlBadgeBump 0.35s ease';
 }
 
-let CURRENT_VERSION = '1.0.93';
+let CURRENT_VERSION = '1.0.94';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -5917,7 +5914,45 @@ window.onOrganizeFolderClick = onOrganizeFolderClick;
     dEl.innerText = String(savedP).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || savedP;
     dEl.title = savedP;
   }
+  if (localStorage.getItem('sdn_sidebar_collapsed') === '1') {
+    document.querySelector('.app-viewport')?.classList.add('sidebar-collapsed');
+  }
 })();
+
+function toggleSidebarCollapse() {
+  const vp = document.querySelector('.app-viewport');
+  if (!vp) return;
+  const collapsed = vp.classList.toggle('sidebar-collapsed');
+  try { localStorage.setItem('sdn_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+}
+window.toggleSidebarCollapse = toggleSidebarCollapse;
+
+function openExtensionGuideModal() {
+  document.getElementById('extGuideModal')?.classList.add('active');
+}
+window.openExtensionGuideModal = openExtensionGuideModal;
+
+async function openSdnExtensionFolder() {
+  if (window.pywebview?.api?.open_extension_folder) {
+    const res = await window.pywebview.api.open_extension_folder();
+    if (res && res.ok) {
+      const pEl = document.getElementById('extFolderPathPreview');
+      if (pEl && res.path) { pEl.textContent = res.path; pEl.style.display = 'block'; }
+      toast('📂 تم فتح مجلد إضافة Chrome — اختره داخل Load unpacked');
+    } else {
+      toast('⚠️ ' + (res?.error || 'تعذر فتح مجلد الإضافة'));
+    }
+  } else {
+    toast('📂 مجلد الإضافة موجود داخل مجلد البرنامج باسم extension');
+  }
+}
+window.openSdnExtensionFolder = openSdnExtensionFolder;
+
+function copyChromeExtUrl() {
+  try { navigator.clipboard?.writeText('chrome://extensions'); } catch (_) {}
+  toast('📋 تم نسخ chrome://extensions — الصقه في شريط العنوان بمتصفح Chrome أو Edge');
+}
+window.copyChromeExtUrl = copyChromeExtUrl;
 
 </script>
 
@@ -5967,6 +6002,27 @@ window.onOrganizeFolderClick = onOrganizeFolderClick;
       </div>
     </div>
     <div id="pcQueueListBox" style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Chrome / Edge IDM Extension Guide Modal -->
+<div class="modal-overlay" id="extGuideModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="modal-card" style="max-width:470px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="font-size:1.06rem; font-weight:900; display:flex; align-items:center; gap:8px;"><i class="fab fa-chrome" style="color:var(--primary);"></i> إضافة Google Chrome / Edge (مثل IDM)</h3>
+      <button type="button" class="drawer-close-btn" onclick="document.getElementById('extGuideModal').classList.remove('active')">✕</button>
+    </div>
+    <p style="font-size:0.83rem; color:var(--text-sub); line-height:1.6;">تضيف زر تحميل عائم أنيق على YouTube وكل مواقع الفيديو لتحميل الفيديوهات والصوتيات وقوائم التشغيل الكاملة مباشرة عبر SDN:</p>
+    <div style="display:flex; flex-direction:column; gap:8px; font-size:0.82rem; background:var(--surface-soft); padding:13px 15px; border-radius:16px; border:1px solid var(--card-border); line-height:1.6;">
+      <div><strong>1.</strong> افتح في المتصفح: <code dir="ltr" style="color:var(--primary); font-weight:800;">chrome://extensions</code></div>
+      <div><strong>2.</strong> فعّل خيار <strong>وضع المطور (Developer mode)</strong> أعلى اليمين.</div>
+      <div><strong>3.</strong> اضغط <strong>Load unpacked (تحميل إضافة غير محزمة)</strong> واختر مجلد <code dir="ltr" style="color:var(--primary);">extension</code>.</div>
+    </div>
+    <div id="extFolderPathPreview" dir="ltr" style="display:none; font-size:0.75rem; color:var(--primary); background:var(--input-bg); padding:8px 11px; border-radius:11px; word-break:break-all;"></div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="master-fetch-btn" style="flex:1; height:42px; font-size:0.84rem;" onclick="openSdnExtensionFolder()"><i class="fas fa-folder-open"></i> فتح مجلد الإضافة</button>
+      <button type="button" class="header-pill-btn" style="height:42px;" onclick="copyChromeExtUrl()"><i class="fas fa-copy"></i> نسخ chrome://extensions</button>
+    </div>
   </div>
 </div>
 
