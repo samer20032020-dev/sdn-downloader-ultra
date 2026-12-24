@@ -590,7 +590,7 @@ class TestInstallerGUI(unittest.TestCase):
 
     def test_v10107_store_extension_packager_and_privacy_policy(self):
         import zipfile
-        from tools.pack_extension_store import pack_extension_store, STORE_FILES
+        from pack_extension_store import pack_extension_store, STORE_FILES
 
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         privacy_path = os.path.join(root, "privacy.html")
