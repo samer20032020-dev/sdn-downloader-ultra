@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SDN Downloader Ultra — IDM Mode",
-  "version": "1.0.96",
+  "version": "1.0.97",
   "description": "زر تحميل عائم مثل IDM على YouTube وكل مواقع الفيديو للتحميل الفوري عبر SDN Downloader Ultra.",
   "browser_specific_settings": {
     "gecko": {

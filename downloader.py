@@ -212,6 +212,10 @@ class DownloadCancelled(Exception):
     """Raised from a yt-dlp hook when the user cancels the active download."""
 
 
+class _AbortPlaylistNow(BaseException):
+    """Internal BaseException so yt-dlp ignoreerrors=True cannot swallow cancellation mid-playlist."""
+
+
 def get_ffmpeg_path() -> str:
     if getattr(sys, "frozen", False):
         base = sys._MEIPASS
@@ -2075,6 +2079,56 @@ class MediaDownloader:
         with self._proc_lock:
             self._active_procs.discard(proc)
 
+    def _terminate_child_ffmpeg_procs(self) -> None:
+        """Immediately terminate any child ffmpeg.exe spawned by THIS process during yt-dlp MP3/merge postprocessing."""
+        if os.name != "nt":
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            TH32CS_SNAPPROCESS = 0x00000002
+            PROCESS_TERMINATE = 0x0001
+
+            class PROCESSENTRY32W(ctypes.Structure):
+                _fields_ = [
+                    ("dwSize", wintypes.DWORD),
+                    ("cntUsage", wintypes.DWORD),
+                    ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_void_p),
+                    ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD),
+                    ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", wintypes.LONG),
+                    ("dwFlags", wintypes.DWORD),
+                    ("szExeFile", wintypes.WCHAR * 260),
+                ]
+
+            k32 = ctypes.windll.kernel32
+            snap = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+            if snap == wintypes.HANDLE(-1).value:
+                return
+            try:
+                my_pid = os.getpid()
+                entry = PROCESSENTRY32W()
+                entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+                if k32.Process32FirstW(snap, ctypes.byref(entry)):
+                    while True:
+                        exe_name = str(entry.szExeFile or "").lower()
+                        if entry.th32ParentProcessID == my_pid and exe_name in ("ffmpeg.exe", "ffprobe.exe", "aria2c.exe"):
+                            h = k32.OpenProcess(PROCESS_TERMINATE, False, entry.th32ProcessID)
+                            if h:
+                                try:
+                                    k32.TerminateProcess(h, 1)
+                                finally:
+                                    k32.CloseHandle(h)
+                        if not k32.Process32NextW(snap, ctypes.byref(entry)):
+                            break
+            finally:
+                k32.CloseHandle(snap)
+        except Exception:
+            pass
+
     def cancel(self) -> bool:
         self._cancel_event.set()
         with self._proc_lock:
@@ -2088,6 +2142,7 @@ class MediaDownloader:
                     proc.kill()
             except Exception:
                 pass
+        self._terminate_child_ffmpeg_procs()
         return True
 
     def fetch_info(
@@ -2515,7 +2570,7 @@ class MediaDownloader:
 
         def item_duplicate_filter(info_candidate: dict[str, Any], *, incomplete: bool = False) -> str | None:
             if self._cancel_event.is_set():
-                raise DownloadCancelled("Download cancelled by user")
+                raise _AbortPlaylistNow("Download cancelled by user")
             if allow_duplicate:
                 return None
             vid = info_candidate.get("id")
@@ -2564,7 +2619,7 @@ class MediaDownloader:
 
         def ydl_progress_hook(data: dict[str, Any]) -> None:
             if self._cancel_event.is_set():
-                raise DownloadCancelled("Download cancelled by user")
+                raise _AbortPlaylistNow("Download cancelled by user")
 
             status = data.get("status")
             info_dict = data.get("info_dict") or {}
@@ -2623,7 +2678,7 @@ class MediaDownloader:
 
         def postprocessor_hook(data: dict[str, Any]) -> None:
             if self._cancel_event.is_set():
-                raise DownloadCancelled("Download cancelled by user")
+                raise _AbortPlaylistNow("Download cancelled by user")
             pp_status = data.get("status")
             info_dict = data.get("info_dict") or {}
             cur_item_t = info_dict.get("title") or ""
@@ -2890,9 +2945,9 @@ class MediaDownloader:
         try:
             with yt_dlp.YoutubeDL(ydl_options) as ydl:
                 info = ydl.extract_info(active_url, download=True)
-        except DownloadCancelled:
+        except (DownloadCancelled, _AbortPlaylistNow) as _abort:
             _cleanup_partial_files()
-            raise
+            raise DownloadCancelled("Download cancelled by user") from _abort
         except Exception as exc:
             if self._cancel_event.is_set():
                 _cleanup_partial_files()
@@ -2921,9 +2976,9 @@ class MediaDownloader:
                         with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
                             info = ydl_clean.extract_info(active_url, download=True)
                         download_recovered = True
-                    except DownloadCancelled:
+                    except (DownloadCancelled, _AbortPlaylistNow) as _abort:
                         _cleanup_partial_files()
-                        raise
+                        raise DownloadCancelled("Download cancelled by user") from _abort
                     except Exception:
                         download_recovered = False
 
@@ -2934,9 +2989,9 @@ class MediaDownloader:
                         with yt_dlp.YoutubeDL(retry_opts) as ydl_retry:
                             info = ydl_retry.extract_info(active_url, download=True)
                         download_recovered = True
-                    except DownloadCancelled:
+                    except (DownloadCancelled, _AbortPlaylistNow) as _abort:
                         _cleanup_partial_files()
-                        raise
+                        raise DownloadCancelled("Download cancelled by user") from _abort
                     except Exception:
                         pass
 
@@ -3120,6 +3175,9 @@ class MediaDownloader:
                             if os.path.getmtime(f_path) >= run_started_at - 2.0:
                                 if f_path not in resolved_files and f_path not in skipped_duplicate_files:
                                     resolved_files.append(f_path)
+            except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                _cleanup_partial_files()
+                raise DownloadCancelled("Download cancelled by user") from _abort
             except Exception as _rec_err:
                 _log.debug(f"Recovery without cookies note: {_rec_err}")
 

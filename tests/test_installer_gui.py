@@ -246,5 +246,95 @@ class TestInstallerGUI(unittest.TestCase):
             server.server_close()
             main.ExtensionHTTPHandler.bridge_api = prev_api
 
+    def test_v1097_webview2_on_script_notify_ipc_and_cancel_aborts_playlist(self):
+        import main
+        import downloader
+
+        # 1. Verify EdgeChrome.on_script_notify intercepts __sdn_ipc payloads cleanly (Windows WebView2)
+        if hasattr(main, "_sdn_on_script_notify"):
+            mock_api = MagicMock()
+            prev_global = main._global_downloader_api
+            main._global_downloader_api = mock_api
+
+            class _FakeArgs:
+                def __init__(self, raw):
+                    self._raw = raw
+                def get_WebMessageAsJson(self):
+                    return self._raw
+
+            try:
+                inner = json.dumps({
+                    "__sdn_ipc": True,
+                    "token": main._NATIVE_IPC_SECRET,
+                    "cmd": "download",
+                    "url": "https://www.youtube.com/watch?v=abc12345678&list=RDabc12345678",
+                    "quality": "mp3",
+                    "mode": "playlist_all",
+                    "force": "0",
+                    "title": "Mix ATP 2026",
+                })
+                args_dl = _FakeArgs(json.dumps(inner))
+                with patch.object(main, "_dispatch_native_ipc_params") as mock_disp:
+                    main._sdn_on_script_notify(MagicMock(), MagicMock(), args_dl)
+                    mock_disp.assert_called_once()
+                    cmd, payload = mock_disp.call_args[0]
+                    self.assertEqual(cmd, "download")
+                    self.assertEqual(payload["quality"], "mp3")
+                    self.assertEqual(payload["mode"], "playlist_all")
+
+                inner_cancel = json.dumps({
+                    "__sdn_ipc": True,
+                    "token": main._NATIVE_IPC_SECRET,
+                    "cmd": "cancel",
+                })
+                with patch.object(main, "_dispatch_native_ipc_params") as mock_disp:
+                    main._sdn_on_script_notify(MagicMock(), MagicMock(), _FakeArgs(json.dumps(inner_cancel)))
+                    mock_disp.assert_called_once()
+                    self.assertEqual(mock_disp.call_args[0][0], "cancel")
+
+                bad_tok = json.dumps({"__sdn_ipc": True, "token": "wrong", "cmd": "download"})
+                with patch.object(main, "_dispatch_native_ipc_params") as mock_disp:
+                    main._sdn_on_script_notify(MagicMock(), MagicMock(), _FakeArgs(json.dumps(bad_tok)))
+                    mock_disp.assert_not_called()
+            finally:
+                main._global_downloader_api = prev_global
+
+        # 2. Verify _AbortPlaylistNow is a BaseException (cannot be swallowed by yt-dlp ignoreerrors=True!)
+        self.assertTrue(issubclass(downloader._AbortPlaylistNow, BaseException))
+        self.assertFalse(issubclass(downloader._AbortPlaylistNow, Exception))
+
+        dl = downloader.MediaDownloader()
+        calls = []
+
+        class _FakeYDL:
+            def __init__(self, opts):
+                self.opts = opts
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def extract_info(self, url, download=True):
+                hook = self.opts["progress_hooks"][0]
+                for idx in (1, 2, 3):
+                    calls.append(idx)
+                    dl.cancel()
+                    try:
+                        hook({"status": "downloading", "info_dict": {"id": f"vid{idx}", "playlist_index": idx}})
+                    except Exception:
+                        # Simulates yt-dlp ignoreerrors=True catching Exception!
+                        continue
+                return {"entries": []}
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", _FakeYDL):
+            with self.assertRaises(downloader.DownloadCancelled):
+                dl.download(
+                    "https://www.youtube.com/playlist?list=PL1234567890",
+                    {"type": "audio", "ext": "mp3", "is_playlist": True, "media_title": "Test Mix"},
+                    self.temp_dir.name,
+                )
+        # Must stop on item 1 — NEVER advance to item 2 or 3!
+        self.assertEqual(calls, [1])
+        self.assertTrue(os.path.isdir(os.path.join(self.temp_dir.name, "Test Mix")))
+
 if __name__ == '__main__':
     unittest.main()

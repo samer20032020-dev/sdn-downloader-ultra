@@ -1588,6 +1588,7 @@ try:
     import webview.platforms.edgechromium as _ec
     _orig_web_resource_req = _ec.EdgeChrome.on_web_resource_request
     _orig_on_webview_ready = _ec.EdgeChrome.on_webview_ready
+    _orig_on_script_notify = _ec.EdgeChrome.on_script_notify
 
     _NATIVE_AD_DOMAINS = (
         'doubleclick.net',
@@ -1636,29 +1637,36 @@ try:
             file_p = params.get('path') or None
             threading.Thread(target=api.locate_file, args=(file_p,), daemon=True, name="SDN-IPC-Locate").start()
 
-    def _on_sdn_web_message_received(sender, args):
+    def _sdn_on_script_notify(self, sender, args):
+        """Intercept WebView2 postMessage calls from SDN YouTube browser before pywebview unpacks them."""
         try:
             raw = None
             try:
-                raw = args.TryGetWebMessageAsString()
+                raw = args.get_WebMessageAsJson()
             except Exception:
-                raw = getattr(args, 'WebMessageAsJson', None)
-            if not raw:
-                return
-            payload = json.loads(str(raw))
-            if isinstance(payload, str):
-                payload = json.loads(payload)
-            if not isinstance(payload, dict) or not payload.get('__sdn_ipc'):
-                return
-            token = str(payload.get('token') or '')
-            if not secrets.compare_digest(token, _NATIVE_IPC_SECRET):
-                _log.warning("WebView2 WebMessage IPC rejected: invalid token")
-                return
-            cmd = str(payload.get('cmd') or '').strip()
-            _log.info(f"WebView2 WebMessage IPC received: cmd={cmd}")
-            _dispatch_native_ipc_params(cmd, payload)
+                try:
+                    raw = args.TryGetWebMessageAsString()
+                except Exception:
+                    raw = getattr(args, 'WebMessageAsJson', None)
+            if raw:
+                payload = json.loads(str(raw))
+                if isinstance(payload, str):
+                    try:
+                        payload = json.loads(payload)
+                    except Exception:
+                        payload = None
+                if isinstance(payload, dict) and payload.get('__sdn_ipc'):
+                    token = str(payload.get('token') or '')
+                    if not secrets.compare_digest(token, _NATIVE_IPC_SECRET):
+                        _log.warning("WebView2 native IPC rejected: invalid token")
+                        return
+                    cmd = str(payload.get('cmd') or '').strip()
+                    _log.info(f"WebView2 native IPC received: cmd={cmd}")
+                    _dispatch_native_ipc_params(cmd, payload)
+                    return
         except Exception as _e_wm:
-            _log.debug(f"WebMessage IPC note: {_e_wm}")
+            _log.debug(f"WebView2 native IPC parse note: {_e_wm}")
+        return _orig_on_script_notify(self, sender, args)
 
     def _native_adblock_on_web_resource_request(self, sender, args):
         try:
@@ -1716,10 +1724,6 @@ try:
                     pass
             elif is_yt_win:
                 try:
-                    sender.CoreWebView2.WebMessageReceived += _on_sdn_web_message_received
-                except Exception as _ex_wm:
-                    _log.debug(f"WebMessageReceived hook note: {_ex_wm}")
-                try:
                     sender.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(_adblock_script())
                 except Exception as _ex:
                     _log.debug(f"DocumentCreatedAsync injection note: {_ex}")
@@ -1727,7 +1731,8 @@ try:
 
     _ec.EdgeChrome.on_web_resource_request = _native_adblock_on_web_resource_request
     _ec.EdgeChrome.on_webview_ready = _custom_on_webview_ready
-    _log.debug("WebView2 native adblock filter and early script injection installed successfully")
+    _ec.EdgeChrome.on_script_notify = _sdn_on_script_notify
+    _log.debug("WebView2 native adblock filter, on_script_notify IPC and early script injection installed successfully")
 except Exception as _e_native_ad:
     _log.debug(f"WebView2 native adblock hook skipped: {_e_native_ad}")
 
@@ -3704,6 +3709,7 @@ class DownloaderBridgeAPI:
         return {'started': True}
 
     def cancel_download(self):
+        self._cancel_requested = True
         if self.downloader:
             self.downloader.cancel()
         _log.info("Download cancellation requested")
@@ -4354,6 +4360,7 @@ class DownloaderBridgeAPI:
             _log.info("Debounced rapid duplicate download_url call")
             return {'success': True, 'debounced': True}
         self._last_quick_download_time = now
+        self._cancel_requested = False
 
         _log.info(f"Direct browser quick download: {url} (quality: {quality}, mode: {mode}, force: {force})")
 
@@ -4646,6 +4653,9 @@ class DownloaderBridgeAPI:
                     except Exception:
                         pass
                 self._ensure_downloader()
+                if getattr(self, '_cancel_requested', False):
+                    from downloader import DownloadCancelled
+                    raise DownloadCancelled("Download cancelled by user")
                 browser_cookies = getattr(self, 'last_browser_cookies', 'none') or 'none'
 
                 download_target_dir = option.get('playlist_dir') if (is_pl or option.get('is_playlist')) else self.save_dir
