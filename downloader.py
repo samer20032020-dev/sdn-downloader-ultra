@@ -34,9 +34,41 @@ def _user_ytdlp_path() -> str:
     return str(root / "SDN" / "yt_dlp_update")
 
 
+def _read_ytdlp_version_file(pkg_dir: str) -> str:
+    try:
+        vfile = os.path.join(pkg_dir, "version.py")
+        if os.path.isfile(vfile):
+            text = Path(vfile).read_text(encoding="utf-8", errors="ignore")
+            m = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", text)
+            if m:
+                return m.group(1).strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _parse_ver_nums(ver: str) -> tuple[int, ...]:
+    nums = [int(p) for p in re.findall(r"\d+", str(ver or ""))]
+    return tuple(nums) if nums else (0,)
+
+
 def _activate_user_ytdlp() -> None:
+    """Activate user-updated yt-dlp ONLY when strictly newer than the bundled version."""
     override = _user_ytdlp_path()
-    if os.path.isfile(os.path.join(override, "yt_dlp", "__init__.py")):
+    override_pkg = os.path.join(override, "yt_dlp")
+    if not os.path.isfile(os.path.join(override_pkg, "__init__.py")):
+        return
+    user_ver = _read_ytdlp_version_file(override_pkg)
+    bundled_ver = ""
+    try:
+        import importlib.util
+        spec = importlib.util.find_spec("yt_dlp")
+        if spec and spec.submodule_search_locations:
+            bundled_ver = _read_ytdlp_version_file(list(spec.submodule_search_locations)[0])
+    except Exception:
+        pass
+    # Never allow an older or broken cached yt_dlp_update (e.g. 2026.12.06) to downgrade bundled yt_dlp!
+    if user_ver and (not bundled_ver or _parse_ver_nums(user_ver) > _parse_ver_nums(bundled_ver)):
         sys.path.insert(0, override)
 
 
@@ -274,7 +306,7 @@ def extract_youtube_mix(
         "context": {
             "client": {
                 "clientName": "WEB",
-                "clientVersion": "2.20240301.00.00",
+                "clientVersion": "2.20260301.00.00",
                 "hl": "ar",
                 "gl": "US",
             }
@@ -569,11 +601,6 @@ def _common_ydl_options(proxy: str | None = None) -> dict[str, Any]:
         "windowsfilenames": True,
         "http_chunk_size": 10485760,
         "buffersize": 1024 * 512,
-        "extractor_args": {
-            "youtube": {
-                "player_skip": ["configs"]
-            }
-        },
     }
     if proxy and proxy.strip():
         options["proxy"] = proxy.strip()
@@ -1685,7 +1712,8 @@ def _update_ytdlp_frozen(state_path: str, force: bool) -> dict[str, Any]:
         try:
             with open(state_path, "r", encoding="utf-8") as handle:
                 state = json.load(handle)
-            if now - float(state.get("checked_at", 0)) < 24 * 60 * 60:
+            wait_sec = 24 * 60 * 60 if int(state.get("returncode", 1)) == 0 else 600
+            if now - float(state.get("checked_at", 0)) < wait_sec:
                 return {"updated": False, "reason": "recently_checked", "version": current_version}
         except Exception:
             pass
@@ -1752,7 +1780,8 @@ def auto_update_ytdlp(force: bool = False) -> dict[str, Any]:
         try:
             with open(state_path, "r", encoding="utf-8") as handle:
                 state = json.load(handle)
-            if now - float(state.get("checked_at", 0)) < 24 * 60 * 60:
+            wait_sec = 24 * 60 * 60 if int(state.get("returncode", 1)) == 0 else 600
+            if now - float(state.get("checked_at", 0)) < wait_sec:
                 return {
                     "updated": False,
                     "reason": "recently_checked",
@@ -2739,7 +2768,7 @@ class MediaDownloader:
                 "postprocessor_hooks": [postprocessor_hook],
                 "postprocessor_args": {
                     "FFmpegVideoConvertor": ["-nostdin", "-threads", "0"],
-                    "FFmpegExtractAudio": ["-compression_level", "0"],
+                    "FFmpegExtractAudio": ["-nostdin", "-threads", "0"],
                 },
                 "quiet": True,
                 "no_warnings": True,
@@ -2754,6 +2783,8 @@ class MediaDownloader:
             ydl_options["playlist_items"] = ",".join(str(index) for index in selected_indices)
         elif is_playlist:
             p_end = int(option.get("playlist_count") or 0)
+            if p_end <= 0 and "list=rd" in url.lower():
+                p_end = 50
             if p_end > 0:
                 ydl_options["playlistend"] = p_end
 
@@ -2901,11 +2932,15 @@ class MediaDownloader:
                 if not os.path.isdir(target_save_dir):
                     return
                 for fname in os.listdir(target_save_dir):
-                    if fname.endswith((".part", ".ytdl")) and (not run_token or run_token in fname):
-                        try:
-                            os.remove(os.path.join(target_save_dir, fname))
-                        except Exception:
-                            pass
+                    if not fname.endswith((".part", ".ytdl")):
+                        continue
+                    fp = os.path.join(target_save_dir, fname)
+                    try:
+                        matches_run = (not run_token) or (run_token in fname) or (is_playlist and os.path.getmtime(fp) >= run_started_at - 2.0)
+                        if matches_run:
+                            os.remove(fp)
+                    except Exception:
+                        pass
             except Exception:
                 pass
 
@@ -3023,9 +3058,9 @@ class MediaDownloader:
                             with yt_dlp.YoutubeDL(probe_opts) as ydl_probe:
                                 info = ydl_probe.extract_info(resolved_target, download=True)
                             download_recovered = True
-                        except DownloadCancelled:
+                        except (DownloadCancelled, _AbortPlaylistNow) as _abort:
                             _cleanup_partial_files()
-                            raise
+                            raise DownloadCancelled("Download cancelled by user") from _abort
                         except Exception:
                             pass
 
@@ -3204,15 +3239,24 @@ class MediaDownloader:
         opt_title = str(option.get("media_title") or option.get("title") or "").strip()
         if opt_title.startswith(("http://", "https://")) or opt_title == "SDN_Media":
             opt_title = ""
+        entries_by_id: dict[str, str] = {}
+        for ent in info_entries:
+            if isinstance(ent, dict) and ent.get("id") and ent.get("title"):
+                entries_by_id[str(ent["id"])] = str(ent["title"]).strip()
+
         file_items = []
         for idx, path in enumerate(final_files):
             resolved_title = ""
-            if is_playlist and idx < len(info_entries) and isinstance(info_entries[idx], dict):
-                resolved_title = str(info_entries[idx].get("title") or "").strip()
+            if is_playlist:
+                id_match = re.search(r"\[([a-zA-Z0-9_-]{11})\]", os.path.basename(path))
+                if id_match and id_match.group(1) in entries_by_id:
+                    resolved_title = entries_by_id[id_match.group(1)]
+                elif idx < len(info_entries) and isinstance(info_entries[idx], dict) and len(final_files) == len(info_entries):
+                    resolved_title = str(info_entries[idx].get("title") or "").strip()
             elif not is_playlist and isinstance(info, dict):
                 resolved_title = str(info.get("title") or info.get("fulltitle") or "").strip()
             if not resolved_title:
-                resolved_title = opt_title or Path(path).stem
+                resolved_title = Path(path).stem if is_playlist else (opt_title or Path(path).stem)
             file_items.append({
                 "filepath": path,
                 "playable_url": _path_to_uri(path) if Path(path).suffix.lower() in {

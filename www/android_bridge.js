@@ -1,17 +1,13 @@
 /*==============================================================================
-  SDN Downloader Ultra - Android Bridge Emulator (Mobile Web Version)
+  SDN Downloader Ultra - Android Bridge Emulator (Mobile Web Fallback)
   ==============================================================================
-  هذا الملف يجعل واجهة الهاتف (www/index.html) تعمل كتطبيق حقيقي على أي هاتف
-  (أندرويد، آيفون، إلخ) مباشرة في المتصفح، دون الحاجة إلى كود Java/Kotlin أصلي.
-  
-  يقوم بمحاكاة كائن window.androidInterface بالكامل ويخزن البيانات محلياً في
-  متصفح الهاتف باستخدام localStorage، بحيث تعمل جميع الأزرار والميزات.
+  Installs a local browser fallback for window.androidInterface ONLY when
+  running outside the native Android APK WebView.
 ==============================================================================*/
 
 (function() {
   'use strict';
 
-  // ---------- إعدادات التخزين المحلي ----------
   const STORAGE_KEYS = {
     DOWNLOADS: 'sdn_mobile_downloads',
     MUSIC_TRACKS: 'sdn_music_tracks',
@@ -20,12 +16,11 @@
     SAVE_PATH: 'sdn_mobile_save_path'
   };
 
-  // ---------- دوال مساعدة للتخزين ----------
   function getStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       return raw === null ? fallback : JSON.parse(raw);
-    } catch (e) {
+    } catch (_) {
       return fallback;
     }
   }
@@ -35,96 +30,94 @@
       localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch (e) {
-      console.warn('SDN Bridge: فشل في التخزين المحلي', e);
+      console.warn('SDN Bridge: storage write failed', e);
       return false;
     }
   }
 
-  // ---------- توليد معرف فريد ----------
   function generateId() {
     return 'sdn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
   }
 
-  // ---------- كائن الواجهة المحاكى ----------
+  function parseOptionPayload(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'object') return raw;
+    try {
+      const parsed = JSON.parse(String(raw));
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
   const _simIntervals = new Map();
   const _simTimeouts = new Map();
 
   const AndroidBridge = {
-
-    // === التحقق من تسجيل دخول يوتيوب (محاكاة) ===
     isYouTubeLoggedIn: function() {
       const settings = getStorage(STORAGE_KEYS.SETTINGS, {});
       return Boolean(settings.youtube_logged_in);
     },
 
-    // === بدء تسجيل دخول يوتيوب (محاكاة - يفتح نافذة يوتيوب في تبويب جديد) ===
     startYouTubeLogin: function() {
       const loginUrl = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
       try {
-        window.open(loginUrl, '_blank');
+        window.open(loginUrl, '_blank', 'noopener,noreferrer');
       } catch (e) {
-        console.warn('SDN Bridge: تعذر فتح نافذة تسجيل الدخول', e);
+        console.warn('SDN Bridge: failed to open login tab', e);
       }
-      // محاكاة النجاح بعد تخزين الحالة
       const settings = getStorage(STORAGE_KEYS.SETTINGS, {});
       settings.youtube_logged_in = true;
       setStorage(STORAGE_KEYS.SETTINGS, settings);
-      if (window.onYouTubeLoginComplete) {
-        setTimeout(() => window.onYouTubeLoginComplete(true), 1000);
+      if (typeof window.onYouTubeLoginComplete === 'function') {
+        setTimeout(() => window.onYouTubeLoginComplete(true), 800);
       }
     },
 
-    // === تسجيل خروج من يوتيوب ===
     logoutYouTube: function() {
       const settings = getStorage(STORAGE_KEYS.SETTINGS, {});
       settings.youtube_logged_in = false;
       setStorage(STORAGE_KEYS.SETTINGS, settings);
-      if (window.onYouTubeLoginComplete) {
+      if (typeof window.onYouTubeLoginComplete === 'function') {
         window.onYouTubeLoginComplete(false);
       }
+      return true;
     },
 
-    // === فتح متصفح يوتيوب الذكي (محاكاة - يفتح يوتيوب في تبويب جديد) ===
     openYouTubeBrowser: function(startUrl) {
       const url = startUrl || 'https://www.youtube.com';
       try {
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
       } catch (e) {
-        console.warn('SDN Bridge: تعذر فتح متصفح يوتيوب', e);
+        console.warn('SDN Bridge: failed to open browser', e);
       }
     },
 
-    // === جلب معلومات الوسائط (محاكاة - يعرض رسالة أن backend غير متاح في المتصفح) ===
+    openInAppBrowser: function(startUrl) {
+      return this.openYouTubeBrowser(startUrl);
+    },
+
     fetchMediaInfo: function(url) {
-      console.log('SDN Bridge: fetchMediaInfo called with', url);
-      if (window.onAndroidMediaInfo) {
+      if (typeof window.onAndroidMediaInfo === 'function') {
         window.onAndroidMediaInfo(JSON.stringify({
-          error: 'هذه النسخة تعمل في متصفح الهاتف. للتحميل الفعلي يرجى استخدام تطبيق سطح المكتب (Windows) أو تطبيق أندرويد الأصلي.'
+          source_url: url || '',
+          error: 'وضع المعاينة في المتصفح: للتحميل الفعلي استخدم تطبيق أندرويد (APK) أو نسخة سطح المكتب.'
         }));
       }
+      return true;
     },
 
     fetchMediaInfoEx: function(url, cookieSource, proxyValue) {
-      console.log('SDN Bridge: fetchMediaInfoEx called with', url, cookieSource, proxyValue);
-      if (window.onAndroidMediaInfo) {
-        window.onAndroidMediaInfo(JSON.stringify({
-          error: 'هذه النسخة تعمل في متصفح الهاتف. للتحميل الفعلي يرجى استخدام تطبيق سطح المكتب (Windows) أو تطبيق أندرويد الأصلي.'
-        }));
-      }
+      return this.fetchMediaInfo(url);
     },
 
-    // === بدء تنزيل وسائط (محاكاة - يسجل في السجل المحلي) ===
     downloadMedia: function(url, optionJson) {
-      console.log('SDN Bridge: downloadMedia called', url, optionJson);
-      let option = {};
-      try { option = JSON.parse(optionJson); } catch (e) { option = {}; }
-
+      const option = parseOptionPayload(optionJson);
       const isAudio = option.type === 'audio' || option.is_audio === true;
       const quality = option.quality || (isAudio ? '320' : '1080');
-      const ext = isAudio ? (option.ext || 'mp3') : 'mp4';
-
+      const ext = isAudio ? (option.ext || 'mp3') : (option.ext || 'mp4');
       const taskId = option.task_id || generateId();
-      // إنشاء عنصر تنزيل محاكي
+
       const downloadItem = {
         id: taskId,
         url: url,
@@ -141,35 +134,29 @@
         isAudio: isAudio
       };
 
-      // حفظ في التنزيلات النشطة
       const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
       downloads.unshift(downloadItem);
       setStorage(STORAGE_KEYS.DOWNLOADS, downloads);
 
-      // تحديث واجهة التقدم إذا كانت موجودة
-      if (window.updateProgress) {
+      if (typeof window.updateProgress === 'function') {
         window.updateProgress({
           task_id: taskId,
           status: 'downloading',
           percent: 0,
-          msg: '🚀 جاري التحضير... (نسخة متصفح)',
+          msg: 'جاري التحضير (وضع المتصفح)',
           item_title: downloadItem.title,
-          speed_str: 'جاري الاتصال...',
-          downloaded_str: '0 KB',
-          total_str: ''
+          speed_str: 'جاري الاتصال...'
         });
       }
 
-      // محاكاة تقدم التحميل
       let progress = 0;
       const interval = setInterval(() => {
-        progress += Math.random() * 15;
+        progress += Math.random() * 18 + 8;
         if (progress > 95) progress = 95;
 
         downloadItem.progress = progress;
-        downloadItem.speed = Math.floor(Math.random() * 500 + 100) + ' KB/s';
+        downloadItem.speed = Math.floor(Math.random() * 650 + 220) + ' KB/s';
 
-        // تحديث التخزين
         const currentDownloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
         const idx = currentDownloads.findIndex(d => d.id === downloadItem.id);
         if (idx >= 0) {
@@ -177,16 +164,14 @@
           setStorage(STORAGE_KEYS.DOWNLOADS, currentDownloads);
         }
 
-        if (window.updateProgress) {
+        if (typeof window.updateProgress === 'function') {
           window.updateProgress({
             task_id: taskId,
             status: 'downloading',
             percent: progress,
-            msg: '⬇️ جاري التحميل...',
+            msg: 'جاري التنزيل...',
             item_title: downloadItem.title,
-            speed_str: downloadItem.speed,
-            downloaded_str: Math.floor(progress * 10) + ' KB',
-            total_str: '10000 KB'
+            speed_str: downloadItem.speed
           });
         }
 
@@ -197,7 +182,9 @@
             _simTimeouts.delete(taskId);
             downloadItem.status = 'complete';
             downloadItem.progress = 100;
-            downloadItem.title = option.media_title || ('ملف وسائط (' + ext.toUpperCase() + ')');
+            downloadItem.title = (option.media_title && option.media_title !== 'SDN_Media')
+              ? option.media_title
+              : ('ملف وسائط (' + ext.toUpperCase() + ')');
             downloadItem.filepath = '/sdn_downloads/' + downloadItem.id + '.' + ext;
 
             const currentDownloads2 = getStorage(STORAGE_KEYS.DOWNLOADS, []);
@@ -207,80 +194,79 @@
               setStorage(STORAGE_KEYS.DOWNLOADS, currentDownloads2);
             }
 
-            if (window.updateProgress) {
-              window.updateProgress({
-                task_id: taskId,
-                status: 'complete',
-                percent: 100,
-                msg: '🎉 اكتمل التحميل بنجاح! (نسخة متصفح)',
-                item_title: downloadItem.title,
-                filepath: downloadItem.filepath,
-                count: 1
-              });
-            }
-
-            // إضافة إلى المكتبة الصوتية إذا كان صوتاً
             if (isAudio) {
               const tracks = getStorage(STORAGE_KEYS.MUSIC_TRACKS, []);
-              const track = {
+              tracks.unshift({
                 id: downloadItem.id,
                 title: downloadItem.title,
                 uploader: 'SDN Mobile',
                 format: ext.toUpperCase(),
-                size: 10000,
+                size: 4200000,
+                modified: Date.now(),
                 url: downloadItem.filepath,
                 filepath: downloadItem.filepath,
-                thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300',
-                date: downloadItem.date
-              };
-              tracks.unshift(track);
+                thumbnail: ''
+              });
               setStorage(STORAGE_KEYS.MUSIC_TRACKS, tracks);
-              if (window.refreshAudioPlaylist) {
-                window.refreshAudioPlaylist();
-              }
             }
 
-            // إضافة إلى السجل
             const history = getStorage(STORAGE_KEYS.HISTORY, []);
             history.unshift({
               title: downloadItem.title,
-              quality: isAudio ? 'صوت MP3' : 'فيديو MP4',
+              quality: isAudio ? 'صوت ' + ext.toUpperCase() : 'فيديو ' + quality + 'p',
               type: isAudio ? 'audio' : 'video',
               filepath: downloadItem.filepath,
               url: url,
               date: downloadItem.date
             });
             setStorage(STORAGE_KEYS.HISTORY, history);
-            if (window.refreshHistoryUI) {
-              window.refreshHistoryUI();
-            }
 
-          }, 500);
+            if (typeof window.updateProgress === 'function') {
+              window.updateProgress({
+                task_id: taskId,
+                status: 'complete',
+                percent: 100,
+                media_type: isAudio ? 'audio' : 'video',
+                msg: 'اكتمل التحميل (وضع المتصفح)',
+                item_title: downloadItem.title,
+                filepath: downloadItem.filepath,
+                count: 1,
+                files: [{
+                  filepath: downloadItem.filepath,
+                  title: downloadItem.title,
+                  playable_url: downloadItem.filepath
+                }]
+              });
+            }
+          }, 420);
           _simTimeouts.set(taskId, tid);
         }
-      }, 800);
+      }, 650);
       _simIntervals.set(taskId, interval);
-
-      return true; // بدأ التنزيل
+      return true;
     },
 
     downloadMediaBatch: function(itemsJson) {
       let items = [];
       try { items = JSON.parse(itemsJson || '[]'); } catch (_) { items = []; }
-      if (!Array.isArray(items) || !items.length) return false;
+      if (!Array.isArray(items) || !items.length) return 0;
+      let started = 0;
       items.forEach((it) => {
-        if (it && it.url) {
-          AndroidBridge.downloadMedia(it.url, JSON.stringify(it.option || {}));
-        }
+        if (!it || !it.url) return;
+        const optObj = it.optionJson !== undefined
+          ? parseOptionPayload(it.optionJson)
+          : parseOptionPayload(it.option);
+        AndroidBridge.downloadMedia(it.url, JSON.stringify(optObj));
+        started += 1;
       });
-      return true;
+      return started;
     },
 
-    downloadFile: function(url, filename) {
+    downloadFile: function(url, fileName, mimeType, subDir) {
       try {
         const a = document.createElement('a');
         a.href = url;
-        a.download = filename || '';
+        a.download = fileName || '';
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         document.body.appendChild(a);
@@ -290,107 +276,6 @@
       } catch (_) {
         return false;
       }
-    },
-
-    // === إلغاء التنزيل ===
-    cancelDownload: function() {
-      const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
-      const active = downloads.find(d => d.status === 'downloading');
-      if (active) {
-        return AndroidBridge.cancelDownloadTask(active.id);
-      }
-      _simIntervals.forEach((iv) => clearInterval(iv));
-      _simIntervals.clear();
-      _simTimeouts.forEach((tid) => clearTimeout(tid));
-      _simTimeouts.clear();
-      if (window.updateProgress) {
-        window.updateProgress({
-          status: 'cancelled',
-          percent: 0,
-          msg: '🛑 تم إلغاء التنزيل',
-          error: 'تم الإلغاء من قبل المستخدم'
-        });
-      }
-      return true;
-    },
-
-    // === قائمة الملفات الصوتية ===
-    listAudioFiles: function() {
-      const tracks = getStorage(STORAGE_KEYS.MUSIC_TRACKS, []);
-      return JSON.stringify({ tracks: tracks, folder: 'التنزيلات (محلي)' });
-    },
-
-    // === قائمة ملفات الفيديو ===
-    listVideoFiles: function() {
-      const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
-      const videos = downloads.filter(d => d && d.type !== 'audio' && d.status === 'complete').map(d => ({
-        id: d.id,
-        title: d.title,
-        filepath: d.filepath || '',
-        url: d.url || '',
-        format: (d.ext || 'MP4').toUpperCase(),
-        date: d.date || ''
-      }));
-      return JSON.stringify({ tracks: videos, folder: 'التنزيلات (محلي)' });
-    },
-
-    // === فتح مجلد التنزيلات (محاكاة) ===
-    openDownloads: function() {
-      const path = getStorage(STORAGE_KEYS.SAVE_PATH, 'التنزيلات الداخلية للهاتف');
-      alert('📁 مجلد الحفظ الحالي:\n' + path + '\n\n(هذه النسخة تعمل في المتصفح، الملفات تُحفظ في التخزين المحلي للمتصفح)');
-    },
-
-    // === حذف ملف ===
-    deleteFile: function(filepath) {
-      if (!filepath) return false;
-      const tracks = getStorage(STORAGE_KEYS.MUSIC_TRACKS, []);
-      const filtered = tracks.filter(t => t.filepath !== filepath && t.url !== filepath);
-      setStorage(STORAGE_KEYS.MUSIC_TRACKS, filtered);
-
-      const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
-      const filteredDl = downloads.filter(d => d.filepath !== filepath && d.url !== filepath);
-      setStorage(STORAGE_KEYS.DOWNLOADS, filteredDl);
-
-      if (window.refreshAudioPlaylist) window.refreshAudioPlaylist();
-      if (window.refreshDownloadsList) window.refreshDownloadsList();
-      return true;
-    },
-
-    // === اختيار مجلد الحفظ (محاكاة) ===
-    pickFolder: function() {
-      const path = prompt('أدخل اسم مجلد الحفظ:', getStorage(STORAGE_KEYS.SAVE_PATH, 'التنزيلات'));
-      if (path && path.trim()) {
-        setStorage(STORAGE_KEYS.SAVE_PATH, path.trim());
-        if (window.handleSelectedFolder) {
-          window.handleSelectedFolder(path.trim());
-        }
-        alert('✅ تم تحديد مجلد الحفظ: ' + path.trim());
-      }
-    },
-
-    // === اختيار ملف كوكيز (محاكاة) ===
-    pickCookieFile: function() {
-      alert('📁 اختيار ملف الكوكيز:\nهذه الميزة متاحة في تطبيق أندرويد الأصلي.\nفي نسخة المتصفح، يتم استخدام الكوكيز الافتراضية.');
-    },
-
-    // === تنزيل تحديث (محاكاة) ===
-    downloadUpdate: function(url, path) {
-      alert('📦 تحديث التطبيق:\nالرابط: ' + url + '\n\nهذه النسخة تعمل في المتصفح. يرجى تحميل أحدث إصدار من تطبيق سطح المكتب أو من GitHub Releases.');
-      return false;
-    },
-
-    // === جلب الرابط المشترك (محاكاة) ===
-    getSharedUrl: function() {
-      return getStorage('sdn_shared_url', null);
-    },
-
-    // === تعيين رابط مشترك ===
-    setSharedUrl: function(url) {
-      setStorage('sdn_shared_url', url);
-    },
-
-    openInAppBrowser: function(startUrl) {
-      return this.openYouTubeBrowser(startUrl);
     },
 
     cancelDownloadTask: function(taskId) {
@@ -408,16 +293,127 @@
         target.status = 'cancelled';
         setStorage(STORAGE_KEYS.DOWNLOADS, downloads);
       }
-      if (window.updateProgress) {
+      if (typeof window.updateProgress === 'function') {
         window.updateProgress({
-          task_id: taskId,
+          task_id: taskId || '',
           status: 'cancelled',
           percent: 0,
-          msg: '🛑 تم إلغاء التنزيل',
+          msg: 'تم إلغاء التنزيل',
           error: 'تم الإلغاء من قبل المستخدم'
         });
       }
       return true;
+    },
+
+    cancelDownload: function() {
+      const activeIds = new Set([..._simIntervals.keys(), ..._simTimeouts.keys()]);
+      _simIntervals.forEach((iv) => clearInterval(iv));
+      _simIntervals.clear();
+      _simTimeouts.forEach((tid) => clearTimeout(tid));
+      _simTimeouts.clear();
+
+      const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
+      downloads.forEach(d => {
+        if (d.status === 'downloading') {
+          d.status = 'cancelled';
+          activeIds.add(d.id);
+        }
+      });
+      setStorage(STORAGE_KEYS.DOWNLOADS, downloads);
+
+      if (typeof window.updateProgress === 'function') {
+        if (activeIds.size > 0) {
+          activeIds.forEach(id => {
+            window.updateProgress({
+              task_id: id,
+              status: 'cancelled',
+              percent: 0,
+              msg: 'تم إلغاء التنزيل',
+              error: 'تم الإلغاء من قبل المستخدم'
+            });
+          });
+        } else {
+          window.updateProgress({
+            status: 'cancelled',
+            percent: 0,
+            msg: 'تم إلغاء التنزيل',
+            error: 'تم الإلغاء من قبل المستخدم'
+          });
+        }
+      }
+      return true;
+    },
+
+    listAudioFiles: function() {
+      const tracks = getStorage(STORAGE_KEYS.MUSIC_TRACKS, []);
+      return JSON.stringify({ tracks: tracks, folder: 'التنزيلات (محلي)' });
+    },
+
+    listVideoFiles: function() {
+      const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
+      const videos = downloads
+        .filter(d => d && d.type !== 'audio' && d.status === 'complete')
+        .map(d => ({
+          id: d.id,
+          title: d.title,
+          filepath: d.filepath || '',
+          url: d.url || '',
+          format: (d.ext || 'MP4').toUpperCase(),
+          size: 0,
+          modified: Date.parse(d.date || '') || 0
+        }));
+      return JSON.stringify({ tracks: videos, folder: 'التنزيلات (محلي)' });
+    },
+
+    openDownloads: function() {
+      const path = getStorage(STORAGE_KEYS.SAVE_PATH, 'Download / SDN Downloader');
+      if (typeof window.toast === 'function') {
+        window.toast('مجلد الحفظ: ' + path, 'fas fa-folder-open');
+      }
+    },
+
+    deleteFile: function(filepath) {
+      if (!filepath) return false;
+      const tracks = getStorage(STORAGE_KEYS.MUSIC_TRACKS, []);
+      setStorage(STORAGE_KEYS.MUSIC_TRACKS, tracks.filter(t => t.filepath !== filepath && t.url !== filepath));
+
+      const downloads = getStorage(STORAGE_KEYS.DOWNLOADS, []);
+      setStorage(STORAGE_KEYS.DOWNLOADS, downloads.filter(d => d.filepath !== filepath && d.url !== filepath));
+      return true;
+    },
+
+    pickFolder: function() {
+      const current = getStorage(STORAGE_KEYS.SAVE_PATH, 'Download / SDN Downloader');
+      const path = typeof prompt === 'function' ? prompt('أدخل اسم مجلد الحفظ:', current) : '';
+      if (path && path.trim()) {
+        setStorage(STORAGE_KEYS.SAVE_PATH, path.trim());
+        if (typeof window.handleSelectedFolder === 'function') {
+          window.handleSelectedFolder(path.trim());
+        }
+      }
+    },
+
+    pickCookieFile: function() {
+      if (typeof window.toast === 'function') {
+        window.toast('اختيار ملف الكوكيز متاح داخل تطبيق أندرويد الأصلي', 'fas fa-circle-info');
+      }
+    },
+
+    downloadUpdate: function(url, sha256) {
+      if (url) {
+        try { window.open(url, '_blank', 'noopener,noreferrer'); } catch (_) {}
+      }
+      return false;
+    },
+
+    getSharedUrl: function() {
+      const val = getStorage('sdn_shared_url', '');
+      if (val) setStorage('sdn_shared_url', '');
+      return val || '';
+    },
+
+    setSharedUrl: function(url) {
+      setStorage('sdn_shared_url', url || '');
     },
 
     scheduleDownload: function(taskId, url, optionJson, triggerAtMs) {
@@ -437,8 +433,8 @@
         if (!f) return;
         const r = new FileReader();
         r.onload = () => {
-          const urls = (String(r.result || '').match(/https?:\/\/[^\s<>"'\]]+/g) || []).slice(0, 200);
-          if (window.handleBatchTxtUrls) window.handleBatchTxtUrls(urls);
+          const urls = (String(r.result || '').match(/https?:\/\/[^\s<>"'\]]+/g) || []).slice(0, 500);
+          if (typeof window.handleBatchTxtUrls === 'function') window.handleBatchTxtUrls(urls);
         };
         r.readAsText(f);
       };
@@ -450,47 +446,41 @@
     },
 
     openMediaFile: function(path) {
-      alert('📂 تشغيل الملف:\n' + path);
+      if (typeof window.toast === 'function') {
+        window.toast('فتح الملفات المحلية متاح داخل تطبيق أندرويد', 'fas fa-circle-info');
+      }
       return true;
     },
 
     shareMediaFile: function(path) {
-      alert('📤 مشاركة الملف:\n' + path);
+      if (typeof window.toast === 'function') {
+        window.toast('مشاركة الملفات متاحة داخل تطبيق أندرويد', 'fas fa-share-nodes');
+      }
       return true;
     },
 
     setSystemBarsTheme: function(isDark) {
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#0E1525' : '#F3F7FD');
+      if (meta) meta.setAttribute('content', isDark ? '#0A0C10' : '#F6F7FA');
     }
-
   };
 
-  // ---------- تعيين الواجهة على النافذة (بدون استبدال واجهة أندرويد الأصلية) ----------
+  let emulatorInstalled = false;
   if (!window.androidInterface) {
     window.androidInterface = AndroidBridge;
+    window.__SDN_BRIDGE_EMULATOR__ = true;
+    emulatorInstalled = true;
+  } else {
+    window.__SDN_BRIDGE_EMULATOR__ = false;
   }
 
-  // ---------- إشعار المستخدم بأن هذه نسخة متصفح ----------
-  // يمكن تفعيله أو تعطيله حسب الحاجة
-  /*
-  setTimeout(() => {
-    const existing = document.getElementById('sdn-browser-notice');
-    if (!existing && typeof toast === 'function') {
-      toast('📱 تعمل SDN في متصفح هاتفك. certaines الميزات تتطلب تطبيق أندرويد الأصلي.', 'fas fa-info-circle');
-    }
-  }, 2000);
-  */
-
-  console.log('SDN Android Bridge Emulator loaded successfully.');
-
-  // ---------- إشعار ترحيب عند تحميل الصفحة ----------
-  window.addEventListener('DOMContentLoaded', () => {
-    if (typeof toast === 'function') {
-      setTimeout(() => {
-        toast('📱 SDN تعمل في متصفح هاتفك. للتحميل الفعلي استخدم تطبيق أندرويد أو سطح المكتب (Windows).', 'fas fa-info-circle');
-      }, 1500);
-    }
-  });
-
+  if (emulatorInstalled) {
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof window.toast === 'function') {
+        setTimeout(() => {
+          window.toast('وضع معاينة المتصفح — للتحميل الفعلي استخدم تطبيق أندرويد (APK)', 'fas fa-circle-info');
+        }, 1200);
+      }
+    });
+  }
 })();

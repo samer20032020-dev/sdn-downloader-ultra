@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="capacitor" content="true">
-  <meta name="theme-color" content="#0E1525">
+  <meta name="theme-color" content="#0A0C10">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SDN">
@@ -20,58 +20,73 @@
 
   <style>
     /* ========================================================================
-       SDN OCEAN SILK (DARK) & CLOUD BREEZE (LIGHT) — ULTRA-SOFT MOBILE EDITION
+       SDN OBSIDIAN & COBALT STUDIO (DARK) + ALABASTER CLOUD (LIGHT)
+       Precision mobile architecture • Crisp 1px hairlines • Tactile rhythm
        ======================================================================== */
     :root {
       color-scheme: dark;
-      --bg: #0E1525;
-      --surface: #151F34;
-      --surface-elev: #1B2842;
-      --surface-soft: #1E2C47;
-      --glass: rgba(18, 27, 46, 0.86);
-      --border: rgba(147, 197, 253, 0.12);
-      --border-strong: rgba(96, 165, 250, 0.30);
-      --blue: #60A5FA;
-      --blue-deep: #3B82F6;
-      --blue-grad: linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%);
-      --accent-1: #60A5FA;
-      --accent-2: #3B82F6;
-      --accent-3: #38BDF8;
-      --accent-glow: rgba(59, 130, 246, 0.24);
-      --green: #34D399;
-      --amber: #FBBF24;
-      --red: #FB7185;
-      --text: #EFF6FF;
-      --sub: #9DB4D4;
-      --muted: #6B82A4;
-      --shadow: 0 12px 32px rgba(4, 10, 24, 0.28);
+      --bg: #0A0C10;
+      --surface: #12161F;
+      --surface-2: #181E2B;
+      --surface-3: #20283A;
+      --dock-bg: rgba(16, 20, 29, 0.90);
+      --sheet-backdrop: rgba(4, 6, 10, 0.72);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.05);
+      --border-strong: rgba(59, 130, 246, 0.42);
+      --cobalt: #3B82F6;
+      --cobalt-bright: #60A5FA;
+      --cobalt-deep: #2563EB;
+      --cobalt-soft: rgba(59, 130, 246, 0.14);
+      --cyan: #0EA5E9;
+      --cyan-soft: rgba(14, 165, 233, 0.14);
+      --green: #10B981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #EF4444;
+      --red-soft: rgba(239, 68, 68, 0.13);
+      --text: #F4F6FA;
+      --sub: #94A0B8;
+      --muted: #626E84;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.34), 0 8px 22px rgba(0, 0, 0, 0.22);
+      --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.32);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
     }
 
     body.light-theme {
       color-scheme: light;
-      --bg: #F3F7FD;
+      --bg: #F6F7FA;
       --surface: #FFFFFF;
-      --surface-elev: #FFFFFF;
-      --surface-soft: #EAF1FB;
-      --glass: rgba(255, 255, 255, 0.90);
-      --border: rgba(37, 99, 235, 0.10);
-      --border-strong: rgba(37, 99, 235, 0.26);
-      --blue: #2563EB;
-      --blue-deep: #1D4ED8;
-      --blue-grad: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
-      --accent-1: #2563EB;
-      --accent-2: #3B82F6;
-      --accent-3: #0284C7;
-      --accent-glow: rgba(37, 99, 235, 0.18);
+      --surface-2: #EEF1F6;
+      --surface-3: #E3E8F2;
+      --dock-bg: rgba(255, 255, 255, 0.93);
+      --sheet-backdrop: rgba(15, 23, 42, 0.42);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-subtle: rgba(15, 23, 42, 0.05);
+      --border-strong: rgba(37, 99, 235, 0.34);
+      --cobalt: #2563EB;
+      --cobalt-bright: #1D4ED8;
+      --cobalt-deep: #1E40AF;
+      --cobalt-soft: rgba(37, 99, 235, 0.10);
+      --cyan: #0284C7;
+      --cyan-soft: rgba(2, 132, 199, 0.10);
       --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.11);
       --amber: #D97706;
-      --red: #E11D48;
-      --text: #152238;
-      --sub: #526685;
-      --muted: #7C91B0;
-      --shadow: 0 10px 26px rgba(37, 99, 235, 0.06);
+      --amber-soft: rgba(217, 119, 6, 0.11);
+      --red: #DC2626;
+      --red-soft: rgba(220, 38, 38, 0.10);
+      --text: #0F172A;
+      --sub: #475569;
+      --muted: #7C899E;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 12px 30px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
     }
 
     * {
@@ -88,28 +103,17 @@
       background: var(--bg);
       color: var(--text);
       overflow: hidden;
-      transition: background 0.28s ease, color 0.28s ease;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.22s ease, color 0.22s ease;
     }
 
-    /* Gentle Calm Ocean Mist */
-    .soft-bg {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse 90% 42% at 50% -8%, rgba(59, 130, 246, 0.20), transparent 64%),
-        radial-gradient(circle at 12% 76%, rgba(56, 189, 248, 0.09), transparent 46%);
-      z-index: 0;
-    }
-    body.light-theme .soft-bg {
-      background:
-        radial-gradient(ellipse 90% 40% at 50% -8%, rgba(37, 99, 235, 0.10), transparent 62%),
-        radial-gradient(circle at 86% 80%, rgba(56, 189, 248, 0.07), transparent 46%);
+    .tnum {
+      font-family: 'Outfit', 'Tajawal', sans-serif;
+      font-variant-numeric: tabular-nums;
     }
 
     .app-shell {
       position: relative;
-      z-index: 1;
       display: flex;
       flex-direction: column;
       height: 100vh;
@@ -120,76 +124,89 @@
     }
 
     /* ========================================================================
-       WHISPER-SOFT TOP HEADER
+       MINIMAL STUDIO TOP HEADER
        ======================================================================== */
     .top-header {
-      padding: calc(var(--safe-top) + 12px) 18px 10px;
+      padding: calc(var(--safe-top) + 12px) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-shrink: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg);
     }
+
     .brand-row {
       display: flex;
       align-items: center;
       gap: 10px;
     }
-    .brand-orb {
-      width: 38px;
-      height: 38px;
-      border-radius: 13px;
-      background: var(--blue-grad);
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--cobalt);
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      font-size: 1rem;
-      box-shadow: 0 8px 20px var(--accent-glow);
+      font-size: 0.92rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
     }
-    .brand-title-wrap {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.15;
-    }
+
     .brand-name {
       font-family: 'Outfit', 'Tajawal', sans-serif;
-      font-size: 1.16rem;
+      font-size: 1.14rem;
       font-weight: 800;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
       display: flex;
       align-items: center;
       gap: 7px;
+      color: var(--text);
     }
+
     .brand-ver-tag {
       font-family: 'Outfit', sans-serif;
-      font-size: 0.65rem;
+      font-size: 0.66rem;
       font-weight: 700;
       padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(96, 165, 250, 0.14);
-      color: var(--blue);
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      letter-spacing: 0.2px;
     }
-    .hdr-actions { display: flex; align-items: center; gap: 8px; }
 
-    .soft-update-pill {
-      display: none;
-      border: 1px solid rgba(52, 211, 153, 0.42);
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--green);
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 7px 12px;
+    .hdr-actions {
+      display: flex;
       align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      animation: pulseSoft 2s ease-in-out infinite alternate;
+      gap: 8px;
     }
-    .soft-icon-btn {
-      width: 38px;
-      height: 38px;
+
+    .hdr-update-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
       border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.36);
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.16s ease;
+    }
+    .hdr-update-pill:active { transform: scale(0.95); }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--sub);
@@ -197,391 +214,584 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 0.92rem;
-      transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      font-size: 0.88rem;
+      transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease;
     }
-    .soft-icon-btn:active { transform: scale(0.92); color: var(--blue); border-color: var(--border-strong); }
+    .icon-btn:active {
+      transform: scale(0.93);
+      border-color: var(--border-strong);
+      color: var(--cobalt-bright);
+    }
 
     /* ========================================================================
-       SCROLLABLE MAIN CANVAS
+       SCROLLABLE MAIN VIEWPORT
        ======================================================================== */
     .main-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 6px 16px calc(102px + var(--safe-bottom));
+      padding: 14px 16px calc(98px + var(--safe-bottom));
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      transition: padding-bottom 0.2s ease;
+    }
+    body.has-mini-player .main-scroll {
+      padding-bottom: calc(168px + var(--safe-bottom));
     }
     .main-scroll::-webkit-scrollbar { width: 0; }
 
     .tab-view {
       display: none;
       flex-direction: column;
-      gap: 15px;
-      animation: softFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      gap: 14px;
+      animation: viewIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tab-view.active { display: flex; }
 
-    @keyframes softFade {
-      from { opacity: 0; transform: translateY(8px); }
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    @keyframes pulseSoft {
-      from { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.20); }
-      to { box-shadow: 0 0 14px 2px rgba(52, 211, 153, 0.38); }
+    @keyframes eqPulse {
+      from { transform: scaleY(0.28); }
+      to { transform: scaleY(1); }
     }
-    @keyframes shimmerBar {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
-    }
-    @keyframes eqWave {
-      from { height: 5px; }
-      to { height: 16px; }
+    @keyframes dotBlink {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
     }
 
     /* ========================================================================
-       AZURE FLOW OPEN CANVAS & FLOATING TACTILE SEARCH CAPSULE
+       HOME: EDITORIAL STATUS + TACTILE COMMAND CARD
        ======================================================================== */
-    .azure-open-hero {
-      padding: 10px 4px 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-    .hero-top-row {
+    .home-intro {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      padding: 2px 2px 0;
     }
-    .hero-block h1 {
-      font-size: 1.48rem;
+    .home-intro h1 {
+      font-size: 1.32rem;
       font-weight: 900;
+      letter-spacing: -0.2px;
       line-height: 1.25;
-      letter-spacing: -0.3px;
     }
-    .hero-block p {
-      font-size: 0.81rem;
+    .home-intro p {
+      font-size: 0.78rem;
       color: var(--sub);
-      margin-top: 3px;
+      margin-top: 2px;
     }
-    .hero-stat-pill {
+
+    .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--blue);
-      font-size: 0.72rem;
+      color: var(--cobalt-bright);
+      font-size: 0.73rem;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
-    .soft-input-bar {
+    .command-card {
       background: var(--surface);
-      border: 1.5px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 7px 14px 7px 7px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.18s ease;
+    }
+    .command-card:focus-within {
+      border-color: var(--border-strong);
+    }
+
+    .cmd-input-row {
       display: flex;
       align-items: center;
-      gap: 7px;
-      box-shadow: var(--shadow);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 5px 12px 5px 5px;
+      transition: border-color 0.18s ease, background 0.18s ease;
     }
-    .soft-input-bar:focus-within {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 4px var(--accent-glow), var(--shadow);
+    .cmd-input-row:focus-within {
+      border-color: var(--cobalt);
+      background: var(--bg);
     }
-    .soft-input-bar input {
+    .cmd-input-row input {
       flex: 1;
       min-width: 0;
       border: none;
       outline: none;
       background: transparent;
       color: var(--text);
-      font-size: 0.92rem;
+      font-size: 0.91rem;
       font-weight: 600;
-      padding: 9px 2px;
+      padding: 8px 2px;
     }
-    .soft-input-bar input::placeholder { color: var(--muted); }
-    .clear-btn {
+    .cmd-input-row input::placeholder { color: var(--muted); }
+
+    .clear-url-btn {
       display: none;
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.96rem;
-      padding: 4px;
-      cursor: pointer;
-    }
-    .clear-btn.visible { display: block; }
-    .paste-txt-btn {
-      border: none;
-      background: rgba(96, 165, 250, 0.14);
-      color: var(--blue);
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 8px 12px;
-      border-radius: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
       cursor: pointer;
       flex-shrink: 0;
     }
-    .go-circle-btn {
-      width: 46px;
-      height: 46px;
-      border-radius: 17px;
+    .clear-url-btn.visible { display: inline-flex; }
+    .clear-url-btn:active { color: var(--text); }
+
+    .paste-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--cobalt-bright);
+      font-weight: 800;
+      font-size: 0.77rem;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, border-color 0.16s ease;
+    }
+    .paste-chip:active { transform: scale(0.94); border-color: var(--cobalt); }
+
+    .submit-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
       border: none;
-      background: var(--blue-grad);
-      color: #fff;
-      font-size: 1rem;
+      background: var(--cobalt);
+      color: #FFFFFF;
+      font-size: 0.96rem;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 20px var(--accent-glow);
       flex-shrink: 0;
-      transition: transform 0.15s ease;
+      transition: transform 0.14s ease, background 0.16s ease;
     }
-    .go-circle-btn:active { transform: scale(0.93); }
+    .submit-btn:active { transform: scale(0.93); background: var(--cobalt-deep); }
 
-    /* Clipboard Smart Pill */
-    .clip-pill {
-      display: none;
+    .cmd-footer-row {
+      display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .cmd-footer-link {
+      border: none;
+      background: transparent;
+      color: var(--cobalt-bright);
+      font-size: 0.73rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 4px;
+    }
+
+    /* Dismissible Clipboard Detected Banner */
+    .clip-banner {
+      display: none;
+      align-items: center;
       gap: 10px;
-      padding: 12px 15px;
-      border-radius: 20px;
+      padding: 11px 12px;
+      border-radius: var(--radius-lg);
       background: var(--surface);
       border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow);
-      animation: softFade 0.22s ease;
+      box-shadow: var(--shadow-card);
+      animation: viewIn 0.18s ease;
     }
-    .clip-pill.show { display: flex; }
-    .clip-pill-info { min-width: 0; flex: 1; }
-    .clip-pill-info strong { font-size: 0.79rem; color: var(--blue); display: block; }
-    .clip-pill-info small {
-      font-size: 0.72rem;
-      color: var(--sub);
+    .clip-banner.show { display: flex; }
+    .clip-banner-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.86rem;
+      flex-shrink: 0;
+    }
+    .clip-banner-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .clip-banner-body strong {
       display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .clip-banner-body small {
+      display: block;
+      font-size: 0.71rem;
+      color: var(--sub);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       direction: ltr;
       text-align: right;
+      margin-top: 1px;
     }
+    .clip-dismiss-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--sub);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .clip-dismiss-btn:active { transform: scale(0.92); color: var(--text); }
 
-    /* Horizontal Flowing Glass Capsule Ribbon */
-    .flow-ribbon {
+    /* Horizontal Platform Launcher Rail */
+    .platform-rail {
       display: flex;
-      gap: 9px;
+      gap: 8px;
       overflow-x: auto;
-      padding: 2px 2px 4px;
+      padding: 1px 0 3px;
       scrollbar-width: none;
     }
-    .flow-ribbon::-webkit-scrollbar { display: none; }
-    .flow-pill {
+    .platform-rail::-webkit-scrollbar { display: none; }
+
+    .rail-pill {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 15px;
-      border-radius: 999px;
+      padding: 9px 13px;
+      border-radius: 13px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
     }
-    .flow-pill:active { transform: scale(0.95); border-color: var(--blue); }
+    .rail-pill:active {
+      transform: scale(0.95);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .rail-pill i { font-size: 0.92rem; }
 
-    /* Subtle Audio Mood Feature Banner */
-    .mood-tease-card {
-      border-radius: 22px;
-      padding: 14px 16px;
-      background:
-        radial-gradient(circle at 12% 50%, rgba(56, 189, 248, 0.14), transparent 60%),
-        var(--surface);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
+    /* Inline Update Progress Banner (Home) */
+    .inline-update-card {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 13px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      box-shadow: var(--shadow-card);
     }
-    .mood-tease-lead { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .mood-tease-ico {
-      width: 40px; height: 40px; border-radius: 14px;
-      background: rgba(96, 165, 250, 0.14); color: var(--blue);
-      display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
-    }
-    .mood-tease-lead strong { display: block; font-size: 0.84rem; font-weight: 800; }
-    .mood-tease-lead small { display: block; font-size: 0.72rem; color: var(--sub); margin-top: 2px; }
+    .inline-update-card.show { display: flex; }
+    .inline-update-card.is-error { border-color: rgba(239, 68, 68, 0.36); }
 
     /* ========================================================================
-       SOFT CARDS, PROGRESS & MEDIA ROWS
+       STUDIO CARDS, PROGRESS, MEDIA ROWS & BUTTONS
        ======================================================================== */
-    .soft-card {
+    .studio-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 16px;
-      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
     }
+
     .card-hdr {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .card-hdr strong { font-size: 0.92rem; font-weight: 900; }
-    .card-hdr span { font-size: 0.78rem; color: var(--blue); font-weight: 800; cursor: pointer; }
+    .card-hdr strong { font-size: 0.88rem; font-weight: 900; color: var(--text); }
+    .card-hdr-link {
+      border: none;
+      background: transparent;
+      font-size: 0.76rem;
+      color: var(--cobalt-bright);
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
 
+    /* Live Multi-Task Progress Card */
     .prog-card {
       display: none;
       flex-direction: column;
       gap: 10px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 16px;
-      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
     }
     .prog-card.show { display: flex; }
+
+    .prog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .prog-title {
+      font-size: 0.87rem;
+      font-weight: 800;
+      line-height: 1.45;
+      flex: 1;
+      min-width: 0;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      color: var(--text);
+    }
+    .prog-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .prog-extra-count {
+      display: none;
+      font-size: 0.69rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      cursor: pointer;
+    }
     .prog-track {
       width: 100%;
-      height: 8px;
+      height: 6px;
       border-radius: 999px;
-      background: var(--surface-soft);
+      background: var(--surface-2);
       overflow: hidden;
     }
     .prog-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #3B82F6, #60A5FA, #38BDF8, #3B82F6);
-      background-size: 200% 100%;
-      animation: shimmerBar 2s linear infinite;
+      background: var(--cobalt);
       border-radius: 999px;
-      transition: width 0.25s ease;
+      transition: width 0.22s ease;
+    }
+    .prog-fill.green { background: var(--green); }
+
+    .prog-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--sub);
     }
 
-    .media-row {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 12px 13px;
+    /* Audio Studio Shortcut Strip */
+    .studio-strip {
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 19px;
-      transition: border-color 0.16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 11px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.14s ease;
     }
-    .media-ico {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      background: rgba(96, 165, 250, 0.12);
-      color: var(--blue);
+    .studio-strip:active { transform: scale(0.985); border-color: var(--border-strong); }
+    .studio-strip-lead { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .studio-strip-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .studio-strip-lead strong { display: block; font-size: 0.84rem; font-weight: 800; }
+    .studio-strip-lead small { display: block; font-size: 0.72rem; color: var(--sub); margin-top: 2px; }
+
+    /* Media & Queue Rows */
+    .media-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .media-row.is-current-track {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .media-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.94rem;
       flex-shrink: 0;
     }
     .media-ico.audio {
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent-3);
+      background: var(--cyan-soft);
+      color: var(--cyan);
     }
-    .media-txt { flex: 1; min-width: 0; }
+    .media-txt {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
     .media-txt strong {
       display: block;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 800;
       white-space: normal;
       word-break: break-word;
       overflow-wrap: anywhere;
-      line-height: 1.45;
+      line-height: 1.42;
+      color: var(--text);
     }
     .media-txt small {
       display: block;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--sub);
       margin-top: 2px;
     }
 
-    .status-chip {
-      font-size: 0.7rem;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
       flex-shrink: 0;
     }
-    .status-chip.done { background: rgba(52, 211, 153, 0.14); color: var(--green); }
-    .status-chip.active { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
-    .status-chip.queued { background: rgba(251, 191, 36, 0.14); color: var(--amber); }
-    .status-chip.stopped { background: rgba(251, 113, 133, 0.14); color: var(--red); }
 
-    .soft-btn {
+    .status-chip {
+      font-size: 0.69rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      line-height: 1.3;
+    }
+    .status-chip.done { background: var(--green-soft); color: var(--green); }
+    .status-chip.active { background: var(--cobalt-soft); color: var(--cobalt-bright); }
+    .status-chip.queued { background: var(--amber-soft); color: var(--amber); }
+    .status-chip.stopped { background: var(--red-soft); color: var(--red); }
+
+    .btn {
       border: 1px solid var(--border);
-      background: var(--surface-soft);
+      background: var(--surface-2);
       color: var(--text);
-      padding: 7px 12px;
-      border-radius: 12px;
-      font-size: 0.76rem;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.75rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.13s ease, background 0.16s ease, border-color 0.16s ease;
     }
-    .soft-btn:active { transform: scale(0.94); }
-    .soft-btn.primary {
+    .btn:active { transform: scale(0.94); }
+    .btn.primary {
       border-color: transparent;
-      background: var(--blue-grad);
-      color: #fff;
-      box-shadow: 0 5px 14px var(--accent-glow);
+      background: var(--cobalt);
+      color: #FFFFFF;
     }
-    .soft-btn.danger {
-      background: rgba(251, 113, 133, 0.12);
-      border-color: rgba(251, 113, 133, 0.25);
+    .btn.primary:active { background: var(--cobalt-deep); }
+    .btn.danger {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.28);
       color: var(--red);
+    }
+    .btn.icon-sq {
+      width: 34px;
+      height: 34px;
+      padding: 0;
     }
 
     /* ========================================================================
-       FILES HUB & OCEAN AUDIO MOOD PLAYER
+       FILES HUB & AUDIO STUDIO PLAYER
        ======================================================================== */
     .seg-bar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      gap: 4px;
       background: var(--surface);
-      padding: 5px;
-      border-radius: 18px;
+      padding: 4px;
+      border-radius: 14px;
       border: 1px solid var(--border);
     }
     .seg-tab {
       border: none;
       background: transparent;
       color: var(--sub);
-      padding: 9px 4px;
-      border-radius: 13px;
+      padding: 8px 6px;
+      border-radius: 10px;
       font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: background 0.16s ease, color 0.16s ease;
     }
     .seg-tab.active {
-      background: var(--blue-grad);
-      color: #fff;
-      box-shadow: 0 4px 12px var(--accent-glow);
+      background: var(--cobalt);
+      color: #FFFFFF;
     }
 
-    .files-search-wrap { position: relative; }
-    .files-search-wrap i {
+    .files-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .files-search-wrap .search-ico {
       position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
+      right: 13px;
       color: var(--muted);
       font-size: 0.82rem;
       pointer-events: none;
@@ -590,80 +800,188 @@
       width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 11px 38px 11px 12px;
+      border-radius: 13px;
+      padding: 10px 36px 10px 34px;
       color: var(--text);
       font-size: 0.82rem;
       font-weight: 600;
       outline: none;
+      transition: border-color 0.16s ease;
     }
-    .files-search-wrap input:focus { border-color: var(--blue); }
+    .files-search-wrap input:focus { border-color: var(--cobalt); }
+    .search-clear-btn {
+      position: absolute;
+      left: 8px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .search-clear-btn.visible { display: inline-flex; }
 
-    .mini-player {
+    .files-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Full Audio Studio Box inside Files -> Audio */
+    .audio-studio-card {
       display: none;
       flex-direction: column;
-      gap: 10px;
-      background:
-        radial-gradient(circle at 85% 0%, rgba(96, 165, 250, 0.14), transparent 60%),
-        var(--surface);
+      gap: 11px;
+      background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 16px;
-      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .audio-studio-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
     .audio-eq {
       display: flex;
       align-items: flex-end;
       gap: 2.5px;
-      height: 16px;
+      height: 15px;
+      flex-shrink: 0;
     }
     .audio-eq span {
       width: 3px;
-      height: 6px;
+      height: 14px;
       border-radius: 999px;
-      background: var(--blue);
+      background: var(--cobalt-bright);
+      transform-origin: bottom;
+      transform: scaleY(0.32);
     }
-    .mini-player.is-playing .audio-eq span:nth-child(1) { animation: eqWave 0.55s ease-in-out infinite alternate; }
-    .mini-player.is-playing .audio-eq span:nth-child(2) { animation: eqWave 0.75s ease-in-out infinite alternate 0.15s; }
-    .mini-player.is-playing .audio-eq span:nth-child(3) { animation: eqWave 0.60s ease-in-out infinite alternate 0.25s; }
+    .is-playing .audio-eq span:nth-child(1) { animation: eqPulse 0.52s ease-in-out infinite alternate; }
+    .is-playing .audio-eq span:nth-child(2) { animation: eqPulse 0.70s ease-in-out infinite alternate 0.14s; }
+    .is-playing .audio-eq span:nth-child(3) { animation: eqPulse 0.58s ease-in-out infinite alternate 0.24s; }
 
-    .mob-mood-bar {
+    .seek-slider {
+      width: 100%;
+      accent-color: var(--cobalt);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .mood-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      padding-top: 6px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
     }
-    .mob-mood-pill {
+    .mood-pill {
       border: 1px solid var(--border);
-      background: var(--surface-soft);
+      background: var(--surface-2);
       color: var(--sub);
       border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 0.71rem;
+      padding: 5px 11px;
+      font-size: 0.72rem;
       font-weight: 800;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-    .mob-mood-pill.active {
-      background: var(--blue-grad);
-      color: #fff;
+    .mood-pill.active {
+      background: var(--cobalt);
+      color: #FFFFFF;
       border-color: transparent;
     }
 
-    /* ========================================================================
-       SIMPLE ESSENTIAL SETTINGS
-       ======================================================================== */
-    .update-hero-card {
-      background:
-        radial-gradient(circle at 90% 10%, rgba(96, 165, 250, 0.16), transparent 58%),
-        var(--surface);
+    /* Persistent Floating Mini Audio Player Bar (Cross-Tab) */
+    .floating-mini-player {
+      position: fixed;
+      bottom: calc(82px + var(--safe-bottom));
+      left: 16px;
+      right: 16px;
+      max-width: 528px;
+      margin: 0 auto;
+      background: var(--dock-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 16px;
+      border-radius: 17px;
+      overflow: hidden;
+      box-shadow: var(--shadow-float);
+      z-index: 75;
+      display: none;
+      flex-direction: column;
+      animation: viewIn 0.18s ease;
+    }
+    .floating-mini-player.show { display: flex; }
+    .mini-progress-line {
+      width: 100%;
+      height: 2.5px;
+      background: var(--surface-2);
+    }
+    .mini-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--cobalt);
+      transition: width 0.2s linear;
+    }
+    .mini-player-inner {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+    }
+    .mini-track-tap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .mini-track-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .mini-track-meta strong {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+    .mini-track-meta small {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ========================================================================
+       SETTINGS
+       ======================================================================== */
+    .update-studio-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: var(--shadow);
+      box-shadow: var(--shadow-card);
     }
 
     .set-list { display: flex; flex-direction: column; }
@@ -672,72 +990,100 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 13px 2px;
+      padding: 12px 0;
       border-bottom: 1px solid var(--border);
     }
-    .set-item:last-child { border-bottom: none; }
+    .set-item:first-child { padding-top: 2px; }
+    .set-item:last-child { border-bottom: none; padding-bottom: 2px; }
     .set-item-lead { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
     .set-ico {
-      width: 38px;
-      height: 38px;
-      border-radius: 13px;
-      background: var(--surface-soft);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.94rem;
+      font-size: 0.9rem;
       flex-shrink: 0;
     }
-    .set-item-txt { min-width: 0; }
-    .set-item-txt strong { display: block; font-size: 0.87rem; font-weight: 800; }
+    .set-item-txt { min-width: 0; flex: 1; }
+    .set-item-txt strong { display: block; font-size: 0.86rem; font-weight: 800; color: var(--text); }
     .set-item-txt small {
       display: block;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--sub);
       margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.35;
     }
 
-    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    /* Crisp Tactile Switch */
+    .switch { position: relative; display: inline-block; width: 44px; height: 25px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; transition: 0.22s; cursor: pointer; }
-    .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 2px; background: var(--sub); border-radius: 50%; transition: 0.22s; }
-    input:checked + .slider { background: var(--blue-grad); border-color: transparent; }
-    input:checked + .slider:before { transform: translateX(19px); background: #fff; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: 0.2s ease;
+      cursor: pointer;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 19px;
+      height: 19px;
+      left: 2px;
+      top: 2px;
+      background: var(--sub);
+      border-radius: 50%;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    input:checked + .slider { background: var(--cobalt); border-color: transparent; }
+    input:checked + .slider:before { transform: translateX(19px); background: #FFFFFF; }
 
     .adv-accordion-btn {
       width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 19px;
-      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      padding: 13px 15px;
       color: var(--sub);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 800;
       cursor: pointer;
     }
     .adv-panel { display: none; flex-direction: column; gap: 11px; margin-top: 10px; }
     .adv-panel.open { display: flex; }
 
+    .field-label {
+      display: block;
+      color: var(--sub);
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
     .field-input {
       width: 100%;
-      background: var(--surface-soft);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 10px 12px;
-      border-radius: 14px;
+      border-radius: 12px;
       font-size: 0.82rem;
+      font-weight: 600;
       outline: none;
+      transition: border-color 0.16s ease;
     }
-    .field-input:focus { border-color: var(--blue); }
+    .field-input:focus { border-color: var(--cobalt); }
 
     /* ========================================================================
-       FLOATING FROSTED OCEAN BOTTOM DOCK
+       FLOATING CAPSULE BOTTOM DOCK
        ======================================================================== */
     .bottom-dock {
       position: fixed;
@@ -746,16 +1092,16 @@
       right: 16px;
       max-width: 528px;
       margin: 0 auto;
-      background: var(--glass);
+      background: var(--dock-bg);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border-strong);
-      border-radius: 26px;
-      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
-      box-shadow: 0 14px 36px rgba(4, 10, 24, 0.32);
+      box-shadow: var(--shadow-float);
       z-index: 80;
     }
     .dock-btn {
@@ -763,254 +1109,456 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      padding: 9px 4px;
-      border-radius: 20px;
+      padding: 8px 6px;
+      border-radius: 999px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
-      font-size: 0.73rem;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.71rem;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.18s ease, color 0.18s ease;
     }
-    .dock-btn i { font-size: 1.06rem; }
+    .dock-btn i { font-size: 1.02rem; }
     .dock-btn.active {
-      background: var(--blue-grad);
-      color: #fff;
-      box-shadow: 0 6px 16px var(--accent-glow);
+      background: var(--cobalt);
+      color: #FFFFFF;
     }
     .dock-badge {
       position: absolute;
-      top: 4px;
+      top: 3px;
       left: calc(50% - 22px);
       min-width: 18px;
       height: 18px;
       padding: 0 4px;
       border-radius: 999px;
       background: var(--green);
-      color: #0e1525;
+      color: #062116;
+      font-family: 'Outfit', sans-serif;
       font-size: 0.62rem;
-      font-weight: 900;
+      font-weight: 800;
       display: none;
       align-items: center;
       justify-content: center;
     }
 
     /* ========================================================================
-       SILKY BOTTOM SHEETS
+       GESTURE-FRIENDLY BOTTOM SHEETS
        ======================================================================== */
     .sheet-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(8, 13, 25, 0.66);
-      backdrop-filter: blur(10px);
+      background: var(--sheet-backdrop);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none;
       align-items: flex-end;
       justify-content: center;
       z-index: 200;
     }
     .sheet-overlay.open { display: flex; }
+
     .bottom-sheet {
       width: 100%;
       max-width: 540px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--surface);
-      border-top-left-radius: 30px;
-      border-top-right-radius: 30px;
-      border-top: 1px solid var(--border-strong);
-      padding: 12px 18px calc(22px + var(--safe-bottom));
-      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      border-top: 1px solid var(--border);
+      padding: 0 18px calc(22px + var(--safe-bottom));
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
-    @keyframes slideUp {
-      from { transform: translateY(36px); opacity: 0; }
+    @keyframes sheetUp {
+      from { transform: translateY(32px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .sheet-bar { width: 44px; height: 4px; border-radius: 999px; background: var(--blue); opacity: 0.4; margin: 0 auto 14px; }
 
-    .sheet-thumb { width: 92px; height: 58px; border-radius: 14px; object-fit: cover; background: var(--surface-soft); display: none; flex-shrink: 0; border: 1px solid var(--border); }
-    .fmt-pills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 11px; }
+    .sheet-handle-zone {
+      padding: 12px 0 10px;
+      display: flex;
+      justify-content: center;
+      touch-action: none;
+      cursor: grab;
+    }
+    .sheet-bar {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: 0.45;
+    }
+
+    .sheet-head {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      margin-bottom: 13px;
+    }
+    .sheet-thumb {
+      width: 88px;
+      height: 54px;
+      border-radius: 11px;
+      object-fit: cover;
+      background: var(--surface-2);
+      display: none;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .sheet-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+    .sheet-title-wrap strong {
+      font-size: 0.92rem;
+      font-weight: 900;
+      display: block;
+      line-height: 1.38;
+      word-break: break-word;
+    }
+    .sheet-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.73rem;
+      color: var(--sub);
+      flex-wrap: wrap;
+    }
+    .probe-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cobalt);
+      display: inline-block;
+      animation: dotBlink 1.1s ease-in-out infinite;
+    }
+    .probe-dot.ready {
+      background: var(--green);
+      animation: none;
+    }
+    .probe-dot.error {
+      background: var(--amber);
+      animation: none;
+    }
+
+    .fmt-pills-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 11px;
+    }
     .q-choice {
-      background: var(--surface-soft);
+      background: var(--surface-2);
       border: 1.5px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 10px;
+      border-radius: 14px;
+      padding: 11px 10px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
     }
-    .q-choice strong { display: block; font-size: 0.87rem; font-weight: 900; }
-    .q-choice small { font-size: 0.71rem; color: var(--sub); }
+    .q-choice:active { transform: scale(0.97); }
+    .q-choice strong {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .q-choice small {
+      display: block;
+      font-size: 0.71rem;
+      color: var(--sub);
+      margin-top: 2px;
+    }
     .q-choice.selected {
-      border-color: var(--blue);
-      background: rgba(96, 165, 250, 0.14);
-      box-shadow: 0 6px 16px var(--accent-glow);
+      border-color: var(--cobalt);
+      background: var(--cobalt-soft);
+    }
+    .fps-tag {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--cobalt-bright);
     }
 
     .cta-primary {
       width: 100%;
       border: none;
-      border-radius: 18px;
-      padding: 14px;
-      background: var(--blue-grad);
-      color: #fff;
-      font-size: 0.96rem;
+      border-radius: 14px;
+      padding: 13px 16px;
+      background: var(--cobalt);
+      color: #FFFFFF;
+      font-size: 0.94rem;
       font-weight: 900;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 10px 24px var(--accent-glow);
+      transition: transform 0.13s ease, background 0.16s ease;
     }
-    .cta-primary:active { transform: scale(0.98); }
+    .cta-primary:active { transform: scale(0.98); background: var(--cobalt-deep); }
+    .cta-primary.danger-cta { background: var(--red); }
 
-    .playlist-box { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; margin-top: 10px; }
-    .pl-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface-soft); border-radius: 12px; font-size: 0.78rem; font-weight: 700; }
-    .pl-row span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .playlist-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 205px;
+      overflow-y: auto;
+      margin-top: 8px;
+      padding-left: 2px;
+    }
+    .pl-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pl-row input {
+      accent-color: var(--cobalt);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .pl-row span {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .extras-toggle-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--sub);
+      font-size: 0.77rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
 
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .soft-chip {
-      background: var(--surface-soft); border: 1px solid var(--border); color: var(--sub);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+    .opt-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .soft-chip.on { background: rgba(96, 165, 250, 0.16); border-color: var(--blue); color: var(--blue); }
+    .opt-chip.on {
+      background: var(--cobalt-soft);
+      border-color: var(--cobalt);
+      color: var(--cobalt-bright);
+    }
 
     /* Toast */
     .toast-box {
       position: fixed;
-      top: calc(var(--safe-top) + 14px);
+      top: calc(var(--safe-top) + 12px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 350;
       width: 90%;
-      max-width: 380px;
+      max-width: 390px;
       pointer-events: none;
     }
     .toast-msg {
-      background: var(--surface-elev);
+      background: var(--surface);
       border: 1px solid var(--border-strong);
       color: var(--text);
-      padding: 11px 16px;
-      border-radius: 999px;
+      padding: 10px 15px;
+      border-radius: 14px;
       font-size: 0.8rem;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 14px 32px rgba(4, 10, 24, 0.36);
-      animation: softFade 0.2s ease;
+      box-shadow: var(--shadow-float);
+      animation: viewIn 0.18s ease;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 18px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-xl);
+    }
+    .empty-state i {
+      display: block;
+      font-size: 1.45rem;
+      margin-bottom: 8px;
+      color: var(--sub);
+      opacity: 0.65;
     }
   </style>
 </head>
 <body>
-  <div class="soft-bg"></div>
-
   <div class="app-shell">
-    <!-- Whisper-Soft Header -->
+    <!-- Minimal Top Header -->
     <header class="top-header">
       <div class="brand-row">
-        <div class="brand-orb"><i class="fas fa-bolt"></i></div>
-        <div class="brand-title-wrap">
-          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.98</span></span>
-        </div>
+        <div class="brand-mark"><i class="fas fa-bolt"></i></div>
+        <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.99</span></span>
       </div>
       <div class="hdr-actions">
-        <button class="soft-update-pill" id="mobileUpdateBtn" type="button" onclick="triggerDirectUpdate()">
+        <button class="hdr-update-pill" id="mobileUpdateBtn" type="button" onclick="triggerDirectUpdate()">
           <i class="fas fa-arrow-up"></i><span id="mobileUpdateBtnTxt">تحديث</span>
         </button>
-        <button class="soft-icon-btn" type="button" onclick="openBatchModal()" title="دفعة روابط"><i class="fas fa-layer-group"></i></button>
-        <button class="soft-icon-btn" type="button" onclick="toggleSoftTheme()" title="المظهر"><i class="fas fa-sun" id="hdrThemeIco"></i></button>
+        <button class="icon-btn" type="button" onclick="toggleSoftTheme()" title="تبديل المظهر" aria-label="تبديل المظهر">
+          <i class="fas fa-sun" id="hdrThemeIco"></i>
+        </button>
       </div>
     </header>
 
-    <!-- Scrollable Pages -->
+    <!-- Scrollable Main Canvas -->
     <main class="main-scroll">
 
-      <!-- TAB 1: HOME (AZURE FLOW OPEN LAYOUT) -->
+      <!-- TAB 1: HOME -->
       <section class="tab-view active" id="tabHome">
-        <div class="azure-open-hero">
-          <div class="hero-top-row">
-            <div class="hero-block">
-              <h1>أهلاً بك في SDN</h1>
-              <p>ألصق رابطاً أو رسالة كاملة للتحميل الفوري</p>
-            </div>
-            <span class="hero-stat-pill" id="homeStatsPill"><i class="fas fa-bolt"></i> جاهز</span>
+        <div class="home-intro">
+          <div>
+            <h1>تنزيل الوسائط</h1>
+            <p>ألصق رابطاً أو نصاً أو ابحث مباشرة</p>
           </div>
+          <span class="status-pill tnum" id="homeStatsPill"><i class="fas fa-bolt"></i> جاهز</span>
+        </div>
 
-          <div class="soft-input-bar">
-            <input id="urlInput" type="text" dir="auto" placeholder="ألصق الرابط هنا أو ابحث..." autocomplete="off">
-            <button class="clear-btn" id="btnClearUrl" type="button"><i class="fas fa-times-circle"></i></button>
-            <button class="paste-txt-btn" id="btnPasteUrl" type="button">لصق</button>
-            <button class="go-circle-btn" type="button" onclick="handleTopBarSubmit()"><i class="fas fa-arrow-down"></i></button>
+        <!-- Inline Update Progress Banner (Visible directly on Home) -->
+        <div class="inline-update-card" id="homeUpdateCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong id="homeUpdateTitle" style="font-size:0.83rem; font-weight:800;">تحديث التطبيق</strong>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="status-chip active tnum" id="homeUpdatePct">0%</span>
+              <button class="btn primary" id="homeUpdateRetryBtn" type="button" onclick="triggerDirectUpdate()" style="display:none;">إعادة المحاولة</button>
+            </div>
+          </div>
+          <div class="prog-track"><div class="prog-fill green" id="homeUpdateFill"></div></div>
+          <small id="homeUpdateMsg" style="font-size:0.73rem; color:var(--sub); font-weight:700;"></small>
+        </div>
+
+        <!-- Tactile Command Card -->
+        <div class="command-card">
+          <div class="cmd-input-row">
+            <input id="urlInput" type="text" dir="auto" placeholder="ألصق رابط الفيديو أو الصوت أو ابحث..." autocomplete="off">
+            <button class="clear-url-btn" id="btnClearUrl" type="button" aria-label="مسح الرابط"><i class="fas fa-times-circle"></i></button>
+            <button class="paste-chip" id="btnPasteUrl" type="button">لصق</button>
+            <button class="submit-btn" type="button" onclick="handleTopBarSubmit()" aria-label="تنزيل"><i class="fas fa-arrow-down"></i></button>
+          </div>
+          <div class="cmd-footer-row">
+            <span>فيديو • صوت • قوائم تشغيل • روابط متعددة</span>
+            <button class="cmd-footer-link" type="button" onclick="openBatchModal()">
+              <i class="fas fa-layer-group"></i><span>دفعة روابط</span>
+            </button>
           </div>
         </div>
 
-        <!-- Auto Clipboard Banner -->
-        <div class="clip-pill" id="clipBanner">
-          <div class="clip-pill-info">
-            <strong>رابط منسوخ جاهز للتنزيل</strong>
+        <!-- Dismissible Clipboard Detected Banner -->
+        <div class="clip-banner" id="clipBanner">
+          <div class="clip-banner-ico"><i class="fas fa-clipboard"></i></div>
+          <div class="clip-banner-body">
+            <strong>رابط في الحافظة</strong>
             <small id="clipBannerUrl"></small>
           </div>
-          <button class="soft-btn primary" type="button" onclick="useClipboardBannerUrl()">تنزيل</button>
-        </div>
-
-        <!-- Flowing Horizontal Glass Capsule Ribbon -->
-        <div class="flow-ribbon">
-          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.youtube.com')">
-            <i class="fab fa-youtube" style="color:#F87171;"></i><span>YouTube</span>
-          </button>
-          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.tiktok.com')">
-            <i class="fab fa-tiktok" style="color:var(--blue);"></i><span>TikTok</span>
-          </button>
-          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.instagram.com')">
-            <i class="fab fa-instagram" style="color:#F472B6;"></i><span>Instagram</span>
-          </button>
-          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.google.com')">
-            <i class="fas fa-compass" style="color:var(--accent-3);"></i><span>المتصفح</span>
-          </button>
-          <button class="flow-pill" type="button" onclick="openBatchModal()">
-            <i class="fas fa-layer-group" style="color:var(--blue);"></i><span>دفعة .txt</span>
-          </button>
-          <button class="flow-pill" type="button" onclick="openSystemDownloadsFolder()">
-            <i class="fas fa-folder-open" style="color:var(--green);"></i><span>المجلد</span>
+          <button class="btn primary" type="button" onclick="useClipboardBannerUrl()">تنزيل</button>
+          <button class="clip-dismiss-btn" type="button" onclick="dismissClipboardBanner()" aria-label="إغلاق">
+            <i class="fas fa-times"></i>
           </button>
         </div>
 
-        <!-- Subtle Audio Mood Studio Discovery Pill -->
-        <div class="mood-tease-card" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn')); setFilesFilter('audio', document.getElementById('ftAudioBtn'));">
-          <div class="mood-tease-lead">
-            <div class="mood-tease-ico"><i class="fas fa-headphones-alt"></i></div>
-            <div>
-              <strong>مشغّل الأجواء الصوتية الذكي</strong>
-              <small>8D محيطي • Slowed + Reverb • Bass • مؤقت نوم</small>
+        <!-- Horizontal Platform Launcher Rail -->
+        <div class="platform-rail">
+          <button class="rail-pill" type="button" onclick="launchSnifferBrowser('https://www.youtube.com')">
+            <i class="fab fa-youtube" style="color:#EF4444;"></i><span>YouTube</span>
+          </button>
+          <button class="rail-pill" type="button" onclick="launchSnifferBrowser('https://www.tiktok.com')">
+            <i class="fab fa-tiktok" style="color:var(--cobalt-bright);"></i><span>TikTok</span>
+          </button>
+          <button class="rail-pill" type="button" onclick="launchSnifferBrowser('https://www.instagram.com')">
+            <i class="fab fa-instagram" style="color:#EC4899;"></i><span>Instagram</span>
+          </button>
+          <button class="rail-pill" type="button" onclick="launchSnifferBrowser('https://www.google.com')">
+            <i class="fas fa-compass" style="color:var(--cyan);"></i><span>متصفح ذكي</span>
+          </button>
+          <button class="rail-pill" type="button" onclick="openBatchModal()">
+            <i class="fas fa-file-lines" style="color:var(--cobalt-bright);"></i><span>دفعة .txt</span>
+          </button>
+          <button class="rail-pill" type="button" onclick="openSystemDownloadsFolder()">
+            <i class="fas fa-folder-open" style="color:var(--green);"></i><span>التنزيلات</span>
+          </button>
+        </div>
+
+        <!-- Live Multi-Task Progress Card -->
+        <div class="prog-card" id="homeProgressCard">
+          <div class="prog-head">
+            <strong class="prog-title" id="homeProgTitle">جاري التنزيل...</strong>
+            <div class="prog-badges">
+              <button class="prog-extra-count tnum" id="homeProgExtraCnt" type="button" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn'))"></button>
+              <span class="status-chip active tnum" id="homeProgPct">0%</span>
             </div>
           </div>
-          <i class="fas fa-chevron-left" style="color:var(--muted); font-size:0.78rem;"></i>
-        </div>
-
-        <!-- Active Download Card -->
-        <div class="prog-card" id="homeProgressCard">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong id="homeProgTitle" style="font-size:0.86rem; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">جاري التنزيل...</strong>
-            <span id="homeProgPct" class="status-chip active">0%</span>
-          </div>
           <div class="prog-track"><div class="prog-fill" id="homeProgFill"></div></div>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; color:var(--sub);">
-            <span id="homeProgSpeed"></span>
-            <button class="soft-btn danger" type="button" onclick="cancelActiveDownload()">إيقاف</button>
+          <div class="prog-foot">
+            <span class="tnum" id="homeProgSpeed"></span>
+            <button class="btn danger" type="button" onclick="cancelActiveDownload()">إيقاف</button>
           </div>
         </div>
 
         <!-- Recent Downloads -->
-        <div class="soft-card" id="homeRecentWrap" style="display:none;">
+        <div class="studio-card" id="homeRecentWrap" style="display:none;">
           <div class="card-hdr">
-            <strong>الأخيرة</strong>
-            <span onclick="switchTab('tabFiles', document.getElementById('navFilesBtn'))">عرض الكل <i class="fas fa-chevron-left" style="font-size:0.68rem;"></i></span>
+            <strong>أحدث التنزيلات</strong>
+            <button class="card-hdr-link" type="button" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn'))">
+              <span>عرض الكل</span><i class="fas fa-chevron-left" style="font-size:0.68rem;"></i>
+            </button>
           </div>
           <div id="homeRecentList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- Audio Mood Studio Shortcut -->
+        <div class="studio-strip" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn')); setFilesFilter('audio', document.getElementById('ftAudioBtn'));">
+          <div class="studio-strip-lead">
+            <div class="studio-strip-ico"><i class="fas fa-headphones"></i></div>
+            <div>
+              <strong>استوديو الصوت والمزاج</strong>
+              <small>8D محيطي • Slowed + Reverb • Bass • مؤقت نوم</small>
+            </div>
+          </div>
+          <i class="fas fa-chevron-left" style="color:var(--muted); font-size:0.78rem;"></i>
         </div>
       </section>
 
@@ -1023,70 +1571,76 @@
         </div>
 
         <div class="files-search-wrap">
-          <i class="fas fa-search"></i>
+          <i class="fas fa-search search-ico"></i>
           <input type="text" id="filesSearchInp" placeholder="ابحث في التنزيلات والملفات..." oninput="onFilesSearchInput(this.value)">
+          <button class="search-clear-btn" id="btnClearFilesSearch" type="button" onclick="clearFilesSearch()" aria-label="مسح البحث">
+            <i class="fas fa-times-circle"></i>
+          </button>
         </div>
 
-        <div class="mini-player" id="musicPlayerBox">
-          <div style="display:flex; align-items:center; gap:10px;">
+        <!-- Rich Audio Studio Box (shown in صوتيات) -->
+        <div class="audio-studio-card" id="musicPlayerBox">
+          <div class="audio-studio-top">
             <div class="media-ico audio"><i class="fas fa-music"></i></div>
             <div style="flex:1; min-width:0;">
-              <strong id="playerTitle" style="font-size:0.86rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</strong>
+              <strong id="playerTitle" style="font-size:0.86rem; font-weight:800; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</strong>
               <small id="playerArtist" style="font-size:0.72rem; color:var(--sub);">مكتبة SDN</small>
             </div>
             <div class="audio-eq" aria-hidden="true"><span></span><span></span><span></span></div>
-            <button class="soft-btn" type="button" onclick="prevAudioTrack()"><i class="fas fa-backward-step"></i></button>
-            <button class="soft-btn primary" type="button" onclick="toggleAudioPlayback()"><i class="fas fa-play" id="playPauseIcon"></i></button>
-            <button class="soft-btn" type="button" onclick="nextAudioTrack()"><i class="fas fa-forward-step"></i></button>
+            <button class="btn icon-sq" type="button" onclick="prevAudioTrack()" aria-label="السابق"><i class="fas fa-backward-step"></i></button>
+            <button class="btn primary icon-sq" type="button" onclick="toggleAudioPlayback()" aria-label="تشغيل أو إيقاف"><i class="fas fa-play" id="playPauseIcon"></i></button>
+            <button class="btn icon-sq" type="button" onclick="nextAudioTrack()" aria-label="التالي"><i class="fas fa-forward-step"></i></button>
           </div>
-          <input type="range" id="audioSeekRange" value="0" min="0" max="100" style="width:100%; accent-color:var(--blue);">
-          <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--sub); font-weight:700;">
+          <input type="range" class="seek-slider" id="audioSeekRange" value="0" min="0" max="100">
+          <div style="display:flex; justify-content:space-between; font-size:0.71rem; color:var(--sub); font-weight:700;" class="tnum">
             <span id="audioCurrentTime">00:00</span><span id="audioTotalDuration">00:00</span>
           </div>
-          <!-- Live Mobile Audio Moods & Sleep Timer -->
-          <div class="mob-mood-bar">
-            <button class="mob-mood-pill active" data-mood="normal" type="button" onclick="setMobileAudioMood('normal')">عادي</button>
-            <button class="mob-mood-pill" data-mood="8d" type="button" onclick="setMobileAudioMood('8d')">🎧 8D</button>
-            <button class="mob-mood-pill" data-mood="slowed" type="button" onclick="setMobileAudioMood('slowed')">🌊 Slowed</button>
-            <button class="mob-mood-pill" data-mood="bass" type="button" onclick="setMobileAudioMood('bass')">🔥 Bass</button>
-            <button class="mob-mood-pill" id="mobSleepBtn" type="button" onclick="cycleMobileSleepTimer()">🌙 نوم</button>
+          <div class="mood-bar">
+            <button class="mood-pill active" data-mood="normal" type="button" onclick="setMobileAudioMood('normal')">عادي</button>
+            <button class="mood-pill" data-mood="8d" type="button" onclick="setMobileAudioMood('8d')"><i class="fas fa-headphones"></i> 8D</button>
+            <button class="mood-pill" data-mood="slowed" type="button" onclick="setMobileAudioMood('slowed')"><i class="fas fa-wave-square"></i> Slowed</button>
+            <button class="mood-pill" data-mood="bass" type="button" onclick="setMobileAudioMood('bass')"><i class="fas fa-volume-high"></i> Bass</button>
+            <button class="mood-pill" id="mobSleepBtn" type="button" onclick="cycleMobileSleepTimer()"><i class="fas fa-moon"></i> نوم</button>
           </div>
           <audio id="nativeAudioPlayer" preload="metadata"></audio>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <small style="color:var(--sub); font-weight:800;">التنزيلات والملفات</small>
-          <div style="display:flex; gap:6px;">
-            <button class="soft-btn" type="button" onclick="openSystemDownloadsFolder()">📁 المجلد</button>
-            <button class="soft-btn danger" type="button" onclick="clearFinishedQueue()">مسح السجل</button>
+        <div class="files-toolbar">
+          <small style="color:var(--sub); font-weight:800; font-size:0.78rem;">التنزيلات والملفات</small>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn" type="button" onclick="openSystemDownloadsFolder()"><i class="fas fa-folder-open"></i> المجلد</button>
+            <button class="btn danger" id="btnCancelAllQueued" type="button" onclick="confirmCancelAllQueued()" style="display:none;"><i class="fas fa-ban"></i> إلغاء الكل</button>
+            <button class="btn danger" type="button" onclick="clearFinishedQueue()"><i class="fas fa-broom"></i> مسح السجل</button>
           </div>
         </div>
 
-        <div id="filesListContainer" style="display:flex; flex-direction:column; gap:9px;"></div>
+        <div id="filesListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
       </section>
 
-      <!-- TAB 3: ULTRA-SIMPLE SETTINGS -->
+      <!-- TAB 3: SETTINGS -->
       <section class="tab-view" id="tabSettings">
-        <!-- Hero Update Card -->
-        <div class="update-hero-card">
+        <!-- Studio Update Card -->
+        <div class="update-studio-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div class="set-item-lead">
-              <div class="set-ico" style="background:rgba(96,165,250,0.14); color:var(--blue);"><i class="fas fa-sparkles"></i></div>
+              <div class="set-ico" style="background:var(--cobalt-soft); border-color:transparent; color:var(--cobalt-bright);">
+                <i class="fas fa-cloud-arrow-down"></i>
+              </div>
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.98</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.99</small>
               </div>
             </div>
-            <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
+            <button class="btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
           </div>
           <div id="updateProgWrap" style="display:none;">
-            <div class="prog-track"><div class="prog-fill" id="updateProgFill"></div></div>
-            <small id="updateProgTxt" style="display:block; margin-top:6px; font-size:0.74rem; color:var(--blue); font-weight:800;"></small>
+            <div class="prog-track"><div class="prog-fill green" id="updateProgFill"></div></div>
+            <small id="updateProgTxt" style="display:block; margin-top:6px; font-size:0.74rem; color:var(--cobalt-bright); font-weight:800;"></small>
           </div>
         </div>
 
-        <!-- Essential Controls Card -->
-        <div class="soft-card">
+        <!-- Core Preferences -->
+        <div class="studio-card">
           <div class="set-list">
             <div class="set-item">
               <div class="set-item-lead">
@@ -1096,15 +1650,15 @@
                   <small id="savePathLabel">Download / SDN Downloader</small>
                 </div>
               </div>
-              <button class="soft-btn" type="button" onclick="pickSaveFolder()">تغيير</button>
+              <button class="btn" type="button" onclick="pickSaveFolder()">تغيير</button>
             </div>
 
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:var(--blue);"><i class="fas fa-moon"></i></div>
+                <div class="set-ico" style="color:var(--cobalt-bright);"><i class="fas fa-moon"></i></div>
                 <div class="set-item-txt">
-                  <strong>المظهر الأزرق الداكن</strong>
-                  <small>مريح للعين — أو بدّل للفاتح السحابي</small>
+                  <strong>المظهر الداكن (Obsidian)</strong>
+                  <small>داكن مريح للعين — أو بدّل للفاتح السحابي</small>
                 </div>
               </div>
               <label class="switch"><input type="checkbox" id="darkThemeSwitch" checked onchange="setSoftTheme(this.checked)"><span class="slider"></span></label>
@@ -1112,10 +1666,10 @@
 
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:var(--accent-3);"><i class="fas fa-bolt"></i></div>
+                <div class="set-ico" style="color:var(--cyan);"><i class="fas fa-bolt"></i></div>
                 <div class="set-item-txt">
-                  <strong>التسريع الفائق والحافظة</strong>
-                  <small>أقصى سرعة + رصد الروابط المنسوخة</small>
+                  <strong>التسريع الفائق (Turbo)</strong>
+                  <small>تقسيم التنزيل لأجزاء متوازية لأقصى سرعة</small>
                 </div>
               </div>
               <label class="switch"><input type="checkbox" id="turboSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
@@ -1123,68 +1677,105 @@
 
             <div class="set-item">
               <div class="set-item-lead">
-                <div class="set-ico" style="color:#F87171; background:rgba(248,113,113,0.12);"><i class="fab fa-youtube"></i></div>
+                <div class="set-ico" style="color:var(--cobalt-bright);"><i class="fas fa-clipboard"></i></div>
+                <div class="set-item-txt">
+                  <strong>اكتشاف الحافظة تلقائياً</strong>
+                  <small>رصد الروابط المنسوخة وعرض شريط التنزيل السريع</small>
+                </div>
+              </div>
+              <label class="switch"><input type="checkbox" id="clipboardAutoSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
+            </div>
+
+            <div class="set-item">
+              <div class="set-item-lead">
+                <div class="set-ico" style="color:#EF4444; background:var(--red-soft); border-color:transparent;"><i class="fab fa-youtube"></i></div>
                 <div class="set-item-txt">
                   <strong>حساب YouTube</strong>
                   <small id="ytLoginChip">غير متصل — للمحتوى الخاص و+18</small>
                 </div>
               </div>
               <div style="display:flex; gap:6px;">
-                <button class="soft-btn primary" type="button" onclick="startYouTubeLogin()">دخول</button>
-                <button class="soft-btn danger" type="button" onclick="logoutYouTube()">خروج</button>
+                <button class="btn primary" type="button" onclick="startYouTubeLogin()">دخول</button>
+                <button class="btn danger" type="button" onclick="logoutYouTube()">خروج</button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Collapsed Advanced Accordion -->
+        <!-- Advanced Accordion -->
         <div>
-          <button class="adv-accordion-btn" type="button" onclick="toggleAdvSettings(this)">
-            <span><i class="fas fa-wrench" style="margin-left:6px; color:var(--blue);"></i> خيارات متقدمة للمحترفين (اختياري)</span>
-            <i class="fas fa-chevron-down" id="advChevron"></i>
+          <button class="adv-accordion-btn" type="button" onclick="toggleAdvSettings()">
+            <span><i class="fas fa-sliders" style="margin-left:7px; color:var(--cobalt-bright);"></i> خيارات متقدمة للمحترفين</span>
+            <i class="fas fa-chevron-down" id="advChevron" style="transition:transform 0.18s ease;"></i>
           </button>
-          <div class="soft-card adv-panel" id="advSettingsPanel">
+          <div class="studio-card adv-panel" id="advSettingsPanel">
             <div class="set-item" style="padding-top:0;">
-              <div class="set-item-txt"><strong>اكتشاف الحافظة تلقائياً</strong></div>
-              <label class="switch"><input type="checkbox" id="clipboardAutoSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
-            </div>
-            <div class="set-item">
-              <div class="set-item-txt"><strong>تنزيل البث المباشر</strong></div>
+              <div class="set-item-txt">
+                <strong>تنزيل البث المباشر</strong>
+                <small>السماح بتسجيل البث الحي من البداية</small>
+              </div>
               <label class="switch"><input type="checkbox" id="liveSwitch" checked onchange="saveSettingsState()"><span class="slider"></span></label>
             </div>
             <div class="set-item">
-              <div class="set-item-txt"><strong>ملف كوكيز (.txt)</strong><small id="cookiePathLabel">تلقائي من المتصفح</small></div>
+              <div class="set-item-txt">
+                <strong>ملف كوكيز (.txt)</strong>
+                <small id="cookiePathLabel">تلقائي من المتصفح</small>
+              </div>
               <div style="display:flex; gap:6px;">
-                <button class="soft-btn" type="button" onclick="pickCookieFileAction()">اختيار</button>
-                <button class="soft-btn danger" id="btnClearCookieFile" type="button" onclick="clearCookieFileAction()" style="display:none;">مسح</button>
+                <button class="btn" type="button" onclick="pickCookieFileAction()">اختيار</button>
+                <button class="btn danger" id="btnClearCookieFile" type="button" onclick="clearCookieFileAction()" style="display:none;">مسح</button>
               </div>
             </div>
             <div>
-              <small style="color:var(--sub); font-weight:700;">فئات SponsorBlock:</small>
-              <input class="field-input" id="sbCatsInp" dir="ltr" value="sponsor,selfpromo,interaction,intro,outro" oninput="saveSettingsState()" style="margin-top:4px;">
+              <label class="field-label" for="sbCatsInp">فئات SponsorBlock</label>
+              <input class="field-input" id="sbCatsInp" dir="ltr" value="sponsor,selfpromo,interaction,intro,outro" oninput="saveSettingsState()">
             </div>
             <div>
-              <small style="color:var(--sub); font-weight:700;">قالب تسمية الملفات:</small>
-              <input class="field-input" id="tmplInp" dir="ltr" placeholder="%(title)s [%(resolution)s]" oninput="saveSettingsState()" style="margin-top:4px;">
+              <label class="field-label" for="tmplInp">قالب تسمية الملفات</label>
+              <input class="field-input" id="tmplInp" dir="ltr" placeholder="%(title)s [%(resolution)s]" oninput="saveSettingsState()">
             </div>
             <div>
-              <small style="color:var(--sub); font-weight:700;">أوامر yt-dlp مخصصة:</small>
-              <input class="field-input" id="customArgsInp" dir="ltr" placeholder="-N 8" oninput="saveSettingsState()" style="margin-top:4px;">
+              <label class="field-label" for="customArgsInp">أوامر yt-dlp مخصصة</label>
+              <input class="field-input" id="customArgsInp" dir="ltr" placeholder="-N 8" oninput="saveSettingsState()">
             </div>
             <div>
-              <small style="color:var(--sub); font-weight:700;">YouTube PO Token:</small>
-              <input class="field-input" id="poTokenInp" dir="ltr" placeholder="web+..." oninput="saveSettingsState()" style="margin-top:4px;">
+              <label class="field-label" for="poTokenInp">YouTube PO Token</label>
+              <input class="field-input" id="poTokenInp" dir="ltr" placeholder="web+..." oninput="saveSettingsState()">
             </div>
             <div>
-              <small style="color:var(--sub); font-weight:700;">Proxy:</small>
-              <input class="field-input" id="proxyInp" dir="ltr" placeholder="http://127.0.0.1:8080" oninput="saveSettingsState()" style="margin-top:4px;">
+              <label class="field-label" for="proxyInp">Proxy</label>
+              <input class="field-input" id="proxyInp" dir="ltr" placeholder="http://127.0.0.1:8080" oninput="saveSettingsState()">
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Floating Frosted Bottom Dock -->
+    <!-- Persistent Floating Mini Audio Player (Cross-Tab) -->
+    <div class="floating-mini-player" id="floatingMiniPlayer">
+      <div class="mini-progress-line"><div class="mini-progress-fill" id="miniProgFill"></div></div>
+      <div class="mini-player-inner">
+        <div class="mini-track-tap" onclick="openAudioStudioTab()">
+          <div class="media-ico audio" style="width:34px; height:34px; font-size:0.82rem;"><i class="fas fa-music"></i></div>
+          <div class="mini-track-meta">
+            <strong id="miniPlayerTitle">مقطع صوتي</strong>
+            <small id="miniPlayerArtist">مكتبة SDN</small>
+          </div>
+          <div class="audio-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <button class="btn primary icon-sq" type="button" onclick="toggleAudioPlayback()" aria-label="تشغيل أو إيقاف">
+          <i class="fas fa-play" id="miniPlayPauseIcon"></i>
+        </button>
+        <button class="btn icon-sq" type="button" onclick="nextAudioTrack()" aria-label="التالي">
+          <i class="fas fa-forward-step"></i>
+        </button>
+        <button class="btn icon-sq" type="button" onclick="resetAudioPlayer()" aria-label="إغلاق المشغل">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Capsule Bottom Dock -->
     <nav class="bottom-dock">
       <button class="dock-btn active" id="navHomeBtn" type="button" onclick="switchTab('tabHome', this)">
         <i class="fas fa-house"></i><span>الرئيسية</span>
@@ -1201,22 +1792,25 @@
     <div class="toast-box" id="toastContainer"></div>
   </div>
 
-  <!-- DOWNLOAD SHEET -->
+  <!-- DOWNLOAD BOTTOM SHEET -->
   <div class="sheet-overlay" id="downloadSheet" onclick="if(event.target===this)closeSheet('downloadSheet')">
-    <div class="bottom-sheet">
-      <div class="sheet-bar"></div>
-      <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px;">
+    <div class="bottom-sheet" data-sheet-id="downloadSheet">
+      <div class="sheet-handle-zone"><div class="sheet-bar"></div></div>
+      <div class="sheet-head">
         <img class="sheet-thumb" id="sheetThumb" alt="">
-        <div style="flex:1; min-width:0;">
-          <strong id="sheetTitle" style="font-size:0.94rem; display:block; line-height:1.35;">جاري التجهيز...</strong>
-          <small id="sheetMeta" style="font-size:0.74rem; color:var(--sub); display:block; margin-top:3px;"></small>
+        <div class="sheet-title-wrap">
+          <strong id="sheetTitle">جاري التحليل السريع...</strong>
+          <div class="sheet-meta-row">
+            <span class="probe-dot" id="sheetProbeDot"></span>
+            <span id="sheetMeta">يمكنك التنزيل فوراً دون انتظار التحليل</span>
+          </div>
         </div>
-        <button class="soft-btn" type="button" onclick="closeSheet('downloadSheet')">✕</button>
+        <button class="btn icon-sq" type="button" onclick="closeSheet('downloadSheet')" aria-label="إغلاق"><i class="fas fa-times"></i></button>
       </div>
 
       <div class="seg-bar" style="grid-template-columns:1fr 1fr;">
-        <button class="seg-tab active" id="sheetTabVideo" type="button" onclick="setSheetMode('video')">🎬 فيديو</button>
-        <button class="seg-tab" id="sheetTabAudio" type="button" onclick="setSheetMode('audio')">🎵 صوت</button>
+        <button class="seg-tab active" id="sheetTabVideo" type="button" onclick="setSheetMode('video')"><i class="fas fa-video" style="margin-left:5px;"></i>فيديو</button>
+        <button class="seg-tab" id="sheetTabAudio" type="button" onclick="setSheetMode('audio')"><i class="fas fa-music" style="margin-left:5px;"></i>صوت</button>
       </div>
 
       <div class="fmt-pills-grid" id="sheetVideoGrid">
@@ -1233,80 +1827,112 @@
         <div class="q-choice" data-q="flac" onclick="pickQuality(this)"><strong>FLAC</strong><small>بدون فقدان</small></div>
       </div>
 
-      <div id="sheetPlaylistBox" style="display:none; margin-top:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:0.8rem; color:var(--blue);" id="sheetPlLabel">قائمة التشغيل</strong>
+      <div id="sheetPlaylistBox" style="display:none; margin-top:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="font-size:0.8rem; color:var(--cobalt-bright);" id="sheetPlLabel">قائمة التشغيل</strong>
           <div style="display:flex; gap:6px;">
-            <button class="soft-btn" type="button" onclick="toggleSheetPlAll(true)">الكل</button>
-            <button class="soft-btn" type="button" onclick="toggleSheetPlAll(false)">إلغاء</button>
+            <button class="btn" type="button" onclick="toggleSheetPlAll(true)">الكل</button>
+            <button class="btn" type="button" onclick="toggleSheetPlAll(false)">إلغاء</button>
           </div>
         </div>
         <div class="playlist-box" id="sheetPlList"></div>
       </div>
 
-      <button type="button" onclick="toggleSheetExtras()" style="background:none; border:none; color:var(--sub); font-size:0.78rem; font-weight:800; margin-top:12px; cursor:pointer;">
-        خيارات إضافية (قص، نغمة 30 ثانية، SponsorBlock، ترجمة) ▾
+      <button class="extras-toggle-btn" type="button" onclick="toggleSheetExtras()">
+        <span><i class="fas fa-sliders" style="margin-left:6px; color:var(--cobalt-bright);"></i>خيارات إضافية (SponsorBlock، فصول، ترجمة، قص، نغمة)</span>
+        <i class="fas fa-chevron-down" id="sheetExtrasChevron" style="transition:transform 0.16s ease;"></i>
       </button>
       <div id="sheetExtrasWrap" style="display:none;">
         <div class="chip-row">
-          <button class="soft-chip" id="chipSB" type="button" onclick="this.classList.toggle('on')">SponsorBlock</button>
-          <button class="soft-chip" id="chipChapters" type="button" onclick="this.classList.toggle('on')">تقسيم الفصول</button>
-          <button class="soft-chip" id="chipSubs" type="button" onclick="this.classList.toggle('on')">ترجمة .srt</button>
-          <button class="soft-chip" id="chipThumb" type="button" onclick="this.classList.toggle('on')">تضمين الغلاف</button>
-          <button class="soft-chip" type="button" onclick="applyRingtonePreset()">🔔 نغمة 30ث</button>
+          <button class="opt-chip" id="chipSB" type="button" onclick="this.classList.toggle('on')">SponsorBlock</button>
+          <button class="opt-chip" id="chipChapters" type="button" onclick="this.classList.toggle('on')">تقسيم الفصول</button>
+          <button class="opt-chip" id="chipSubs" type="button" onclick="this.classList.toggle('on')">ترجمة .srt</button>
+          <button class="opt-chip" id="chipThumb" type="button" onclick="this.classList.toggle('on')">تضمين الغلاف</button>
+          <button class="opt-chip" type="button" onclick="applyRingtonePreset()"><i class="fas fa-bell"></i> نغمة 30ث</button>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px;">
           <input class="field-input" id="trimStartInp" type="text" placeholder="قص من 00:30" dir="ltr">
           <input class="field-input" id="trimEndInp" type="text" placeholder="قص إلى 02:00" dir="ltr">
         </div>
       </div>
 
-      <div style="display:flex; gap:8px; margin-top:16px;">
+      <div style="display:flex; gap:8px; margin-top:15px;">
         <button class="cta-primary" type="button" onclick="startSheetDownloadNow()">
           <i class="fas fa-arrow-down"></i><span>تنزيل الآن</span>
         </button>
-        <button class="soft-btn" style="border-radius:18px; padding:0 16px;" type="button" onclick="openScheduleFromSheet()" title="جدولة"><i class="fas fa-clock" style="color:var(--blue);"></i></button>
+        <button class="btn" style="border-radius:14px; padding:0 16px;" type="button" onclick="openScheduleFromSheet()" title="جدولة التنزيل" aria-label="جدولة التنزيل">
+          <i class="fas fa-clock" style="color:var(--cobalt-bright); font-size:0.98rem;"></i>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Batch .txt Sheet -->
+  <!-- BATCH .TXT SHEET -->
   <div class="sheet-overlay" id="batchModal" onclick="if(event.target===this)closeSheet('batchModal')">
-    <div class="bottom-sheet">
-      <div class="sheet-bar"></div>
-      <h3 style="font-size:1.02rem; font-weight:900; margin-bottom:10px;">تنزيل عدة روابط</h3>
+    <div class="bottom-sheet" data-sheet-id="batchModal">
+      <div class="sheet-handle-zone"><div class="sheet-bar"></div></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:1rem; font-weight:900;">تنزيل عدة روابط</h3>
+        <button class="btn icon-sq" type="button" onclick="closeSheet('batchModal')" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+      </div>
       <textarea class="field-input" id="batchTextarea" rows="5" dir="ltr" placeholder="ألصق كل رابط في سطر..." style="resize:vertical; margin-bottom:10px;"></textarea>
       <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <button class="soft-btn" type="button" onclick="pickBatchFileAction()">📂 استيراد .txt</button>
+        <button class="btn" type="button" onclick="pickBatchFileAction()"><i class="fas fa-file-import"></i> استيراد .txt</button>
         <select class="field-input" id="batchTypeSel" style="flex:1;">
-          <option value="video">🎬 فيديو 1080p</option>
-          <option value="audio">🎵 صوت MP3</option>
+          <option value="video">فيديو 1080p HD</option>
+          <option value="audio">صوت MP3 320k</option>
         </select>
       </div>
-      <button class="cta-primary" type="button" onclick="submitBatchQueue()">بدء تنزيل الكل</button>
+      <button class="cta-primary" type="button" onclick="submitBatchQueue()">
+        <i class="fas fa-layer-group"></i><span>بدء تنزيل الكل</span>
+      </button>
     </div>
   </div>
 
-  <!-- Schedule Sheet -->
+  <!-- SCHEDULE SHEET -->
   <div class="sheet-overlay" id="scheduleModal" onclick="if(event.target===this)closeSheet('scheduleModal')">
-    <div class="bottom-sheet">
-      <div class="sheet-bar"></div>
-      <h3 style="font-size:1.02rem; font-weight:900; margin-bottom:10px;">تحديد وقت التنزيل</h3>
+    <div class="bottom-sheet" data-sheet-id="scheduleModal">
+      <div class="sheet-handle-zone"><div class="sheet-bar"></div></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:1rem; font-weight:900;">جدولة وقت التنزيل</h3>
+        <button class="btn icon-sq" type="button" onclick="closeSheet('scheduleModal')" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+      </div>
       <input class="field-input" id="scheduleTimeInp" type="datetime-local" style="margin-bottom:14px;">
-      <button class="cta-primary" type="button" onclick="confirmScheduleDownload()">تأكيد الجدولة</button>
+      <button class="cta-primary" type="button" onclick="confirmScheduleDownload()">
+        <i class="fas fa-clock"></i><span>تأكيد الجدولة</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CUSTOM IN-APP CONFIRM SHEET -->
+  <div class="sheet-overlay" id="confirmModal" onclick="if(event.target===this)closeSheet('confirmModal')">
+    <div class="bottom-sheet" data-sheet-id="confirmModal">
+      <div class="sheet-handle-zone"><div class="sheet-bar"></div></div>
+      <h3 id="confirmTitle" style="font-size:1.02rem; font-weight:900; margin-bottom:6px;">تأكيد الإجراء</h3>
+      <p id="confirmMessage" style="font-size:0.83rem; color:var(--sub); line-height:1.5; margin-bottom:16px;"></p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px;">
+        <button class="btn" style="padding:12px; border-radius:13px;" type="button" onclick="closeSheet('confirmModal')">إلغاء</button>
+        <button class="cta-primary danger-cta" id="confirmOkBtn" type="button" onclick="executePendingConfirm()">تأكيد</button>
+      </div>
     </div>
   </div>
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.98';
+    let CURRENT_VERSION = '1.0.99';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
     let gActiveHomeTaskId = '';
+    let gHomeProgHideTimer = null;
     let gProbedData = null;
     let gSheetMode = 'video';
     let gSelectedQuality = '1080';
+    let gRequestedQualityPreset = '';
+    let gPreferredPlaylistMode = false;
+    let gPlaylistEntries = [];
+    let gPlaylistSelected = new Set();
+    let gPlaylistRenderLimit = 100;
     let gCookiePath = '';
     let gFilesFilter = 'all';
     let gFilesSearchQuery = '';
@@ -1319,11 +1945,17 @@
         gQueueTasks = _rawQueue.map(t => (t && t.status === 'downloading') ? { ...t, status: 'cancelled', speed: 'توقف سابقاً' } : t);
       }
     } catch (_) { gQueueTasks = []; }
+
     let gAudioTracks = [];
     let gCurrentTrackKey = '';
+    let gCurrentTrackMeta = null;
     let gSaveQueueTimer = null;
     let gSaveQueuePendingRender = false;
     let toastTimer = null;
+
+    let gOpenSheets = [];
+    let gIgnoreNextPopstate = false;
+    let gPendingConfirmAction = null;
 
     const urlInput = document.getElementById('urlInput');
     const btnClearUrl = document.getElementById('btnClearUrl');
@@ -1332,10 +1964,42 @@
     function escapeHtml(s) {
       return String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
+
     function safeIconClass(icon) {
       const s = String(icon || '').trim();
       return /^[a-zA-Z0-9\s_-]+$/.test(s) ? s : 'fas fa-circle-info';
     }
+
+    function formatBytes(bytes) {
+      const n = Number(bytes || 0);
+      if (!isFinite(n) || n <= 0) return '';
+      if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+      if (n >= 1024) return Math.round(n / 1024) + ' KB';
+      return Math.round(n) + ' B';
+    }
+
+    function formatDuration(sec) {
+      const s = Math.floor(Number(sec || 0));
+      if (!isFinite(s) || s <= 0) return '';
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function readableUrlLabel(url) {
+      try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\./i, '');
+        const seg = decodeURIComponent(u.pathname || '').replace(/^\/+|\/+$/g, '');
+        return seg ? `${host} / ${seg.slice(0, 42)}` : host;
+      } catch (_) {
+        return String(url || '').slice(0, 60);
+      }
+    }
+
     function canonicalCompareUrl(u) {
       try {
         const p = new URL(normalizeAnyUrl(u));
@@ -1345,6 +2009,7 @@
         return String(u || '').trim().toLowerCase().replace(/\/+$/, '');
       }
     }
+
     function toPlayableSrc(rawPath) {
       const s = String(rawPath || '').trim();
       if (!s) return '';
@@ -1354,6 +2019,7 @@
       }
       return s;
     }
+
     function normalizeAnyUrl(raw) {
       let s = String(raw || '').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\u2066-\u2069]/g, '').trim();
       if (!s) return '';
@@ -1366,7 +2032,7 @@
       return s;
     }
 
-    function toast(msg, icon = 'fas fa-sparkles') {
+    function toast(msg, icon = 'fas fa-circle-check') {
       const box = document.getElementById('toastContainer');
       if (!box) return;
       box.innerHTML = '';
@@ -1375,7 +2041,7 @@
       pill.className = 'toast-msg';
       const ico = document.createElement('i');
       ico.className = safeIconClass(icon);
-      ico.style.color = 'var(--blue)';
+      ico.style.color = 'var(--cobalt-bright)';
       const span = document.createElement('span');
       span.textContent = String(msg || '');
       pill.appendChild(ico);
@@ -1383,7 +2049,11 @@
       box.appendChild(pill);
       toastTimer = setTimeout(() => pill.remove(), 3000);
     }
+    window.toast = toast;
 
+    /* ========================================================================
+       NAVIGATION, THEME & SHEET HISTORY STACK
+       ======================================================================== */
     function switchTab(tabId, btnEl) {
       document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
@@ -1391,6 +2061,12 @@
       btnEl?.classList.add('active');
       if (tabId === 'tabFiles') renderFilesTab();
       if (tabId === 'tabSettings') checkYouTubeStatus();
+      syncFloatingMiniPlayerVisibility();
+    }
+
+    function openAudioStudioTab() {
+      switchTab('tabFiles', document.getElementById('navFilesBtn'));
+      setFilesFilter('audio', document.getElementById('ftAudioBtn'));
     }
 
     function setSoftTheme(isDark) {
@@ -1400,41 +2076,139 @@
       const ico = document.getElementById('hdrThemeIco');
       if (ico) ico.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#0E1525' : '#F3F7FD');
+      if (meta) meta.setAttribute('content', isDark ? '#0A0C10' : '#F6F7FA');
       try { window.androidInterface?.setSystemBarsTheme?.(Boolean(isDark)); } catch (_) {}
       localStorage.setItem('sdn_soft_dark', isDark ? '1' : '0');
     }
+
     function toggleSoftTheme() {
       setSoftTheme(document.body.classList.contains('light-theme'));
     }
 
-    function toggleAdvSettings(btn) {
+    function toggleAdvSettings() {
       const panel = document.getElementById('advSettingsPanel');
       const chev = document.getElementById('advChevron');
       const open = panel.classList.toggle('open');
       if (chev) chev.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
     }
 
-    function openSheet(id) { document.getElementById(id)?.classList.add('open'); }
-    function closeSheet(id) {
+    function openSheet(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const sheet = el.querySelector('.bottom-sheet');
+      if (sheet) sheet.style.transform = '';
+      el.classList.add('open');
+      if (!gOpenSheets.includes(id)) {
+        gOpenSheets.push(id);
+        try {
+          history.pushState({ sdnSheet: id, depth: gOpenSheets.length }, '');
+        } catch (_) {}
+      }
+    }
+
+    function closeSheet(id, fromPopstate = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
       if (id === 'downloadSheet') gSheetActiveProbeUrl = '';
-      document.getElementById(id)?.classList.remove('open');
+      if (id === 'confirmModal') gPendingConfirmAction = null;
+      const wasOpen = el.classList.contains('open');
+      el.classList.remove('open');
+      const sheet = el.querySelector('.bottom-sheet');
+      if (sheet) sheet.style.transform = '';
+      const idx = gOpenSheets.lastIndexOf(id);
+      if (idx >= 0) gOpenSheets.splice(idx, 1);
+      if (wasOpen && !fromPopstate && history.state && history.state.sdnSheet === id) {
+        gIgnoreNextPopstate = true;
+        try { history.back(); } catch (_) { gIgnoreNextPopstate = false; }
+        setTimeout(() => { gIgnoreNextPopstate = false; }, 120);
+      }
     }
 
-    function applyRingtonePreset() {
-      setSheetMode('audio');
-      const s = document.getElementById('trimStartInp');
-      const e = document.getElementById('trimEndInp');
-      if (s && !s.value.trim()) s.value = '00:00';
-      if (e) e.value = '00:30';
-      toast('🔔 تم ضبط قص نغمة رنين 30 ثانية MP3');
+    window.addEventListener('popstate', () => {
+      if (gIgnoreNextPopstate) {
+        gIgnoreNextPopstate = false;
+        return;
+      }
+      if (gOpenSheets.length > 0) {
+        const topId = gOpenSheets[gOpenSheets.length - 1];
+        closeSheet(topId, true);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && gOpenSheets.length > 0) {
+        closeSheet(gOpenSheets[gOpenSheets.length - 1]);
+      }
+    });
+
+    function initSheetSwipeGestures() {
+      document.querySelectorAll('.bottom-sheet').forEach(sheet => {
+        const handle = sheet.querySelector('.sheet-handle-zone');
+        if (!handle) return;
+        let startY = 0;
+        let deltaY = 0;
+        let dragging = false;
+
+        handle.addEventListener('touchstart', (e) => {
+          if (!e.touches || !e.touches.length) return;
+          startY = e.touches[0].clientY;
+          deltaY = 0;
+          dragging = true;
+          sheet.style.transition = 'none';
+        }, { passive: true });
+
+        handle.addEventListener('touchmove', (e) => {
+          if (!dragging || !e.touches || !e.touches.length) return;
+          deltaY = Math.max(0, e.touches[0].clientY - startY);
+          sheet.style.transform = `translateY(${deltaY}px)`;
+        }, { passive: true });
+
+        const endDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          sheet.style.transition = 'transform 0.18s ease';
+          const sid = sheet.dataset.sheetId;
+          if (deltaY > 75 && sid) {
+            closeSheet(sid);
+          } else {
+            sheet.style.transform = '';
+          }
+          setTimeout(() => { sheet.style.transition = ''; }, 200);
+        };
+        handle.addEventListener('touchend', endDrag, { passive: true });
+        handle.addEventListener('touchcancel', endDrag, { passive: true });
+      });
     }
 
+    function openConfirmSheet({ title, message, confirmText = 'تأكيد', danger = true, onConfirm }) {
+      document.getElementById('confirmTitle').textContent = title || 'تأكيد الإجراء';
+      document.getElementById('confirmMessage').textContent = message || '';
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.textContent = confirmText;
+      okBtn.classList.toggle('danger-cta', Boolean(danger));
+      gPendingConfirmAction = typeof onConfirm === 'function' ? onConfirm : null;
+      openSheet('confirmModal');
+    }
+
+    function executePendingConfirm() {
+      const fn = gPendingConfirmAction;
+      closeSheet('confirmModal');
+      if (typeof fn === 'function') fn();
+    }
+
+    /* ========================================================================
+       COMMAND BAR & DOWNLOAD SHEET (REAL PROBED FORMATS + FULL PLAYLIST)
+       ======================================================================== */
     urlInput.addEventListener('input', () => btnClearUrl.classList.toggle('visible', urlInput.value.trim().length > 0));
     urlInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); handleTopBarSubmit(); }
     });
-    btnClearUrl.addEventListener('click', () => { urlInput.value = ''; btnClearUrl.classList.remove('visible'); });
+    btnClearUrl.addEventListener('click', () => {
+      urlInput.value = '';
+      btnClearUrl.classList.remove('visible');
+      urlInput.focus();
+    });
+
     document.getElementById('btnPasteUrl').addEventListener('click', async () => {
       let pasted = '';
       try {
@@ -1446,7 +2220,7 @@
         const uniq = Array.from(new Set(multiUrls.map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u))));
         document.getElementById('batchTextarea').value = uniq.join('\n');
         openSheet('batchModal');
-        toast(`✨ تم استخراج ${uniq.length} رابط من النص المنسوخ`);
+        toast(`تم استخراج ${uniq.length} رابط من الحافظة`, 'fas fa-layer-group');
         return;
       }
       const clean = normalizeAnyUrl(pasted);
@@ -1455,19 +2229,19 @@
         btnClearUrl.classList.add('visible');
         openDownloadSheet(clean);
       } else {
-        toast('ألصق الرابط في الحقل');
+        toast('لا يوجد رابط في الحافظة حالياً', 'fas fa-clipboard');
       }
     });
 
     function handleTopBarSubmit() {
       const raw = urlInput.value.trim();
-      if (!raw) { toast('ألصق رابطاً أو اكتب ما تريد البحث عنه'); return; }
+      if (!raw) { toast('ألصق رابطاً أو اكتب ما تريد البحث عنه', 'fas fa-circle-info'); return; }
       const multiUrls = raw.match(/https?:\/\/[^\s<>"'`]+/gi) || [];
       if (multiUrls.length > 1) {
         const cleanUrls = Array.from(new Set(multiUrls.map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u))));
         document.getElementById('batchTextarea').value = cleanUrls.join('\n');
         openSheet('batchModal');
-        toast(`تم رصد ${cleanUrls.length} رابط — اضغط بدء تنزيل الكل`);
+        toast(`تم رصد ${cleanUrls.length} رابط — اضغط بدء تنزيل الكل`, 'fas fa-layer-group');
         return;
       }
       const url = normalizeAnyUrl(raw);
@@ -1480,17 +2254,168 @@
       }
     }
 
-    function openDownloadSheet(url) {
+    function renderDefaultQualityGrids() {
+      const vGrid = document.getElementById('sheetVideoGrid');
+      const aGrid = document.getElementById('sheetAudioGrid');
+      if (vGrid) {
+        const vItems = [
+          { q: 'best', label: 'أعلى جودة', sub: 'تلقائي 4K / HD' },
+          { q: '1080', label: '1080p HD', sub: 'موصى به' },
+          { q: '720', label: '720p', sub: 'سريع ومتوازن' },
+          { q: '480', label: '480p', sub: 'حجم صغير' }
+        ];
+        vGrid.innerHTML = vItems.map(item => `
+          <div class="q-choice ${gSheetMode === 'video' && gSelectedQuality === item.q ? 'selected' : ''}" data-q="${item.q}" onclick="pickQuality(this)">
+            <strong>${item.label}</strong>
+            <small>${item.sub}</small>
+          </div>
+        `).join('');
+      }
+      if (aGrid) {
+        const aItems = [
+          { q: '320', label: 'MP3 320k', sub: 'أعلى نقاء' },
+          { q: '192', label: 'MP3 192k', sub: 'متوازن' },
+          { q: 'm4a', label: 'M4A', sub: 'أصلي' },
+          { q: 'flac', label: 'FLAC', sub: 'بدون فقدان' }
+        ];
+        aGrid.innerHTML = aItems.map(item => `
+          <div class="q-choice ${gSheetMode === 'audio' && gSelectedQuality === item.q ? 'selected' : ''}" data-q="${item.q}" onclick="pickQuality(this)">
+            <strong>${item.label}</strong>
+            <small>${item.sub}</small>
+          </div>
+        `).join('');
+      }
+    }
+
+    function applyProbedQualityGrids(data) {
+      const vGrid = document.getElementById('sheetVideoGrid');
+      const aGrid = document.getElementById('sheetAudioGrid');
+      const duration = Number(data?.duration || 0);
+      const formats = Array.isArray(data?.formats) ? data.formats : [];
+
+      let bestAudioBytes = 0;
+      formats.forEach(f => {
+        if (!f) return;
+        const isAudioOnly = f.vcodec === 'none' || (!f.height && f.acodec && f.acodec !== 'none');
+        if (isAudioOnly) {
+          const sz = Number(f.filesize || f.filesize_approx || (f.abr && duration ? f.abr * duration * 128 : 0) || 0);
+          if (sz > bestAudioBytes) bestAudioBytes = sz;
+        }
+      });
+
+      const buckets = new Map();
+      formats.forEach(f => {
+        if (!f) return;
+        const h = Number(f.height || 0);
+        if (!h || h < 200 || f.vcodec === 'none') return;
+        let key = h;
+        if (h >= 2100) key = 2160;
+        else if (h >= 1400) key = 1440;
+        else if (h >= 1000) key = 1080;
+        else if (h >= 700) key = 720;
+        else if (h >= 460) key = 480;
+        else if (h >= 340) key = 360;
+        else key = 240;
+
+        const rawBytes = Number(f.filesize || f.filesize_approx || (f.tbr && duration ? f.tbr * duration * 128 : 0) || 0);
+        const totalBytes = rawBytes > 0 ? (rawBytes + (f.acodec === 'none' ? bestAudioBytes : 0)) : 0;
+        const fps = Number(f.fps || 0);
+        const prev = buckets.get(key);
+        if (!prev || totalBytes > prev.bytes || fps > prev.fps) {
+          buckets.set(key, {
+            height: key,
+            bytes: Math.max(totalBytes, prev ? prev.bytes : 0),
+            fps: Math.max(fps, prev ? prev.fps : 0)
+          });
+        }
+      });
+
+      const sortedHeights = Array.from(buckets.values()).sort((a, b) => b.height - a.height).slice(0, 5);
+      if (vGrid && sortedHeights.length > 0) {
+        const top = sortedHeights[0];
+        const heightTitle = h => h >= 2160 ? '4K 2160p' : (h >= 1440 ? '2K 1440p' : (h >= 1080 ? '1080p HD' : (h >= 720 ? '720p HD' : `${h}p`)));
+        const topSize = formatBytes(top.bytes);
+        const cards = [{
+          q: 'best',
+          label: 'أعلى جودة',
+          fps: top.fps >= 50 ? `${Math.round(top.fps)}fps` : '',
+          sub: [heightTitle(top.height), topSize ? `~${topSize}` : ''].filter(Boolean).join(' • ')
+        }];
+        sortedHeights.forEach(item => {
+          const sz = formatBytes(item.bytes);
+          cards.push({
+            q: String(item.height),
+            label: heightTitle(item.height),
+            fps: item.fps >= 50 ? `${Math.round(item.fps)}fps` : '',
+            sub: sz ? `~${sz}` : 'جودة متوفرة'
+          });
+        });
+
+        const availableQ = new Set(cards.map(c => c.q));
+        if (gSheetMode === 'video') {
+          if (gRequestedQualityPreset && availableQ.has(gRequestedQualityPreset)) {
+            gSelectedQuality = gRequestedQualityPreset;
+          } else if (!availableQ.has(gSelectedQuality)) {
+            gSelectedQuality = availableQ.has('1080') ? '1080' : 'best';
+          }
+        }
+        vGrid.innerHTML = cards.map(c => `
+          <div class="q-choice ${gSheetMode === 'video' && gSelectedQuality === c.q ? 'selected' : ''}" data-q="${c.q}" onclick="pickQuality(this)">
+            <strong><span>${c.label}</span>${c.fps ? `<span class="fps-tag">${c.fps}</span>` : ''}</strong>
+            <small class="tnum">${c.sub}</small>
+          </div>
+        `).join('');
+      }
+
+      if (aGrid) {
+        const est320 = duration > 0 ? formatBytes(duration * 320 * 128) : '';
+        const est192 = duration > 0 ? formatBytes(duration * 192 * 128) : '';
+        const estM4a = bestAudioBytes > 0 ? formatBytes(bestAudioBytes) : (duration > 0 ? formatBytes(duration * 128 * 128) : '');
+        const estFlac = duration > 0 ? formatBytes(duration * 900 * 128) : '';
+        const aCards = [
+          { q: '320', label: 'MP3 320k', sub: est320 ? `~${est320}` : 'أعلى نقاء' },
+          { q: '192', label: 'MP3 192k', sub: est192 ? `~${est192}` : 'متوازن' },
+          { q: 'm4a', label: 'M4A', sub: estM4a ? `~${estM4a}` : 'أصلي' },
+          { q: 'flac', label: 'FLAC', sub: estFlac ? `~${estFlac}` : 'بدون فقدان' }
+        ];
+        aGrid.innerHTML = aCards.map(c => `
+          <div class="q-choice ${gSheetMode === 'audio' && gSelectedQuality === c.q ? 'selected' : ''}" data-q="${c.q}" onclick="pickQuality(this)">
+            <strong>${c.label}</strong>
+            <small class="tnum">${c.sub}</small>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openDownloadSheet(url, opts = {}) {
       gActiveUrl = url;
       gSheetActiveProbeUrl = url;
       gProbedData = null;
+      gPlaylistEntries = [];
+      gPlaylistSelected = new Set();
+      gPlaylistRenderLimit = 100;
+      gPreferredPlaylistMode = opts.mode === 'playlist';
+
+      const reqMode = opts.mode === 'audio' ? 'audio' : 'video';
+      const reqQuality = opts.quality || (reqMode === 'audio' ? '320' : '1080');
+      gRequestedQualityPreset = opts.quality || '';
+      gSheetMode = reqMode;
+      gSelectedQuality = reqQuality;
+
       ['chipSB', 'chipChapters', 'chipSubs', 'chipThumb'].forEach(id => document.getElementById(id)?.classList.remove('on'));
       const ts = document.getElementById('trimStartInp'); if (ts) ts.value = '';
       const te = document.getElementById('trimEndInp'); if (te) te.value = '';
       const ex = document.getElementById('sheetExtrasWrap'); if (ex) ex.style.display = 'none';
+      const exChev = document.getElementById('sheetExtrasChevron'); if (exChev) exChev.style.transform = 'rotate(0deg)';
+
+      renderDefaultQualityGrids();
+      setSheetMode(reqMode, reqQuality);
+
       document.getElementById('sheetThumb').style.display = 'none';
-      document.getElementById('sheetTitle').textContent = 'جاري التحليل السريع...';
-      document.getElementById('sheetMeta').textContent = 'يمكنك الضغط على «تنزيل الآن» مباشرة دون انتظار';
+      document.getElementById('sheetTitle').textContent = readableUrlLabel(url) || 'جاري التحليل السريع...';
+      const dot = document.getElementById('sheetProbeDot');
+      if (dot) dot.className = 'probe-dot';
+      document.getElementById('sheetMeta').textContent = 'جاري فحص الجودات — يمكنك التنزيل فوراً دون انتظار';
       document.getElementById('sheetPlaylistBox').style.display = 'none';
       openSheet('downloadSheet');
 
@@ -1502,14 +2427,19 @@
       }
     }
 
-    function setSheetMode(mode) {
-      gSheetMode = mode;
-      document.getElementById('sheetTabVideo')?.classList.toggle('active', mode === 'video');
-      document.getElementById('sheetTabAudio')?.classList.toggle('active', mode === 'audio');
-      document.getElementById('sheetVideoGrid').style.display = mode === 'video' ? 'grid' : 'none';
-      document.getElementById('sheetAudioGrid').style.display = mode === 'audio' ? 'grid' : 'none';
-      gSelectedQuality = mode === 'audio' ? '320' : '1080';
-      document.querySelectorAll('.q-choice').forEach(c => c.classList.toggle('selected', c.dataset.q === gSelectedQuality));
+    function setSheetMode(mode, explicitQuality) {
+      gSheetMode = mode === 'audio' ? 'audio' : 'video';
+      document.getElementById('sheetTabVideo')?.classList.toggle('active', gSheetMode === 'video');
+      document.getElementById('sheetTabAudio')?.classList.toggle('active', gSheetMode === 'audio');
+      document.getElementById('sheetVideoGrid').style.display = gSheetMode === 'video' ? 'grid' : 'none';
+      document.getElementById('sheetAudioGrid').style.display = gSheetMode === 'audio' ? 'grid' : 'none';
+
+      const activeGrid = document.getElementById(gSheetMode === 'audio' ? 'sheetAudioGrid' : 'sheetVideoGrid');
+      const targetQ = explicitQuality || (gSheetMode === 'audio' ? '320' : '1080');
+      const choices = activeGrid ? Array.from(activeGrid.querySelectorAll('.q-choice')) : [];
+      const match = choices.find(c => c.dataset.q === targetQ) || choices[0];
+      gSelectedQuality = match ? (match.dataset.q || targetQ) : targetQ;
+      choices.forEach(c => c.classList.toggle('selected', c.dataset.q === gSelectedQuality));
     }
 
     function pickQuality(el) {
@@ -1517,13 +2447,77 @@
       grid.querySelectorAll('.q-choice').forEach(c => c.classList.remove('selected'));
       el.classList.add('selected');
       gSelectedQuality = el.dataset.q || (gSheetMode === 'audio' ? '320' : '1080');
+      gRequestedQualityPreset = gSelectedQuality;
     }
 
     function toggleSheetExtras() {
       const w = document.getElementById('sheetExtrasWrap');
-      w.style.display = (w.style.display === 'none' || !w.style.display) ? 'block' : 'none';
+      const chev = document.getElementById('sheetExtrasChevron');
+      const open = (w.style.display === 'none' || !w.style.display);
+      w.style.display = open ? 'block' : 'none';
+      if (chev) chev.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
     }
-    function toggleSheetPlAll(state) { document.querySelectorAll('.sheet-pl-chk').forEach(c => { c.checked = state; }); }
+
+    function applyRingtonePreset() {
+      setSheetMode('audio', '320');
+      const s = document.getElementById('trimStartInp');
+      const e = document.getElementById('trimEndInp');
+      if (s && !s.value.trim()) s.value = '00:00';
+      if (e) e.value = '00:30';
+      toast('تم ضبط قص نغمة رنين 30 ثانية (MP3)', 'fas fa-bell');
+    }
+
+    function updateSheetPlaylistLabel() {
+      const lbl = document.getElementById('sheetPlLabel');
+      if (!lbl) return;
+      lbl.textContent = `قائمة تشغيل (${gPlaylistSelected.size} / ${gPlaylistEntries.length} مقطع)`;
+    }
+
+    function renderSheetPlaylist() {
+      const plList = document.getElementById('sheetPlList');
+      if (!plList) return;
+      const slice = gPlaylistEntries.slice(0, gPlaylistRenderLimit);
+      let html = slice.map((it, i) => {
+        const idx = i + 1;
+        const checked = gPlaylistSelected.has(idx) ? 'checked' : '';
+        return `
+          <label class="pl-row">
+            <input type="checkbox" class="sheet-pl-chk" data-idx="${idx}" ${checked}>
+            <span>${idx}. ${escapeHtml(it.title || 'مقطع')}</span>
+          </label>
+        `;
+      }).join('');
+      const rem = gPlaylistEntries.length - gPlaylistRenderLimit;
+      if (rem > 0) {
+        html += `<button class="btn" type="button" style="width:100%; padding:9px; margin-top:4px;" onclick="loadMorePlaylistItems()">عرض المزيد (${rem} مقطع متبقي)</button>`;
+      }
+      plList.innerHTML = html;
+      updateSheetPlaylistLabel();
+    }
+
+    function loadMorePlaylistItems() {
+      gPlaylistRenderLimit += 100;
+      renderSheetPlaylist();
+    }
+
+    function toggleSheetPlAll(state) {
+      gPlaylistSelected.clear();
+      if (state) {
+        for (let i = 1; i <= gPlaylistEntries.length; i++) gPlaylistSelected.add(i);
+      }
+      document.querySelectorAll('.sheet-pl-chk').forEach(c => { c.checked = Boolean(state); });
+      updateSheetPlaylistLabel();
+    }
+
+    document.getElementById('sheetPlList')?.addEventListener('change', (e) => {
+      const chk = e.target.closest('.sheet-pl-chk');
+      if (!chk) return;
+      const idx = Number(chk.dataset.idx);
+      if (!idx) return;
+      if (chk.checked) gPlaylistSelected.add(idx);
+      else gPlaylistSelected.delete(idx);
+      updateSheetPlaylistLabel();
+    });
 
     window.onAndroidMediaInfo = function(jsonString) {
       try {
@@ -1534,6 +2528,7 @@
           gSheetActiveProbeUrl &&
           (!srcUrl || canonicalCompareUrl(srcUrl) === canonicalCompareUrl(gSheetActiveProbeUrl))
         );
+        const dot = document.getElementById('sheetProbeDot');
         if (res.data) {
           if (!matchesActive) return;
           gProbedData = res.data;
@@ -1541,32 +2536,39 @@
           const thumb = document.getElementById('sheetThumb');
           if (res.data.thumbnail) { thumb.src = res.data.thumbnail; thumb.style.display = 'block'; }
           document.getElementById('sheetTitle').textContent = res.data.title || 'وسائط جاهزة';
-          const dur = res.data.duration ? (Math.floor(res.data.duration / 60) + ':' + String(Math.floor(res.data.duration % 60)).padStart(2, '0')) : '';
-          document.getElementById('sheetMeta').textContent = [res.data.uploader || res.data.channel || '', dur].filter(Boolean).join(' • ');
+          const dur = formatDuration(res.data.duration);
+          const metaParts = [res.data.uploader || res.data.channel || '', dur].filter(Boolean);
+          document.getElementById('sheetMeta').textContent = metaParts.length ? metaParts.join(' • ') : 'جاهز للتنزيل';
+          if (dot) dot.className = 'probe-dot ready';
 
-          const entries = res.data.entries || [];
+          applyProbedQualityGrids(res.data);
+
+          const entries = Array.isArray(res.data.entries) ? res.data.entries : [];
           const plBox = document.getElementById('sheetPlaylistBox');
-          const plList = document.getElementById('sheetPlList');
           if (entries.length > 1) {
+            gPlaylistEntries = entries;
+            gPlaylistSelected = new Set();
+            for (let i = 1; i <= entries.length; i++) gPlaylistSelected.add(i);
+            gPlaylistRenderLimit = 100;
             plBox.style.display = 'block';
-            document.getElementById('sheetPlLabel').textContent = `قائمة تشغيل (${entries.length} مقطع)`;
-            plList.innerHTML = entries.slice(0, 100).map((it, i) => `
-              <label class="pl-row">
-                <input type="checkbox" class="sheet-pl-chk" data-idx="${i + 1}" checked>
-                <span>${i + 1}. ${escapeHtml(it.title || 'مقطع')}</span>
-              </label>
-            `).join('');
+            renderSheetPlaylist();
           } else {
+            gPlaylistEntries = [];
+            gPlaylistSelected.clear();
             plBox.style.display = 'none';
           }
         } else if (res.error) {
           if (!matchesActive) return;
-          document.getElementById('sheetTitle').textContent = res.error;
-          toast(res.error);
+          if (dot) dot.className = 'probe-dot error';
+          document.getElementById('sheetMeta').textContent = res.error;
+          toast(res.error, 'fas fa-circle-info');
         }
       } catch (e) { console.error(e); }
     };
 
+    /* ========================================================================
+       SETTINGS PERSISTENCE & DOWNLOAD OPTIONS
+       ======================================================================== */
     function loadSettingsState() {
       try {
         const dark = localStorage.getItem('sdn_soft_dark');
@@ -1612,6 +2614,7 @@
       const isAudio = type === 'audio';
       const probed = useSheetState ? gProbedData : null;
       const ext = overrides.ext || (isAudio ? (['m4a', 'flac', 'opus', 'wav'].includes(q) ? q : 'mp3') : (probed?.ext || 'mp4'));
+      const resolvedMediaTitle = overrides.media_title !== undefined ? overrides.media_title : (probed?.title || '');
       return {
         task_id: overrides.task_id || ('sdn_' + Date.now() + '_' + (++gTaskSeq)),
         type: type,
@@ -1619,7 +2622,7 @@
         ext: ext,
         quality: q,
         quality_tag: overrides.quality_tag || (isAudio ? ext.toUpperCase() : (q === 'best' ? 'Best' : q + 'p')),
-        media_title: overrides.media_title !== undefined ? overrides.media_title : (probed?.title || 'SDN_Media'),
+        media_title: resolvedMediaTitle,
         turbo: overrides.turbo !== undefined ? Boolean(overrides.turbo) : Boolean(document.getElementById('turboSwitch')?.checked),
         allow_live: overrides.allow_live !== undefined ? Boolean(overrides.allow_live) : Boolean(document.getElementById('liveSwitch')?.checked),
         sponsorblock: overrides.sponsorblock !== undefined ? Boolean(overrides.sponsorblock) : (useSheetState ? Boolean(document.getElementById('chipSB')?.classList.contains('on')) : false),
@@ -1641,6 +2644,9 @@
       };
     }
 
+    /* ========================================================================
+       QUEUE, MULTI-TASK HOME PROGRESS & FILES HUB
+       ======================================================================== */
     function updateQueueBadges() {
       const activeCnt = gQueueTasks.filter(x => x.status === 'downloading' || x.status === 'queued' || x.status === 'scheduled').length;
       const doneCnt = gQueueTasks.filter(x => x.status === 'complete').length;
@@ -1654,10 +2660,20 @@
         if (activeCnt > 0) {
           statPill.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${activeCnt} جاري`;
         } else if (doneCnt > 0) {
-          statPill.innerHTML = `<i class="fas fa-check-circle" style="color:var(--green);"></i> ${doneCnt} ملف`;
+          statPill.innerHTML = `<i class="fas fa-circle-check" style="color:var(--green);"></i> ${doneCnt} ملف`;
         } else {
           statPill.innerHTML = `<i class="fas fa-bolt"></i> جاهز`;
         }
+      }
+      const extraCntBtn = document.getElementById('homeProgExtraCnt');
+      if (extraCntBtn) {
+        const others = Math.max(0, activeCnt - 1);
+        extraCntBtn.style.display = others > 0 ? 'inline-flex' : 'none';
+        extraCntBtn.textContent = `+${others} آخر`;
+      }
+      const cancelAllBtn = document.getElementById('btnCancelAllQueued');
+      if (cancelAllBtn) {
+        cancelAllBtn.style.display = (gFilesFilter === 'all' && activeCnt > 0) ? 'inline-flex' : 'none';
       }
     }
 
@@ -1691,16 +2707,38 @@
         return;
       }
       if (!gSaveQueueTimer) {
-        gSaveQueueTimer = setTimeout(_flushQueueSave, 350);
+        gSaveQueueTimer = setTimeout(_flushQueueSave, 300);
       }
     }
 
+    function clearHomeProgHideTimer() {
+      if (gHomeProgHideTimer) {
+        clearTimeout(gHomeProgHideTimer);
+        gHomeProgHideTimer = null;
+      }
+    }
+
+    function showHomeProgressForTask(task) {
+      if (!task) return;
+      clearHomeProgHideTimer();
+      gActiveHomeTaskId = task.task_id;
+      const hCard = document.getElementById('homeProgressCard');
+      if (hCard) hCard.classList.add('show');
+      document.getElementById('homeProgTitle').textContent = task.title || readableUrlLabel(task.url) || 'جاري التنزيل...';
+      document.getElementById('homeProgFill').style.width = Math.min(100, Math.max(0, Number(task.percent || 0))) + '%';
+      document.getElementById('homeProgPct').textContent = Math.round(Number(task.percent || 0)) + '%';
+      document.getElementById('homeProgSpeed').textContent = task.speed || '';
+      updateQueueBadges();
+    }
+
     function enqueueAndStartTask(url, option) {
+      clearHomeProgHideTimer();
       gActiveHomeTaskId = option.task_id;
-      gQueueTasks.unshift({
+      const displayTitle = option.media_title || readableUrlLabel(url) || url;
+      const task = {
         task_id: option.task_id,
         url: url,
-        title: option.media_title || url,
+        title: displayTitle,
         type: option.type,
         quality: option.quality,
         status: 'downloading',
@@ -1709,8 +2747,10 @@
         filepath: '',
         option: option,
         created_at: Date.now(),
-      });
+      };
+      gQueueTasks.unshift(task);
       saveQueueState(true);
+      showHomeProgressForTask(task);
       window.androidInterface?.downloadMedia?.(url, JSON.stringify(option));
     }
 
@@ -1718,23 +2758,32 @@
       if (!gActiveUrl) return;
       const opt = buildDownloadOption({}, true);
       const plBox = document.getElementById('sheetPlaylistBox');
-      if (plBox && plBox.style.display !== 'none') {
-        const checked = Array.from(document.querySelectorAll('.sheet-pl-chk:checked')).map(c => Number(c.dataset.idx));
-        if (!checked.length) { toast('اختر مقطعاً واحداً على الأقل'); return; }
+      if (plBox && plBox.style.display !== 'none' && gPlaylistEntries.length > 1) {
+        const checked = Array.from(gPlaylistSelected).sort((a, b) => a - b);
+        if (!checked.length) { toast('اختر مقطعاً واحداً على الأقل', 'fas fa-circle-info'); return; }
         opt.is_playlist = true;
         opt.playlist_items = checked;
+      } else if (gPreferredPlaylistMode || /\/playlist\?.*list=/i.test(gActiveUrl)) {
+        opt.is_playlist = true;
       }
       gSheetActiveProbeUrl = '';
       closeSheet('downloadSheet');
       enqueueAndStartTask(gActiveUrl, opt);
-      document.getElementById('homeProgressCard').classList.add('show');
-      document.getElementById('homeProgTitle').textContent = opt.media_title;
-      toast('بدأ التنزيل');
+      toast('بدأ التنزيل', 'fas fa-arrow-down');
     }
 
     function cancelActiveDownload() {
-      if (gActiveHomeTaskId && window.androidInterface?.cancelDownloadTask) {
-        window.androidInterface.cancelDownloadTask(gActiveHomeTaskId);
+      const targetId = gActiveHomeTaskId || (gQueueTasks.find(x => x.status === 'downloading')?.task_id || '');
+      if (targetId && window.androidInterface?.cancelDownloadTask) {
+        window.androidInterface.cancelDownloadTask(targetId);
+        const item = gQueueTasks.find(x => x.task_id === targetId);
+        if (item && item.status === 'downloading') {
+          item.status = 'cancelled';
+          item.speed = 'تم الإيقاف';
+          saveQueueState(true);
+        }
+      } else if (!targetId) {
+        return;
       } else {
         window.androidInterface?.cancelDownload?.();
       }
@@ -1745,13 +2794,15 @@
       const tid = payload.task_id || '';
       const status = payload.status;
       const pct = Math.min(100, Math.max(0, Number(payload.percent || 0)));
-      const speedTxt = payload.speed_str || payload.msg || '';
+      const speedParts = [payload.speed_str || '', payload.eta_str ? `متبقي ${payload.eta_str}` : ''].filter(Boolean);
+      const speedTxt = speedParts.length ? speedParts.join(' • ') : (payload.msg || '');
 
       const t = tid ? gQueueTasks.find(x => x.task_id === tid) : null;
       const resolvedTitle = (payload.item_title && payload.item_title !== 'SDN_Media' && !String(payload.item_title).startsWith('http'))
         ? payload.item_title
         : ((payload.files && payload.files[0]?.title && payload.files[0].title !== 'SDN_Media' && !String(payload.files[0].title).startsWith('http')) ? payload.files[0].title : '');
       const isTerminal = (status === 'complete' || status === 'finished' || status === 'error' || status === 'cancelled');
+
       if (t) {
         if (status === 'downloading' || status === 'processing') {
           t.status = 'downloading';
@@ -1766,7 +2817,7 @@
           t.speed = 'مكتمل';
         } else if (status === 'error' || status === 'cancelled') {
           t.status = status;
-          t.speed = payload.error || 'توقف';
+          t.speed = payload.error || (status === 'cancelled' ? 'تم الإيقاف' : 'توقف');
         }
         saveQueueState(isTerminal);
       }
@@ -1776,26 +2827,41 @@
       }
       const isHomeTask = (!tid || tid === gActiveHomeTaskId);
       const hCard = document.getElementById('homeProgressCard');
+
       if (isHomeTask) {
         if (status === 'downloading' || status === 'processing') {
+          clearHomeProgHideTimer();
           hCard.classList.add('show');
           document.getElementById('homeProgFill').style.width = pct + '%';
           document.getElementById('homeProgPct').textContent = Math.round(pct) + '%';
           document.getElementById('homeProgSpeed').textContent = speedTxt;
           if (resolvedTitle) document.getElementById('homeProgTitle').textContent = resolvedTitle;
-        } else if (status === 'complete' || status === 'finished') {
-          gActiveHomeTaskId = '';
-          document.getElementById('homeProgFill').style.width = '100%';
-          document.getElementById('homeProgPct').textContent = '100%';
-          setTimeout(() => hCard.classList.remove('show'), 2200);
-          toast('تم الحفظ في ملفاتي');
-        } else if (status === 'error' || status === 'cancelled') {
-          gActiveHomeTaskId = '';
-          setTimeout(() => hCard.classList.remove('show'), 2200);
-          if (payload.error) toast(payload.error);
+        } else if (isTerminal) {
+          if (status === 'complete' || status === 'finished') {
+            document.getElementById('homeProgFill').style.width = '100%';
+            document.getElementById('homeProgPct').textContent = '100%';
+            document.getElementById('homeProgSpeed').textContent = 'اكتمل الحفظ';
+            toast('تم الحفظ في ملفاتي', 'fas fa-circle-check');
+          } else if (payload.error) {
+            toast(payload.error, 'fas fa-circle-exclamation');
+          }
+
+          const nextActive = gQueueTasks.find(x => x.task_id !== tid && x.status === 'downloading');
+          if (nextActive) {
+            showHomeProgressForTask(nextActive);
+          } else {
+            gActiveHomeTaskId = '';
+            clearHomeProgHideTimer();
+            gHomeProgHideTimer = setTimeout(() => {
+              gHomeProgHideTimer = null;
+              if (!gActiveHomeTaskId && !gQueueTasks.some(x => x.status === 'downloading')) {
+                hCard.classList.remove('show');
+              }
+            }, 2200);
+          }
         }
       } else if (status === 'complete' || status === 'finished') {
-        toast('اكتمل تنزيل عنصر من الطابور');
+        toast('اكتمل تنزيل عنصر من الطابور', 'fas fa-circle-check');
       }
     };
 
@@ -1805,21 +2871,37 @@
       const recents = gQueueTasks.slice(0, 3);
       if (!recents.length) { wrap.style.display = 'none'; return; }
       wrap.style.display = 'block';
-      box.innerHTML = recents.map(t => `
-        <div class="media-row">
-          <div class="media-ico ${t.type === 'audio' ? 'audio' : ''}"><i class="${t.type === 'audio' ? 'fas fa-music' : 'fas fa-video'}"></i></div>
-          <div class="media-txt">
-            <strong>${escapeHtml(t.title)}</strong>
-            <small>${t.status === 'complete' ? 'مكتمل' : (t.status === 'queued' ? 'في الطابور' : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : escapeHtml(t.speed)))}</small>
+      box.innerHTML = recents.map(t => {
+        const subText = t.status === 'complete'
+          ? 'مكتمل'
+          : (t.status === 'scheduled'
+            ? ('مجدول • ' + escapeHtml(t.speed || ''))
+            : (t.status === 'queued'
+              ? 'في الطابور'
+              : (t.status === 'downloading' ? Math.round(t.percent || 0) + '%' : escapeHtml(t.speed || 'متوقف'))));
+        return `
+          <div class="media-row">
+            <div class="media-ico ${t.type === 'audio' ? 'audio' : ''}"><i class="${t.type === 'audio' ? 'fas fa-music' : 'fas fa-video'}"></i></div>
+            <div class="media-txt">
+              <strong>${escapeHtml(t.title)}</strong>
+              <small>${subText}</small>
+            </div>
+            ${t.status === 'complete' && t.filepath ? `<button class="btn primary" type="button" data-action="open" data-path="${escapeHtml(t.filepath)}">تشغيل</button>` : ''}
           </div>
-          ${t.status === 'complete' && t.filepath ? `<button class="soft-btn primary" type="button" data-action="open" data-path="${escapeHtml(t.filepath)}">تشغيل</button>` : ''}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function onFilesSearchInput(q) {
       gFilesSearchQuery = String(q || '').trim().toLowerCase();
+      document.getElementById('btnClearFilesSearch')?.classList.toggle('visible', gFilesSearchQuery.length > 0);
       renderFilesTab();
+    }
+
+    function clearFilesSearch() {
+      const inp = document.getElementById('filesSearchInp');
+      if (inp) inp.value = '';
+      onFilesSearchInput('');
     }
 
     function setFilesFilter(f, btn) {
@@ -1827,6 +2909,8 @@
       document.querySelectorAll('#tabFiles .seg-tab').forEach(b => b.classList.remove('active'));
       btn?.classList.add('active');
       document.getElementById('musicPlayerBox').style.display = (f === 'audio') ? 'flex' : 'none';
+      updateQueueBadges();
+      syncFloatingMiniPlayerVisibility();
       renderFilesTab();
     }
 
@@ -1852,30 +2936,35 @@
         if (!isAudioTab && !list.length) {
           list = gQueueTasks
             .filter(t => t.type !== 'audio' && t.status === 'complete' && t.filepath)
-            .map(t => ({ title: t.title, filepath: t.filepath, url: t.filepath, format: 'MP4' }));
+            .map(t => ({ title: t.title, filepath: t.filepath, url: t.filepath, format: 'MP4', size: 0 }));
         }
         if (isAudioTab) gAudioTracks = list;
         const shown = q ? list.filter(x => String(x.title || '').toLowerCase().includes(q)) : list;
         if (!shown.length) {
-          box.innerHTML = `<div style="text-align:center;padding:42px;color:var(--muted);font-weight:700;">لا توجد ملفات مطابقة</div>`;
+          box.innerHTML = `<div class="empty-state"><i class="${isAudioTab ? 'fas fa-music' : 'fas fa-film'}"></i>لا توجد ملفات مطابقة</div>`;
           return;
         }
         box.innerHTML = shown.map((t) => {
           const origIdx = isAudioTab ? gAudioTracks.indexOf(t) : -1;
           const target = t.filepath || t.url || '';
+          const isCur = isAudioTab && gCurrentTrackKey && _trackKey(t) === gCurrentTrackKey;
           const playAttr = isAudioTab
             ? `data-action="play-audio" data-idx="${origIdx}"`
             : `data-action="open" data-path="${escapeHtml(target)}"`;
+          const sizeStr = formatBytes(t.size);
+          const subLine = [escapeHtml(t.format || 'MEDIA'), sizeStr].filter(Boolean).join(' • ');
           return `
-            <div class="media-row">
+            <div class="media-row ${isCur ? 'is-current-track' : ''}">
               <div class="media-ico ${isAudioTab ? 'audio' : ''}"><i class="${isAudioTab ? 'fas fa-music' : 'fas fa-film'}"></i></div>
               <div class="media-txt" ${playAttr}>
                 <strong>${escapeHtml(t.title || 'ملف')}</strong>
-                <small>${escapeHtml(t.format || 'MEDIA')}</small>
+                <small class="tnum">${subLine}</small>
               </div>
-              <button class="soft-btn primary" type="button" ${playAttr}><i class="fas fa-play"></i></button>
-              <button class="soft-btn" type="button" data-action="share" data-path="${escapeHtml(target)}"><i class="fas fa-share-nodes"></i></button>
-              <button class="soft-btn danger" type="button" data-action="delete-file" data-path="${escapeHtml(target)}"><i class="fas fa-trash"></i></button>
+              <div class="row-actions">
+                <button class="btn primary icon-sq" type="button" ${playAttr} aria-label="تشغيل"><i class="fas fa-play"></i></button>
+                <button class="btn icon-sq" type="button" data-action="share" data-path="${escapeHtml(target)}" aria-label="مشاركة"><i class="fas fa-share-nodes"></i></button>
+                <button class="btn danger icon-sq" type="button" data-action="delete-file" data-path="${escapeHtml(target)}" data-title="${escapeHtml(t.title || 'هذا الملف')}" aria-label="حذف"><i class="fas fa-trash"></i></button>
+              </div>
             </div>
           `;
         }).join('');
@@ -1887,42 +2976,42 @@
         : gQueueTasks;
 
       if (!filteredTasks.length) {
-        box.innerHTML = '<div style="text-align:center;padding:42px;color:var(--muted);font-weight:700;">لا توجد تنزيلات حتى الآن</div>';
+        box.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i>لا توجد تنزيلات حتى الآن</div>';
         return;
       }
       const activeCnt = filteredTasks.filter(x => x.status === 'downloading' || x.status === 'queued' || x.status === 'scheduled').length;
       const doneCnt = filteredTasks.filter(x => x.status === 'complete').length;
-      const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:0.75rem;color:var(--sub);">
-        <span>الإجمالي: <strong style="color:var(--text);">${filteredTasks.length}</strong> • نشط/طابور: <strong style="color:var(--blue);">${activeCnt}</strong> • مكتمل: <strong style="color:var(--green);">${doneCnt}</strong></span>
+      const summaryHtml = `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:0.74rem;color:var(--sub);" class="tnum">
+        <span>الإجمالي: <strong style="color:var(--text);">${filteredTasks.length}</strong> • نشط/طابور: <strong style="color:var(--cobalt-bright);">${activeCnt}</strong> • مكتمل: <strong style="color:var(--green);">${doneCnt}</strong></span>
       </div>`;
       const slice = filteredTasks.slice(0, gQueueRenderLimit);
       const statusChip = t => {
         if (t.status === 'complete') return '<span class="status-chip done">مكتمل</span>';
         if (t.status === 'scheduled') return '<span class="status-chip queued">مجدول</span>';
         if (t.status === 'queued') return '<span class="status-chip queued">طابور</span>';
-        if (t.status === 'downloading') return `<span class="status-chip active">${Math.round(t.percent || 0)}%</span>`;
+        if (t.status === 'downloading') return `<span class="status-chip active tnum">${Math.round(t.percent || 0)}%</span>`;
         return '<span class="status-chip stopped">متوقف</span>';
       };
       const rowsHtml = slice.map(t => `
-        <div class="media-row" style="flex-direction:column; align-items:stretch;">
+        <div class="media-row" style="flex-direction:column; align-items:stretch; gap:8px;">
           <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
-            <strong style="font-size:0.86rem; font-weight:800; flex:1; min-width:0; white-space:normal; word-break:break-word; overflow-wrap:anywhere; line-height:1.45;">${escapeHtml(t.title)}</strong>
+            <strong style="font-size:0.85rem; font-weight:800; flex:1; min-width:0; white-space:normal; word-break:break-word; overflow-wrap:anywhere; line-height:1.42;">${escapeHtml(t.title)}</strong>
             ${statusChip(t)}
           </div>
           ${t.status === 'downloading' ? `<div class="prog-track"><div class="prog-fill" style="width:${t.percent || 0}%"></div></div>` : ''}
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.73rem; color:var(--sub);">
-            <span>${escapeHtml(t.speed || '')}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; color:var(--sub); gap:8px;">
+            <span class="tnum">${escapeHtml(t.speed || '')}</span>
             <div style="display:flex; gap:6px;">
-              ${t.status === 'downloading' || t.status === 'queued' ? `<button class="soft-btn danger" type="button" data-action="cancel-q" data-tid="${escapeHtml(t.task_id)}" data-state="${escapeHtml(t.status)}">إيقاف</button>` : ''}
-              ${t.status === 'scheduled' ? `<button class="soft-btn danger" type="button" data-action="cancel-q" data-tid="${escapeHtml(t.task_id)}" data-state="scheduled">إلغاء</button>` : ''}
-              ${t.status === 'complete' && t.filepath ? `<button class="soft-btn primary" type="button" data-action="open" data-path="${escapeHtml(t.filepath)}">تشغيل</button>` : ''}
-              ${t.status === 'error' || t.status === 'cancelled' ? `<button class="soft-btn" type="button" data-action="retry-q" data-tid="${escapeHtml(t.task_id)}">إعادة</button>` : ''}
+              ${t.status === 'downloading' || t.status === 'queued' ? `<button class="btn danger" type="button" data-action="cancel-q" data-tid="${escapeHtml(t.task_id)}" data-state="${escapeHtml(t.status)}">إيقاف</button>` : ''}
+              ${t.status === 'scheduled' ? `<button class="btn danger" type="button" data-action="cancel-q" data-tid="${escapeHtml(t.task_id)}" data-state="scheduled">إلغاء</button>` : ''}
+              ${t.status === 'complete' && t.filepath ? `<button class="btn primary" type="button" data-action="open" data-path="${escapeHtml(t.filepath)}">تشغيل</button>` : ''}
+              ${t.status === 'error' || t.status === 'cancelled' ? `<button class="btn" type="button" data-action="retry-q" data-tid="${escapeHtml(t.task_id)}">إعادة</button>` : ''}
             </div>
           </div>
         </div>
       `).join('');
       const moreHtml = filteredTasks.length > gQueueRenderLimit
-        ? `<button class="soft-btn" type="button" style="width:100%;padding:12px;margin-top:4px;" data-action="load-more">عرض المزيد (${filteredTasks.length - gQueueRenderLimit} عنصر متبقي)</button>`
+        ? `<button class="btn" type="button" style="width:100%;padding:11px;margin-top:2px;" data-action="load-more">عرض المزيد (${filteredTasks.length - gQueueRenderLimit} عنصر متبقي)</button>`
         : '';
       box.innerHTML = summaryHtml + rowsHtml + moreHtml;
     }
@@ -1935,9 +3024,49 @@
         window.androidInterface?.cancelDownloadTask?.(tid);
         const item = gQueueTasks.find(t => t.task_id === tid);
         if (item) { item.status = 'cancelled'; item.speed = 'تم الإيقاف'; }
+        if (tid === gActiveHomeTaskId) {
+          const nextActive = gQueueTasks.find(x => x.task_id !== tid && x.status === 'downloading');
+          if (nextActive) showHomeProgressForTask(nextActive);
+          else {
+            gActiveHomeTaskId = '';
+            document.getElementById('homeProgressCard')?.classList.remove('show');
+          }
+        }
       }
       saveQueueState(true);
     }
+
+    function confirmCancelAllQueued() {
+      const activeItems = gQueueTasks.filter(t => t.status === 'downloading' || t.status === 'queued' || t.status === 'scheduled');
+      if (!activeItems.length) return;
+      openConfirmSheet({
+        title: 'إلغاء جميع المهام النشطة',
+        message: `سيتم إيقاف وإلغاء ${activeItems.length} مهمة نشطة أو مجدولة في الطابور.`,
+        confirmText: 'إلغاء الكل',
+        danger: true,
+        onConfirm: () => {
+          let hadDownloadOrQueued = false;
+          activeItems.forEach(t => {
+            if (t.status === 'scheduled') {
+              window.androidInterface?.cancelScheduledDownload?.(t.task_id);
+            } else {
+              hadDownloadOrQueued = true;
+              window.androidInterface?.cancelDownloadTask?.(t.task_id);
+            }
+          });
+          if (hadDownloadOrQueued) window.androidInterface?.cancelDownload?.();
+          gQueueTasks = gQueueTasks
+            .filter(t => t.status !== 'scheduled')
+            .map(t => (t.status === 'downloading' || t.status === 'queued') ? { ...t, status: 'cancelled', speed: 'تم الإلغاء' } : t);
+          gActiveHomeTaskId = '';
+          clearHomeProgHideTimer();
+          document.getElementById('homeProgressCard')?.classList.remove('show');
+          saveQueueState(true);
+          toast('تم إلغاء جميع المهام النشطة', 'fas fa-ban');
+        }
+      });
+    }
+
     function retryQueueItem(tid) {
       const old = gQueueTasks.find(t => t.task_id === tid);
       if (!old) return;
@@ -1945,14 +3074,38 @@
       const nextOpt = buildDownloadOption({ ...(old.option || { type: old.type, quality: old.quality }), task_id: undefined }, false);
       enqueueAndStartTask(old.url, nextOpt);
     }
+
     function clearFinishedQueue() {
       gQueueTasks = gQueueTasks.filter(t => t.status === 'downloading' || t.status === 'queued' || t.status === 'scheduled');
       saveQueueState(true);
+      toast('تم مسح السجل المنتهي', 'fas fa-broom');
     }
+
     function openMediaItem(path) { window.androidInterface?.openMediaFile?.(path); }
     function shareMediaItem(path) { window.androidInterface?.shareMediaFile?.(path); }
-    function deleteLibraryFile(path) {
-      if (confirm('حذف الملف؟') && window.androidInterface?.deleteFile?.(path)) renderFilesTab();
+
+    function deleteLibraryFile(path, title) {
+      if (!path) return;
+      openConfirmSheet({
+        title: 'حذف الملف نهائياً',
+        message: `هل تريد حذف «${title || 'هذا الملف'}» من جهازك؟`,
+        confirmText: 'حذف الملف',
+        danger: true,
+        onConfirm: () => {
+          const ok = window.androidInterface?.deleteFile?.(path);
+          if (ok) {
+            if (gCurrentTrackKey && (gCurrentTrackKey === path || gCurrentTrackMeta?.filepath === path || gCurrentTrackMeta?.url === path)) {
+              resetAudioPlayer();
+            }
+            gQueueTasks = gQueueTasks.filter(t => t.filepath !== path);
+            saveQueueState(true);
+            renderFilesTab();
+            toast('تم حذف الملف', 'fas fa-trash');
+          } else {
+            toast('تعذر حذف الملف', 'fas fa-circle-exclamation');
+          }
+        }
+      });
     }
 
     function handleDelegatedMediaAction(e) {
@@ -1961,7 +3114,7 @@
       const act = el.dataset.action;
       if (act === 'open') openMediaItem(el.dataset.path || '');
       else if (act === 'share') shareMediaItem(el.dataset.path || '');
-      else if (act === 'delete-file') deleteLibraryFile(el.dataset.path || '');
+      else if (act === 'delete-file') deleteLibraryFile(el.dataset.path || '', el.dataset.title || '');
       else if (act === 'play-audio') playTrackAt(Number(el.dataset.idx));
       else if (act === 'cancel-q') cancelQueueItem(el.dataset.tid || '', el.dataset.state || '');
       else if (act === 'retry-q') retryQueueItem(el.dataset.tid || '');
@@ -1970,13 +3123,26 @@
     document.getElementById('filesListContainer')?.addEventListener('click', handleDelegatedMediaAction);
     document.getElementById('homeRecentList')?.addEventListener('click', handleDelegatedMediaAction);
 
-    /* Audio Player + Live Mobile Mood Studio (8D / Slowed+Reverb / Bass) + Sleep Timer */
+    /* ========================================================================
+       AUDIO STUDIO + PERSISTENT FLOATING MINI PLAYER + CONTENT:// FALLBACK
+       ======================================================================== */
     let mAudioCtx = null, mSrcNode = null, mBassNode = null, mPanNode = null, mConvNode = null, mDryGain = null, mWetGain = null;
     let m8dTimer = null, m8dPhase = 0, mCurrentMood = 'normal';
     let mSleepEnd = 0, mSleepTimer = null, mSleepIdx = 0;
+    let mAudioLoadingTrack = false;
+    let mFallbackOpenedKey = '';
+
+    function _isContentUriSrc() {
+      const s = String(nativeAudio?.currentSrc || nativeAudio?.src || gCurrentTrackMeta?.url || gCurrentTrackMeta?.filepath || '');
+      return /^content:\/\//i.test(s);
+    }
 
     function _ensureMobileAudioGraph() {
-      if (mAudioCtx) { if (mAudioCtx.state === 'suspended') mAudioCtx.resume().catch(() => {}); return true; }
+      if (_isContentUriSrc()) return false;
+      if (mAudioCtx) {
+        if (mAudioCtx.state === 'suspended') mAudioCtx.resume().catch(() => {});
+        return true;
+      }
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx || !nativeAudio) return false;
       try {
@@ -2008,30 +3174,68 @@
     }
 
     function setMobileAudioMood(mood, silent = false) {
-      mCurrentMood = mood || 'normal';
-      document.querySelectorAll('.mob-mood-pill[data-mood]').forEach(b => b.classList.toggle('active', b.dataset.mood === mCurrentMood));
+      const targetMood = mood || 'normal';
       if (m8dTimer) { clearInterval(m8dTimer); m8dTimer = null; }
+
+      if ((targetMood === '8d' || targetMood === 'bass') && _isContentUriSrc()) {
+        if (!silent) toast('مؤثرات 8D و Bass تتطلب مسار ملف مباشر (تم الإبقاء على الصوت الواضح)', 'fas fa-headphones');
+        if (targetMood !== 'slowed') {
+          mCurrentMood = 'normal';
+          document.querySelectorAll('.mood-pill[data-mood]').forEach(b => b.classList.toggle('active', b.dataset.mood === 'normal'));
+          return;
+        }
+      }
+
+      mCurrentMood = targetMood;
+      document.querySelectorAll('.mood-pill[data-mood]').forEach(b => b.classList.toggle('active', b.dataset.mood === mCurrentMood));
+
       const hasGraph = mCurrentMood === 'normal' ? Boolean(mAudioCtx) : _ensureMobileAudioGraph();
       nativeAudio.playbackRate = 1.0;
       if ('preservesPitch' in nativeAudio) nativeAudio.preservesPitch = true;
       if (hasGraph && mBassNode && mDryGain && mWetGain) {
-        mBassNode.gain.value = 0; mDryGain.gain.value = 1; mWetGain.gain.value = 0;
+        mBassNode.gain.value = 0;
+        mDryGain.gain.value = 1;
+        mWetGain.gain.value = 0;
         if (mPanNode) mPanNode.pan.value = 0;
       }
       if (mCurrentMood === '8d' && hasGraph) {
-        mBassNode.gain.value = 3; mWetGain.gain.value = 0.2; mDryGain.gain.value = 0.88;
-        m8dTimer = setInterval(() => { if (mPanNode) { m8dPhase += 0.05; mPanNode.pan.value = Math.sin(m8dPhase) * 0.88; } }, 55);
+        mBassNode.gain.value = 3;
+        mWetGain.gain.value = 0.2;
+        mDryGain.gain.value = 0.88;
+        m8dTimer = setInterval(() => {
+          if (mPanNode) {
+            m8dPhase += 0.05;
+            mPanNode.pan.value = Math.sin(m8dPhase) * 0.88;
+          }
+        }, 55);
       } else if (mCurrentMood === 'slowed') {
         if ('preservesPitch' in nativeAudio) nativeAudio.preservesPitch = false;
         nativeAudio.playbackRate = 0.86;
-        if (hasGraph) { mBassNode.gain.value = 2.5; mDryGain.gain.value = 0.72; mWetGain.gain.value = 0.42; }
+        if (hasGraph) {
+          mBassNode.gain.value = 2.5;
+          mDryGain.gain.value = 0.72;
+          mWetGain.gain.value = 0.42;
+        }
       } else if (mCurrentMood === 'bass' && hasGraph) {
         mBassNode.gain.value = 9.5;
       }
       if (!silent) {
-        const map = { normal: 'الصوت العادي', '8d': '🎧 تفعيل 8D المحيطي', slowed: '🌊 تفعيل Slowed + Reverb', bass: '🔥 تفعيل Bass عميق' };
-        toast(map[mCurrentMood] || 'الصوت العادي');
+        const map = { normal: 'الصوت العادي', '8d': 'تم تفعيل وضع 8D المحيطي', slowed: 'تم تفعيل Slowed + Reverb', bass: 'تم تفعيل Bass العميق' };
+        toast(map[mCurrentMood] || 'الصوت العادي', 'fas fa-headphones');
       }
+    }
+
+    function stopMobileSleepTimer(silent = true) {
+      if (mSleepTimer) { clearInterval(mSleepTimer); mSleepTimer = null; }
+      mSleepEnd = 0;
+      mSleepIdx = 0;
+      if (nativeAudio) nativeAudio.volume = 1;
+      const btn = document.getElementById('mobSleepBtn');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.innerHTML = '<i class="fas fa-moon"></i> نوم';
+      }
+      if (!silent) toast('تم إيقاف مؤقت النوم', 'fas fa-moon');
     }
 
     function cycleMobileSleepTimer() {
@@ -2041,62 +3245,137 @@
       if (mSleepTimer) { clearInterval(mSleepTimer); mSleepTimer = null; }
       const btn = document.getElementById('mobSleepBtn');
       if (!mins) {
-        mSleepEnd = 0;
-        if (btn) { btn.classList.remove('active'); btn.textContent = '🌙 نوم'; }
-        toast('تم إيقاف مؤقت النوم');
+        stopMobileSleepTimer(false);
         return;
       }
       mSleepEnd = Date.now() + mins * 60000;
       const baseVol = nativeAudio.volume || 1;
       if (btn) btn.classList.add('active');
-      toast(`🌙 سيتوقف الصوت بهدوء بعد ${mins} دقيقة`);
+      toast(`سيتوقف الصوت بهدوء بعد ${mins} دقيقة`, 'fas fa-moon');
       const tick = () => {
         const rem = mSleepEnd - Date.now();
         if (rem <= 0) {
-          clearInterval(mSleepTimer); mSleepTimer = null; mSleepIdx = 0; mSleepEnd = 0;
-          nativeAudio.pause(); nativeAudio.volume = baseVol; _syncAudioPlayingState(false);
-          if (btn) { btn.classList.remove('active'); btn.textContent = '🌙 نوم'; }
-          toast('🌙 تصبح على خير');
+          stopMobileSleepTimer(true);
+          nativeAudio.pause();
+          nativeAudio.volume = baseVol;
+          _syncAudioPlayingState(false);
+          toast('توقف الصوت تلقائياً — تصبح على خير', 'fas fa-moon');
           return;
         }
         if (rem <= 8000 && !nativeAudio.paused) nativeAudio.volume = Math.max(0.02, baseVol * (rem / 8000));
         const m = Math.floor(rem / 60000), s = Math.floor((rem % 60000) / 1000);
-        if (btn) btn.textContent = `🌙 ${m}:${String(s).padStart(2, '0')}`;
+        if (btn) btn.innerHTML = `<i class="fas fa-moon"></i> <span class="tnum">${m}:${String(s).padStart(2, '0')}</span>`;
       };
       tick();
       mSleepTimer = setInterval(tick, 1000);
     }
 
     function _trackKey(t) { return (t && (t.filepath || t.url)) || ''; }
-    function _syncAudioPlayingState(playing) {
-      document.getElementById('musicPlayerBox')?.classList.toggle('is-playing', Boolean(playing));
-      document.getElementById('playPauseIcon').className = playing ? 'fas fa-pause' : 'fas fa-play';
+
+    function syncFloatingMiniPlayerVisibility() {
+      const mini = document.getElementById('floatingMiniPlayer');
+      if (!mini) return;
+      const onFullAudioStudio = document.getElementById('tabFiles')?.classList.contains('active') && gFilesFilter === 'audio';
+      const shouldShow = Boolean(gCurrentTrackKey && !onFullAudioStudio);
+      mini.classList.toggle('show', shouldShow);
+      document.body.classList.toggle('has-mini-player', shouldShow);
     }
+
+    function _syncAudioPlayingState(playing) {
+      const isPlaying = Boolean(playing);
+      document.getElementById('musicPlayerBox')?.classList.toggle('is-playing', isPlaying);
+      document.getElementById('floatingMiniPlayer')?.classList.toggle('is-playing', isPlaying);
+      const ico = document.getElementById('playPauseIcon');
+      if (ico) ico.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+      const mIco = document.getElementById('miniPlayPauseIcon');
+      if (mIco) mIco.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+      syncFloatingMiniPlayerVisibility();
+    }
+
+    function resetAudioPlayer() {
+      if (m8dTimer) { clearInterval(m8dTimer); m8dTimer = null; }
+      stopMobileSleepTimer(true);
+      mAudioLoadingTrack = false;
+      try { nativeAudio.pause(); } catch (_) {}
+      nativeAudio.removeAttribute('src');
+      try { nativeAudio.load(); } catch (_) {}
+      gCurrentTrackKey = '';
+      gCurrentTrackMeta = null;
+      document.getElementById('playerTitle').textContent = 'لم يتم اختيار مقطع';
+      document.getElementById('playerArtist').textContent = 'مكتبة SDN';
+      document.getElementById('miniPlayerTitle').textContent = 'مقطع صوتي';
+      document.getElementById('miniPlayerArtist').textContent = 'مكتبة SDN';
+      document.getElementById('audioSeekRange').value = 0;
+      document.getElementById('audioCurrentTime').textContent = '00:00';
+      document.getElementById('audioTotalDuration').textContent = '00:00';
+      const mf = document.getElementById('miniProgFill');
+      if (mf) mf.style.width = '0%';
+      _syncAudioPlayingState(false);
+    }
+
+    function fallbackOpenCurrentAudioExternally() {
+      const targetPath = gCurrentTrackMeta?.filepath || gCurrentTrackMeta?.url || gCurrentTrackKey;
+      if (!targetPath || mFallbackOpenedKey === targetPath) return;
+      mFallbackOpenedKey = targetPath;
+      if (window.androidInterface?.openMediaFile) {
+        _syncAudioPlayingState(false);
+        window.androidInterface.openMediaFile(targetPath);
+        toast('تم فتح المقطع عبر مشغل النظام', 'fas fa-headphones');
+      } else {
+        _syncAudioPlayingState(false);
+        toast('تعذر تشغيل هذا الملف الصوتي', 'fas fa-circle-exclamation');
+      }
+    }
+
     function playTrackAt(idx) {
       const t = gAudioTracks[idx];
       if (!t) return;
       gCurrentTrackKey = _trackKey(t);
-      document.getElementById('playerTitle').textContent = t.title || 'صوت';
-      document.getElementById('playerArtist').textContent = t.uploader || 'SDN';
+      gCurrentTrackMeta = t;
+      mFallbackOpenedKey = '';
+      const title = t.title || 'صوت';
+      const artist = t.uploader || 'مكتبة SDN';
+      document.getElementById('playerTitle').textContent = title;
+      document.getElementById('playerArtist').textContent = artist;
+      document.getElementById('miniPlayerTitle').textContent = title;
+      document.getElementById('miniPlayerArtist').textContent = artist;
       document.getElementById('audioSeekRange').value = 0;
       document.getElementById('audioCurrentTime').textContent = '00:00';
       document.getElementById('audioTotalDuration').textContent = '00:00';
+      const mf = document.getElementById('miniProgFill');
+      if (mf) mf.style.width = '0%';
+
+      mAudioLoadingTrack = true;
       nativeAudio.src = toPlayableSrc(t.url || t.filepath);
       if (mCurrentMood !== 'normal') setMobileAudioMood(mCurrentMood, true);
-      nativeAudio.play().then(() => _syncAudioPlayingState(true)).catch(() => {
-        _syncAudioPlayingState(false);
-        toast('تعذر تشغيل هذا المقطع');
+      if (document.getElementById('tabFiles')?.classList.contains('active') && gFilesFilter === 'audio') {
+        renderFilesTab();
+      }
+      syncFloatingMiniPlayerVisibility();
+
+      nativeAudio.play().then(() => {
+        mAudioLoadingTrack = false;
+        _syncAudioPlayingState(true);
+      }).catch((err) => {
+        mAudioLoadingTrack = false;
+        if (err && err.name === 'AbortError') return;
+        fallbackOpenCurrentAudioExternally();
       });
     }
+
     function toggleAudioPlayback() {
-      if (!nativeAudio.src) return;
+      if (!nativeAudio.src) {
+        if (gAudioTracks.length > 0) playTrackAt(0);
+        return;
+      }
       if (nativeAudio.paused) {
-        nativeAudio.play().then(() => _syncAudioPlayingState(true)).catch(() => _syncAudioPlayingState(false));
+        nativeAudio.play().then(() => _syncAudioPlayingState(true)).catch(() => fallbackOpenCurrentAudioExternally());
       } else {
         nativeAudio.pause();
         _syncAudioPlayingState(false);
       }
     }
+
     function _findCurrentTrackIdx() {
       if (!gCurrentTrackKey) return -1;
       return gAudioTracks.findIndex(t => _trackKey(t) === gCurrentTrackKey);
@@ -2111,35 +3390,67 @@
       const idx = _findCurrentTrackIdx();
       playTrackAt(((idx < 0 ? 0 : idx) - 1 + gAudioTracks.length) % gAudioTracks.length);
     }
+
     nativeAudio.addEventListener('ended', () => {
       _syncAudioPlayingState(false);
       if (gAudioTracks.length > 1) nextAudioTrack();
     });
     nativeAudio.addEventListener('error', () => {
-      _syncAudioPlayingState(false);
-      toast('تعذر تحميل الملف الصوتي');
+      if (!gCurrentTrackKey) return;
+      if (!mAudioLoadingTrack) fallbackOpenCurrentAudioExternally();
     });
     nativeAudio.addEventListener('timeupdate', () => {
-      if (!nativeAudio.duration) return;
-      document.getElementById('audioSeekRange').value = (nativeAudio.currentTime / nativeAudio.duration) * 100;
+      if (!nativeAudio.duration || !isFinite(nativeAudio.duration)) return;
+      const pct = (nativeAudio.currentTime / nativeAudio.duration) * 100;
+      document.getElementById('audioSeekRange').value = pct;
+      const mf = document.getElementById('miniProgFill');
+      if (mf) mf.style.width = pct + '%';
       const f = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
       document.getElementById('audioCurrentTime').textContent = f(nativeAudio.currentTime);
       document.getElementById('audioTotalDuration').textContent = f(nativeAudio.duration);
     });
     document.getElementById('audioSeekRange').addEventListener('input', e => {
-      if (nativeAudio.duration) nativeAudio.currentTime = (e.target.value / 100) * nativeAudio.duration;
+      if (nativeAudio.duration && isFinite(nativeAudio.duration)) {
+        nativeAudio.currentTime = (e.target.value / 100) * nativeAudio.duration;
+      }
     });
 
-    /* Browser & Share */
+    /* ========================================================================
+       IN-APP BROWSER, SHARE & YOUTUBE LOGIN
+       ======================================================================== */
     function launchSnifferBrowser(targetUrl) {
       const u = normalizeAnyUrl(targetUrl || 'https://www.youtube.com');
       const finalUrl = /^https?:\/\//i.test(u) ? u : ('https://www.google.com/search?q=' + encodeURIComponent(targetUrl || ''));
       if (window.androidInterface?.openInAppBrowser) window.androidInterface.openInAppBrowser(finalUrl);
       else if (window.androidInterface?.openYouTubeBrowser) window.androidInterface.openYouTubeBrowser(finalUrl);
     }
-    window.handleSharedUrl = url => { const c = normalizeAnyUrl(url); if (c) openDownloadSheet(c); };
-    window.onBrowserQuickDownload = url => { const c = normalizeAnyUrl(url); if (c) openDownloadSheet(c); };
-    window.onBrowserSendUrl = url => { const c = normalizeAnyUrl(url); if (c) openDownloadSheet(c); };
+
+    window.handleSharedUrl = url => {
+      const c = normalizeAnyUrl(url);
+      if (c) openDownloadSheet(c);
+    };
+
+    window.onBrowserQuickDownload = (url, quality, mode) => {
+      const c = normalizeAnyUrl(url);
+      if (!c) return;
+      const qRaw = String(quality || '').trim().toLowerCase().replace(/p$/i, '');
+      const mRaw = String(mode || '').trim().toLowerCase();
+      const isAudioPreset = mRaw === 'audio' || ['audio', 'mp3', 'm4a', 'flac', '320', '192'].includes(qRaw);
+      let resolvedMode = isAudioPreset ? 'audio' : (mRaw === 'playlist' ? 'playlist' : 'video');
+      let resolvedQuality = isAudioPreset
+        ? (['320', '192', 'm4a', 'flac'].includes(qRaw) ? qRaw : '320')
+        : (['best', '2160', '1440', '1080', '720', '480', '360'].includes(qRaw) ? qRaw : 'best');
+      openDownloadSheet(c, { mode: resolvedMode, quality: resolvedQuality });
+    };
+
+    window.onBrowserSendUrl = url => {
+      const c = normalizeAnyUrl(url);
+      if (c) {
+        urlInput.value = c;
+        btnClearUrl.classList.add('visible');
+        openDownloadSheet(c);
+      }
+    };
 
     function startYouTubeLogin() { window.androidInterface?.startYouTubeLogin?.(); }
     function logoutYouTube() { window.androidInterface?.logoutYouTube?.(); checkYouTubeStatus(); }
@@ -2147,24 +3458,28 @@
       const chip = document.getElementById('ytLoginChip');
       if (chip && window.androidInterface?.isYouTubeLoggedIn) {
         const ok = window.androidInterface.isYouTubeLoggedIn();
-        chip.textContent = ok ? 'متصل بنجاح ✓' : 'غير متصل — للمحتوى الخاص و+18';
+        chip.textContent = ok ? 'متصل بنجاح' : 'غير متصل — للمحتوى الخاص و+18';
         chip.style.color = ok ? 'var(--green)' : 'var(--sub)';
       }
     }
     window.onYouTubeLoginComplete = () => checkYouTubeStatus();
 
-    /* Batch & Schedule */
+    /* ========================================================================
+       BATCH .TXT & SCHEDULED DOWNLOADS
+       ======================================================================== */
     function openBatchModal() { openSheet('batchModal'); }
     function pickBatchFileAction() { window.androidInterface?.pickBatchTxtFile?.(); }
     window.handleBatchTxtUrls = urls => {
-      if (!Array.isArray(urls) || !urls.length) { toast('لا توجد روابط في الملف'); return; }
+      if (!Array.isArray(urls) || !urls.length) { toast('لا توجد روابط في الملف', 'fas fa-circle-info'); return; }
       const area = document.getElementById('batchTextarea');
       area.value = (area.value ? area.value + '\n' : '') + urls.join('\n');
-      toast(`تم استيراد ${urls.length} رابط`);
+      toast(`تم استيراد ${urls.length} رابط`, 'fas fa-file-import');
     };
+
     function submitBatchQueue() {
-      const urls = (document.getElementById('batchTextarea')?.value || '').split(/\r?\n/).map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
-      if (!urls.length) { toast('أدخل رابطاً واحداً على الأقل'); return; }
+      const area = document.getElementById('batchTextarea');
+      const urls = (area?.value || '').split(/\r?\n/).map(normalizeAnyUrl).filter(u => /^https?:\/\//i.test(u));
+      if (!urls.length) { toast('أدخل رابطاً واحداً على الأقل', 'fas fa-circle-info'); return; }
       const t = document.getElementById('batchTypeSel')?.value || 'video';
       const batchPayload = [];
       const newTasks = [];
@@ -2175,7 +3490,7 @@
         newTasks.push({
           task_id: option.task_id,
           url: u,
-          title: u,
+          title: readableUrlLabel(u) || u,
           type: option.type,
           quality: option.quality,
           status: 'queued',
@@ -2196,39 +3511,82 @@
           window.androidInterface.downloadMedia(item.url, item.optionJson);
         }
       }
+      if (area) area.value = '';
       closeSheet('batchModal');
       switchTab('tabFiles', document.getElementById('navFilesBtn'));
-      toast(`تمت إضافة ${urls.length} رابط إلى الطابور`);
+      toast(`تمت إضافة ${urls.length} رابط إلى الطابور`, 'fas fa-layer-group');
     }
 
     function openScheduleFromSheet() {
       if (!gActiveUrl) return;
       const d = new Date(Date.now() + 10 * 60000);
       d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-      document.getElementById('scheduleTimeInp').value = d.toISOString().slice(0, 16);
+      const inp = document.getElementById('scheduleTimeInp');
+      if (inp) {
+        const minDate = new Date(Date.now() + 60000);
+        minDate.setMinutes(minDate.getMinutes() - minDate.getTimezoneOffset());
+        inp.min = minDate.toISOString().slice(0, 16);
+        inp.value = d.toISOString().slice(0, 16);
+      }
       openSheet('scheduleModal');
     }
+
     function confirmScheduleDownload() {
       const val = document.getElementById('scheduleTimeInp')?.value;
-      const ms = val ? new Date(val).getTime() : (Date.now() + 60000);
-      if (!gActiveUrl || isNaN(ms)) return;
+      const ms = val ? new Date(val).getTime() : NaN;
+      if (!gActiveUrl || !isFinite(ms)) {
+        toast('حدد وقتاً صالحاً للجدولة', 'fas fa-clock');
+        return;
+      }
+      if (ms <= Date.now() + 5000) {
+        toast('اختر وقتاً في المستقبل لجدولة التنزيل', 'fas fa-circle-exclamation');
+        return;
+      }
       const opt = buildDownloadOption({}, true);
-      gQueueTasks.unshift({ task_id: opt.task_id, url: gActiveUrl, title: opt.media_title, status: 'scheduled', percent: 0, speed: new Date(ms).toLocaleString('ar-EG'), option: opt });
+      const displayTitle = opt.media_title || readableUrlLabel(gActiveUrl) || gActiveUrl;
+      gQueueTasks.unshift({
+        task_id: opt.task_id,
+        url: gActiveUrl,
+        title: displayTitle,
+        type: opt.type,
+        quality: opt.quality,
+        status: 'scheduled',
+        percent: 0,
+        speed: new Date(ms).toLocaleString('ar-EG'),
+        filepath: '',
+        option: opt,
+        created_at: Date.now()
+      });
       saveQueueState(true);
       window.androidInterface?.scheduleDownload?.(opt.task_id, gActiveUrl, JSON.stringify(opt), ms);
       closeSheet('scheduleModal');
       gSheetActiveProbeUrl = '';
       closeSheet('downloadSheet');
-      toast('تمت الجدولة بنجاح');
+      toast('تمت جدولة التنزيل بنجاح', 'fas fa-clock');
     }
+
     window.onScheduledTaskStarted = tid => {
       const t = gQueueTasks.find(x => x.task_id === tid);
-      if (t) { t.status = 'downloading'; t.speed = 'بدأ الموعد المجدول'; saveQueueState(true); }
+      if (t) {
+        t.status = 'downloading';
+        t.speed = 'بدأ الموعد المجدول';
+        saveQueueState(true);
+        showHomeProgressForTask(t);
+      }
     };
 
-    /* Pickers & Clipboard */
+    /* ========================================================================
+       PICKERS & DISMISSIBLE CLIPBOARD BANNER
+       ======================================================================== */
     function pickSaveFolder() { window.androidInterface?.pickFolder?.(); }
-    window.handleSelectedFolder = path => { if (path) { document.getElementById('savePathLabel').textContent = path; saveSettingsState(); } };
+    window.handleSelectedFolder = path => {
+      if (path) {
+        document.getElementById('savePathLabel').textContent = path;
+        saveSettingsState();
+        toast('تم تحديث مجلد الحفظ', 'fas fa-folder');
+      }
+    };
+
     function pickCookieFileAction() { window.androidInterface?.pickCookieFile?.(); }
     function clearCookieFileAction() {
       gCookiePath = '';
@@ -2236,7 +3594,7 @@
       const clrBtn = document.getElementById('btnClearCookieFile');
       if (clrBtn) clrBtn.style.display = 'none';
       saveSettingsState();
-      toast('تم مسح ملف الكوكيز المخصص');
+      toast('تم مسح ملف الكوكيز المخصص', 'fas fa-trash');
     }
     window.handleCookieFileSelected = path => {
       if (path) {
@@ -2245,12 +3603,14 @@
         const clrBtn = document.getElementById('btnClearCookieFile');
         if (clrBtn) clrBtn.style.display = 'inline-flex';
         saveSettingsState();
-        toast('تم حفظ الكوكيز');
+        toast('تم حفظ ملف الكوكيز', 'fas fa-circle-check');
       }
     };
     function openSystemDownloadsFolder() { window.androidInterface?.openDownloads?.(); }
 
     let gLastClipShown = '';
+    let gDismissedClipUrl = '';
+
     async function checkClipboardSmart(manual = false) {
       if (!manual && !document.getElementById('clipboardAutoSwitch')?.checked) return;
       let clip = '';
@@ -2259,19 +3619,28 @@
         if (!clip && manual && navigator.clipboard?.readText) clip = await navigator.clipboard.readText();
       } catch (_) {}
       const clean = normalizeAnyUrl(clip);
-      if (clean && /^https?:\/\//i.test(clean) && (manual || clean !== gLastClipShown)) {
+      if (clean && /^https?:\/\//i.test(clean) && (manual || (clean !== gLastClipShown && clean !== gDismissedClipUrl))) {
         gLastClipShown = clean;
         document.getElementById('clipBannerUrl').textContent = clean;
         document.getElementById('clipBanner').classList.add('show');
       }
     }
+
     function useClipboardBannerUrl() {
       const u = document.getElementById('clipBannerUrl').textContent;
       document.getElementById('clipBanner').classList.remove('show');
       if (u) openDownloadSheet(u);
     }
 
-    /* 1-Tap Self Update */
+    function dismissClipboardBanner() {
+      const u = document.getElementById('clipBannerUrl')?.textContent || '';
+      if (u) gDismissedClipUrl = u;
+      document.getElementById('clipBanner')?.classList.remove('show');
+    }
+
+    /* ========================================================================
+       INLINE SELF-UPDATER (HOME + SETTINGS SYNC & CLEAN RECOVERY)
+       ======================================================================== */
     let gUpdateDownloadUrl = '';
     let gUpdateSha256 = '';
     let gUpdateTag = '';
@@ -2285,6 +3654,39 @@
         if (d !== 0) return d;
       }
       return 0;
+    }
+
+    function setInlineUpdateUI({ show = false, pct = 0, title = '', msg = '', isError = false, showRetry = false }) {
+      const homeCard = document.getElementById('homeUpdateCard');
+      const homeFill = document.getElementById('homeUpdateFill');
+      const homePct = document.getElementById('homeUpdatePct');
+      const homeTitle = document.getElementById('homeUpdateTitle');
+      const homeMsg = document.getElementById('homeUpdateMsg');
+      const homeRetry = document.getElementById('homeUpdateRetryBtn');
+
+      const setWrap = document.getElementById('updateProgWrap');
+      const setFill = document.getElementById('updateProgFill');
+      const setTxt = document.getElementById('updateProgTxt');
+
+      if (homeCard) {
+        homeCard.classList.toggle('show', Boolean(show));
+        homeCard.classList.toggle('is-error', Boolean(isError));
+      }
+      if (homeTitle && title) homeTitle.textContent = title;
+      if (homeFill) homeFill.style.width = `${pct}%`;
+      if (homePct) {
+        homePct.textContent = isError ? 'فشل' : `${Math.round(pct)}%`;
+        homePct.className = 'status-chip tnum ' + (isError ? 'stopped' : (pct >= 100 ? 'done' : 'active'));
+      }
+      if (homeMsg) homeMsg.textContent = msg || '';
+      if (homeRetry) homeRetry.style.display = showRetry ? 'inline-flex' : 'none';
+
+      if (setWrap) setWrap.style.display = show ? 'block' : 'none';
+      if (setFill) setFill.style.width = `${pct}%`;
+      if (setTxt) {
+        setTxt.textContent = msg || '';
+        setTxt.style.color = isError ? 'var(--red)' : 'var(--cobalt-bright)';
+      }
     }
 
     async function checkMobileAppUpdate(manual = false) {
@@ -2322,21 +3724,21 @@
         gUpdateSha256 = apkSha;
         if (hdrBtn) hdrBtn.style.display = 'inline-flex';
         if (hdrTxt) hdrTxt.textContent = `تحديث v${latestTag}`;
-        if (statusLbl) statusLbl.textContent = `يتوفر تحديث v${latestTag}`;
+        if (statusLbl) statusLbl.textContent = `يتوفر إصدار v${latestTag}`;
         if (meBtn) meBtn.textContent = `حدّث الآن v${latestTag}`;
-        toast(`يتوفر تحديث جديد v${latestTag}`);
+        toast(`يتوفر تحديث جديد v${latestTag}`, 'fas fa-cloud-arrow-down');
         return true;
       }
       if (fetchFailed) {
         if (statusLbl) statusLbl.textContent = `SDN Ultra v${CURRENT_VERSION} — تعذر الاتصال`;
         if (meBtn) meBtn.textContent = 'إعادة الفحص';
-        if (manual) toast('تعذر الاتصال للتحقق من التحديثات');
+        if (manual) toast('تعذر الاتصال للتحقق من التحديثات', 'fas fa-circle-exclamation');
         return false;
       }
       if (hdrBtn) hdrBtn.style.display = 'none';
-      if (statusLbl) statusLbl.textContent = `SDN Ultra v${CURRENT_VERSION} (محدّث)`;
+      if (statusLbl) statusLbl.textContent = `SDN Ultra v${CURRENT_VERSION} (أحدث إصدار)`;
       if (meBtn) meBtn.textContent = 'فحص التحديث';
-      if (manual) toast(`تستخدم أحدث إصدار v${CURRENT_VERSION}`);
+      if (manual) toast(`تستخدم أحدث إصدار v${CURRENT_VERSION}`, 'fas fa-circle-check');
       return false;
     }
 
@@ -2345,17 +3747,37 @@
       if (!gUpdateDownloadUrl) { checkMobileAppUpdate(true); return; }
       if (window.androidInterface?.downloadUpdate) {
         gUpdateBusy = true;
-        document.getElementById('updateProgWrap').style.display = 'block';
-        document.getElementById('updateProgTxt').textContent = `جاري تنزيل التحديث v${gUpdateTag} (يكتمل في الخلفية وسيصلك إشعار للتثبيت)...`;
+        const hdrTxt = document.getElementById('mobileUpdateBtnTxt');
+        const meBtn = document.getElementById('btnDirectUpdate');
+        if (hdrTxt) hdrTxt.textContent = '0%';
+        if (meBtn) meBtn.textContent = 'جاري التنزيل...';
+        setInlineUpdateUI({
+          show: true,
+          pct: 2,
+          title: `تحديث SDN Ultra v${gUpdateTag}`,
+          msg: 'جاري تنزيل التحديث في الخلفية...',
+          isError: false,
+          showRetry: false
+        });
         const ok = window.androidInterface.downloadUpdate(gUpdateDownloadUrl, gUpdateSha256 || '');
         if (!ok) {
           gUpdateBusy = false;
-          toast('تعذر بدء التحديث');
+          if (hdrTxt) hdrTxt.textContent = `إعادة التحديث`;
+          if (meBtn) meBtn.textContent = 'إعادة المحاولة';
+          setInlineUpdateUI({
+            show: true,
+            pct: 0,
+            title: `تعذر بدء التحديث v${gUpdateTag}`,
+            msg: 'تأكد من اتصال الإنترنت ثم أعد المحاولة',
+            isError: true,
+            showRetry: true
+          });
+          toast('تعذر بدء التحديث', 'fas fa-circle-exclamation');
         } else {
-          toast('بدأ تنزيل التحديث بالخلفية — يمكنك الخروج وسيصلك إشعار للتثبيت');
+          toast('بدأ تنزيل التحديث في الخلفية', 'fas fa-cloud-arrow-down');
         }
       } else {
-        window.open(gUpdateDownloadUrl, '_blank');
+        window.open(gUpdateDownloadUrl, '_blank', 'noopener,noreferrer');
       }
     }
 
@@ -2369,35 +3791,82 @@
 
     window.onUpdateProgress = function(payload) {
       if (!payload) return;
-      const wrap = document.getElementById('updateProgWrap');
-      const fill = document.getElementById('updateProgFill');
-      const txt = document.getElementById('updateProgTxt');
+      const hdrBtn = document.getElementById('mobileUpdateBtn');
       const hdrTxt = document.getElementById('mobileUpdateBtnTxt');
+      const meBtn = document.getElementById('btnDirectUpdate');
+
       if (payload.status === 'downloading') {
-        if (wrap) wrap.style.display = 'block';
         const pct = Math.max(0, Math.min(100, Number(payload.pct || 0)));
-        if (fill) fill.style.width = pct + '%';
-        if (txt) txt.textContent = `جاري تنزيل التحديث... ${pct}%`;
+        if (hdrBtn) hdrBtn.style.display = 'inline-flex';
         if (hdrTxt) hdrTxt.textContent = `${pct}%`;
+        if (meBtn) meBtn.textContent = `${pct}%`;
+        setInlineUpdateUI({
+          show: true,
+          pct: pct,
+          title: gUpdateTag ? `تحديث SDN Ultra v${gUpdateTag}` : 'تحديث التطبيق',
+          msg: `جاري تنزيل التحديث... ${pct}%`,
+          isError: false,
+          showRetry: false
+        });
       } else if (payload.status === 'complete') {
         gUpdateBusy = false;
-        if (fill) fill.style.width = '100%';
-        if (txt) txt.textContent = 'اكتمل التنزيل — جاري فتح التثبيت...';
-        const hdrBtn = document.getElementById('mobileUpdateBtn');
-        if (hdrBtn) hdrBtn.style.display = 'none';
-        toast('اختر «تثبيت» لتحديث التطبيق');
+        if (hdrBtn) hdrBtn.style.display = 'inline-flex';
+        if (hdrTxt) hdrTxt.textContent = gUpdateTag ? `تثبيت v${gUpdateTag}` : 'تثبيت التحديث';
+        if (meBtn) meBtn.textContent = 'تثبيت الآن';
+        setInlineUpdateUI({
+          show: true,
+          pct: 100,
+          title: gUpdateTag ? `التحديث v${gUpdateTag} جاهز` : 'اكتمل تنزيل التحديث',
+          msg: 'اختر «تثبيت» عند ظهور النافذة — أو اضغط الزر لإعادة فتح المثبّت',
+          isError: false,
+          showRetry: false
+        });
+        toast('اختر «تثبيت» لتحديث التطبيق', 'fas fa-circle-check');
       } else if (payload.status === 'error') {
         gUpdateBusy = false;
-        if (txt) txt.textContent = payload.error || 'فشل التنزيل';
-        toast(payload.error || 'تعذر تنزيل التحديث');
+        if (hdrBtn) hdrBtn.style.display = 'inline-flex';
+        if (hdrTxt) hdrTxt.textContent = 'إعادة التحديث';
+        if (meBtn) meBtn.textContent = 'إعادة المحاولة';
+        setInlineUpdateUI({
+          show: true,
+          pct: 0,
+          title: 'تعذر تنزيل التحديث',
+          msg: payload.error || 'حدث خطأ أثناء التنزيل — أعد المحاولة',
+          isError: true,
+          showRetry: true
+        });
+        toast(payload.error || 'تعذر تنزيل التحديث', 'fas fa-circle-exclamation');
       }
     };
+
+    /* ========================================================================
+       STARTUP, PWA SHORTCUT PARAMS & SERVICE WORKER
+       ======================================================================== */
+    function handleStartupQueryParams() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const tab = String(params.get('tab') || '').toLowerCase();
+        if (tab === 'music') {
+          openAudioStudioTab();
+        } else if (tab === 'files') {
+          switchTab('tabFiles', document.getElementById('navFilesBtn'));
+        } else if (tab === 'settings') {
+          switchTab('tabSettings', document.getElementById('navSettingsBtn'));
+        } else if (tab === 'home') {
+          switchTab('tabHome', document.getElementById('navHomeBtn'));
+        }
+      } catch (_) {}
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
       loadSettingsState();
       saveQueueState(true);
+      initSheetSwipeGestures();
       const verTag = document.getElementById('hdrVerTag');
       if (verTag) verTag.textContent = 'v' + CURRENT_VERSION;
+
+      handleStartupQueryParams();
+
       if (window.androidInterface?.getSharedUrl) {
         const shared = window.androidInterface.getSharedUrl();
         if (shared) window.handleSharedUrl(shared);
@@ -2406,6 +3875,16 @@
         window.handleSharedUrl(window.pendingSharedUrl);
         window.pendingSharedUrl = null;
       }
+
+      if (
+        'serviceWorker' in navigator &&
+        window.__SDN_BRIDGE_EMULATOR__ === true &&
+        !window.Capacitor &&
+        /^https?:$/i.test(window.location.protocol)
+      ) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      }
+
       setTimeout(() => checkClipboardSmart(false), 600);
       setTimeout(() => checkMobileAppUpdate(false), 1200);
       window.addEventListener('focus', () => checkClipboardSmart(false));

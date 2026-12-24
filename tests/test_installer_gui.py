@@ -336,5 +336,30 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertEqual(calls, [1])
         self.assertTrue(os.path.isdir(os.path.join(self.temp_dir.name, "Test Mix")))
 
+    def test_v1099_trusted_html_ytdlp_version_gate_and_no_idm_branding(self):
+        import main
+        import downloader
+
+        # 1. Zero .innerHTML assignments in YouTube injected script (TrustedHTML CSP safety!)
+        self.assertNotIn(".innerHTML", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
+        self.assertIn("sdnBarOpenBtn", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
+
+        # 2. Version comparison prevents stale yt_dlp_update from downgrading newer bundled yt_dlp
+        self.assertLess(
+            downloader._parse_ver_nums("2026.12.06"),
+            downloader._parse_ver_nums("2026.12.12"),
+        )
+        # 3. _common_ydl_options must NOT force player_skip=['configs'] (avoids yt-dlp UnboundLocalError)
+        opts = downloader._common_ydl_options()
+        self.assertNotIn("extractor_args", opts)
+
+        # 4. Zero third-party "IDM" user-facing branding in setup page & extension manifests
+        html_setup = main._render_extension_setup_html("C:\\ext", "Google Chrome", "chrome://extensions", "nonce")
+        self.assertNotIn("IDM", html_setup)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for rel in ("extension/manifest.json", "extension/manifest.firefox.json", "extension/install.html"):
+            txt = open(os.path.join(root, rel), encoding="utf-8").read()
+            self.assertNotIn("IDM", txt, f"IDM branding leaked in {rel}")
+
 if __name__ == '__main__':
     unittest.main()

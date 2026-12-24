@@ -36,12 +36,20 @@ public class DownloadForegroundService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null) {
-            stopSelf();
-            return START_NOT_STICKY;
-        }
-        String action = intent.getAction();
-        if (ACTION_STOP.equals(action)) {
+        String action = intent != null ? intent.getAction() : null;
+        if (intent == null || ACTION_STOP.equals(action)) {
+            if (!foregroundStarted && Build.VERSION.SDK_INT >= 26) {
+                Notification placeholder = buildNotification("SDN Downloader", "جاري الإنهاء...", -1);
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        startForeground(NOTIFICATION_ID, placeholder, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                    } else {
+                        startForeground(NOTIFICATION_ID, placeholder);
+                    }
+                    foregroundStarted = true;
+                } catch (Exception ignored) {
+                }
+            }
             stopSelf();
             return START_NOT_STICKY;
         }

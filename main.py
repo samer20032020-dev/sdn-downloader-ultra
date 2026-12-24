@@ -768,30 +768,29 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         var effectiveTitle = title || (mode === 'playlist_all' ? getPlaylistTitle() : '') || getVideoTitle();
         var ctx = getMediaContext();
         var targetUrl = (mode === 'single' && ctx && ctx.singleUrl) ? ctx.singleUrl : url;
-        showToast('⚡ بدء تنزيل: ' + (effectiveTitle ? (effectiveTitle.length > 30 ? effectiveTitle.slice(0, 30) + '...' : effectiveTitle) : label), 'info');
-        var txt = document.getElementById('sdnPanelText');
-        var panel = document.getElementById('sdn-idm-panel');
-        if (txt) txt.textContent = effectiveTitle ? ('🎵 ' + (effectiveTitle.length > 20 ? effectiveTitle.slice(0, 20) + '...' : effectiveTitle)) : '⚡ بدء التنزيل...';
-        if (panel) {
-            panel.style.background = 'rgba(59, 130, 246, 0.95)';
-            panel.style.borderColor = '#60a5fa';
-        }
-        if (window.updateSdnBrowserProgress) {
-            var initialCount = (mode === 'playlist_all') ? 50 : 1;
-            window.updateSdnBrowserProgress(0, 1, initialCount, '⚡ جاري الاتصال بالمحرك...', effectiveTitle);
-        }
 
+        // ALWAYS dispatch IPC FIRST so no DOM/CSP quirk can ever block a real download!
         sdnCall('download_url', [targetUrl, quality, mode, false, effectiveTitle])
-            .then(function(res) {
-                if (res && res.duplicate) {
-                    if (window.resetSdnBrowserProgress) window.resetSdnBrowserProgress('⚠️ هذا المقطع تم تنزيله مسبقاً وهو موجود بجهازك');
-                } else if (res && res.busy) {
-                    if (window.resetSdnBrowserProgress) window.resetSdnBrowserProgress('⚠️ هناك عملية تنزيل جارية بالفعل، انتظر لحظات');
-                }
-            })
             .catch(function(err) {
                 console.error('Download bridge error:', err);
             });
+
+        try {
+            showToast('جاري بدء تنزيل: ' + (effectiveTitle ? (effectiveTitle.length > 34 ? effectiveTitle.slice(0, 34) + '...' : effectiveTitle) : label), 'info');
+            var txt = document.getElementById('sdnPanelText');
+            var panel = document.getElementById('sdn-idm-panel');
+            if (txt) txt.textContent = effectiveTitle ? ('🎵 ' + (effectiveTitle.length > 20 ? effectiveTitle.slice(0, 20) + '...' : effectiveTitle)) : 'جاري البدء...';
+            if (panel) {
+                panel.style.background = 'rgba(37, 99, 235, 0.96)';
+                panel.style.borderColor = '#60a5fa';
+            }
+            if (window.updateSdnBrowserProgress) {
+                var initialCount = (mode === 'playlist_all') ? 0 : 1;
+                window.updateSdnBrowserProgress(0, 1, initialCount, 'جاري الاتصال بالمحرك...', effectiveTitle, null, mode === 'playlist_all');
+            }
+        } catch (uiErr) {
+            console.warn('HUD update notice:', uiErr);
+        }
     }
 
     function populateMenu(ctx) {
@@ -1134,44 +1133,91 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         if (!bar) {
             var parent = document.body || document.documentElement;
             if (!parent) return null;
+            // 100% TrustedHTML-safe DOM construction (ZERO innerHTML — works under YouTube strict CSP!)
             bar = createEl('div', 'sdn-bottom-dl-bar');
-            bar.innerHTML = [
-                '<div class="sdn-dl-bar-top">',
-                '  <div class="sdn-dl-bar-title" id="sdnBarTitle">⚡ جاري التحضير...</div>',
-                '  <div class="sdn-dl-bar-stats"><span id="sdnBarSpeed"></span><span id="sdnBarPct">0%</span></div>',
-                '</div>',
-                '<div class="sdn-dl-bar-progress-container">',
-                '  <div class="sdn-dl-bar-progress-fill" id="sdnBarFill"></div>',
-                '</div>',
-                '<div class="sdn-dl-bar-bottom">',
-                '  <div class="sdn-dl-bar-counter" id="sdnBarCounter">⚡ جاري الاتصال بالخادم...</div>',
-                '  <div class="sdn-dl-bar-actions" id="sdnBarActions">',
-                '    <button class="sdn-dl-btn-cancel" id="sdnBarCancelBtn">🛑 إيقاف</button>',
-                '  </div>',
-                '</div>'
-            ].join('');
-            parent.appendChild(bar);
 
-            var cancelBtn = document.getElementById('sdnBarCancelBtn');
-            if (cancelBtn) {
-                cancelBtn.onclick = function(e) {
-                    e.stopPropagation();
-                    if (window.resetSdnBrowserProgress) window.resetSdnBrowserProgress('🛑 تم إيقاف التنزيل فورياً');
-                    sdnCall('cancel_download', []);
-                    cancelBtn.disabled = true;
-                    cancelBtn.style.opacity = '0.5';
-                };
-            }
+            var topRow = createEl('div', '', '');
+            topRow.className = 'sdn-dl-bar-top';
+
+            var titleEl = createEl('div', 'sdnBarTitle', '', 'جاري التحضير...');
+            titleEl.className = 'sdn-dl-bar-title';
+
+            var statsEl = createEl('div', '', '');
+            statsEl.className = 'sdn-dl-bar-stats';
+            var speedEl = createEl('span', 'sdnBarSpeed', '', '');
+            var pctEl = createEl('span', 'sdnBarPct', '', '0%');
+            statsEl.appendChild(speedEl);
+            statsEl.appendChild(pctEl);
+
+            topRow.appendChild(titleEl);
+            topRow.appendChild(statsEl);
+
+            var progWrap = createEl('div', '', '');
+            progWrap.className = 'sdn-dl-bar-progress-container';
+            var progFill = createEl('div', 'sdnBarFill', '');
+            progFill.className = 'sdn-dl-bar-progress-fill';
+            progWrap.appendChild(progFill);
+
+            var bottomRow = createEl('div', '', '');
+            bottomRow.className = 'sdn-dl-bar-bottom';
+            var counterEl = createEl('div', 'sdnBarCounter', '', 'جاري الاتصال بالمحرك...');
+            counterEl.className = 'sdn-dl-bar-counter';
+
+            var actionsEl = createEl('div', 'sdnBarActions', '');
+            actionsEl.className = 'sdn-dl-bar-actions';
+
+            var openBtn = createEl('button', 'sdnBarOpenBtn', 'background:rgba(59,130,246,0.18); color:#93c5fd; border:1px solid rgba(96,165,250,0.35); border-radius:8px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;', '📂 فتح المجلد');
+            openBtn.onclick = function(e) {
+                e.stopPropagation();
+                sdnCall('open_folder', [window.__sdn_active_folder || null]);
+            };
+
+            var cancelBtn = createEl('button', 'sdnBarCancelBtn', '', '🛑 إيقاف');
+            cancelBtn.className = 'sdn-dl-btn-cancel';
+            cancelBtn.onclick = function(e) {
+                e.stopPropagation();
+                sdnCall('cancel_download', []);
+                cancelBtn.disabled = true;
+                cancelBtn.style.opacity = '0.5';
+                if (window.resetSdnBrowserProgress) window.resetSdnBrowserProgress('🛑 تم إيقاف التنزيل فورياً');
+            };
+
+            var closeBtn = createEl('button', 'sdnBarCloseBtn', 'background:rgba(255,255,255,0.12); color:#e2e8f0; border:none; border-radius:8px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer; display:none;', '✕');
+            closeBtn.onclick = function(e) {
+                e.stopPropagation();
+                bar.style.display = 'none';
+                var t = document.getElementById('sdn-toast');
+                if (t) t.style.bottom = '26px';
+            };
+
+            actionsEl.appendChild(openBtn);
+            actionsEl.appendChild(cancelBtn);
+            actionsEl.appendChild(closeBtn);
+
+            bottomRow.appendChild(counterEl);
+            bottomRow.appendChild(actionsEl);
+
+            bar.appendChild(topRow);
+            bar.appendChild(progWrap);
+            bar.appendChild(bottomRow);
+            parent.appendChild(bar);
         }
         return bar;
     }
 
-    window.updateSdnBrowserProgress = function(percent, pIndex, pCount, speedStr, itemTitle) {
+    window.updateSdnBrowserProgress = function(percent, pIndex, pCount, speedStr, itemTitle, folderPath, forcePlaylist) {
+        clearTimeout(window.__sdn_bar_timer);
+        clearTimeout(window.__sdn_panel_timer);
+        if (folderPath) window.__sdn_active_folder = folderPath;
+
         var bar = ensureBottomBar();
         if (bar) {
             bar.style.display = 'flex';
-            bar.style.borderColor = 'rgba(59, 130, 246, 0.6)';
-            bar.style.boxShadow = '0 14px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(59, 130, 246, 0.25)';
+            bar.style.borderColor = 'rgba(59, 130, 246, 0.52)';
+            bar.style.boxShadow = '0 14px 36px rgba(0, 0, 0, 0.72)';
+
+            var t = document.getElementById('sdn-toast');
+            if (t) t.style.bottom = '118px';
 
             var titleEl = document.getElementById('sdnBarTitle');
             var speedEl = document.getElementById('sdnBarSpeed');
@@ -1179,38 +1225,52 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             var fillEl = document.getElementById('sdnBarFill');
             var counterEl = document.getElementById('sdnBarCounter');
             var cancelBtn = document.getElementById('sdnBarCancelBtn');
+            var openBtn = document.getElementById('sdnBarOpenBtn');
+            var closeBtn = document.getElementById('sdnBarCloseBtn');
 
             if (cancelBtn) {
                 cancelBtn.disabled = false;
                 cancelBtn.style.opacity = '1';
                 cancelBtn.style.display = 'inline-flex';
             }
+            if (openBtn) {
+                openBtn.style.display = 'inline-flex';
+                openBtn.style.background = 'rgba(59,130,246,0.18)';
+                openBtn.style.color = '#93c5fd';
+            }
+            if (closeBtn) closeBtn.style.display = 'none';
 
             var numPct = Math.max(0, Math.min(100, parseFloat(percent) || 0));
+            var curIdx = parseInt(pIndex, 10) || 1;
+            var total = parseInt(pCount, 10) || 0;
+            var isPl = Boolean(forcePlaylist || total > 1 || curIdx > 1);
 
-            var isPl = Boolean((pCount && pCount > 1) || (pIndex && pIndex > 1));
             if (isPl) {
-                var curIdx = parseInt(pIndex) || 1;
-                var total = parseInt(pCount) || (curIdx > 1 ? curIdx + 1 : 50);
-                var downloaded = Math.max(0, curIdx - 1);
-                var remaining = Math.max(0, total - downloaded);
-                var overallPct = Math.max(1, Math.min(100, Math.round(numPct)));
-
-                if (titleEl) titleEl.textContent = (itemTitle ? '🎵 ' + itemTitle : 'قائمة التشغيل (' + curIdx + '/' + total + ')');
+                var overallPct = Math.max(0, Math.min(100, Math.round(numPct)));
+                var cleanTrack = itemTitle ? ('🎵 الآن: ' + itemTitle) : ('قائمة التشغيل (' + curIdx + (total > 1 ? '/' + total : '') + ')');
+                if (titleEl) titleEl.textContent = cleanTrack;
                 if (speedEl) speedEl.textContent = speedStr ? speedStr + ' • ' : '';
                 if (pctEl) pctEl.textContent = overallPct + '%';
                 if (fillEl) {
-                    fillEl.style.width = overallPct + '%';
-                    fillEl.style.background = 'linear-gradient(90deg, #3b82f6, #06b6d4, #10b981)';
+                    fillEl.style.width = Math.max(2, overallPct) + '%';
+                    fillEl.style.background = 'linear-gradient(90deg, #2563eb, #38bdf8)';
                 }
-                if (counterEl) counterEl.textContent = 'تم تنزيل: ' + downloaded + ' من ' + total + ' مقطع | المتبقي: ' + remaining + ' مقطع';
+                if (counterEl) {
+                    if (total > 1) {
+                        var doneCnt = Math.max(0, curIdx - 1);
+                        var remCnt = Math.max(0, total - doneCnt);
+                        counterEl.textContent = 'المقطع ' + curIdx + ' من ' + total + '  •  اكتمل ' + doneCnt + '  •  متبقي ' + remCnt;
+                    } else {
+                        counterEl.textContent = 'جاري تجهيز قائمة التشغيل وتنزيل المقطع رقم ' + curIdx + '...';
+                    }
+                }
             } else {
-                if (titleEl) titleEl.textContent = (itemTitle ? '📥 ' + itemTitle : 'جاري التنزيل المباشر...');
+                if (titleEl) titleEl.textContent = itemTitle ? ('🎵 ' + itemTitle) : 'جاري التنزيل المباشر...';
                 if (speedEl) speedEl.textContent = speedStr ? speedStr + ' • ' : '';
                 if (pctEl) pctEl.textContent = Math.round(numPct) + '%';
                 if (fillEl) {
-                    fillEl.style.width = numPct + '%';
-                    fillEl.style.background = 'linear-gradient(90deg, #3b82f6, #06b6d4, #10b981)';
+                    fillEl.style.width = Math.max(2, numPct) + '%';
+                    fillEl.style.background = 'linear-gradient(90deg, #2563eb, #38bdf8)';
                 }
                 if (counterEl) counterEl.textContent = 'جاري التنزيل والمعالجة الفورية...';
             }
@@ -1220,74 +1280,99 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         var txt = document.getElementById('sdnPanelText');
         if (txt) {
             var roundPct = Math.round(percent || 0);
-            if (pIndex && pCount) {
-                var shortT = itemTitle ? ('🎵 ' + (itemTitle.length > 15 ? itemTitle.slice(0, 15) + '..' : itemTitle) + ' ') : '';
-                txt.textContent = shortT + '(' + pIndex + '/' + pCount + ') ' + roundPct + '%';
+            var hasMulti = (parseInt(pCount, 10) || 0) > 1;
+            if (hasMulti) {
+                var shortT = itemTitle ? ((itemTitle.length > 16 ? itemTitle.slice(0, 16) + '..' : itemTitle) + ' ') : '';
+                txt.textContent = shortT + '(' + (pIndex || 1) + '/' + pCount + ') ' + roundPct + '%';
             } else {
-                var shortT = itemTitle ? ('🎵 ' + (itemTitle.length > 20 ? itemTitle.slice(0, 20) + '..' : itemTitle) + ' ') : '📥 ';
-                txt.textContent = shortT + roundPct + '%';
+                var shortS = itemTitle ? ((itemTitle.length > 20 ? itemTitle.slice(0, 20) + '..' : itemTitle) + ' ') : '';
+                txt.textContent = shortS + roundPct + '%';
             }
         }
         if (panel) {
-            panel.style.background = 'rgba(16, 185, 129, 0.95)';
-            panel.style.borderColor = '#34d399';
-            panel.style.boxShadow = '0 0 16px rgba(52, 211, 153, 0.6)';
+            panel.style.background = 'rgba(29, 78, 216, 0.96)';
+            panel.style.borderColor = '#60a5fa';
+            panel.style.boxShadow = '0 6px 20px rgba(37, 99, 235, 0.35)';
         }
     };
 
     window.resetSdnBrowserProgress = function(doneMsg, folderPath) {
+        if (folderPath) window.__sdn_active_folder = folderPath;
+        clearTimeout(window.__sdn_bar_timer);
+        clearTimeout(window.__sdn_panel_timer);
+
         var bar = document.getElementById('sdn-bottom-dl-bar');
+        var isWarn = Boolean(doneMsg && doneMsg.indexOf('⚠️') !== -1);
+        var isErrOrStop = Boolean(doneMsg && (doneMsg.indexOf('🛑') !== -1 || doneMsg.indexOf('❌') !== -1));
+
         if (bar) {
             var titleEl = document.getElementById('sdnBarTitle');
             var speedEl = document.getElementById('sdnBarSpeed');
             var pctEl = document.getElementById('sdnBarPct');
             var fillEl = document.getElementById('sdnBarFill');
             var counterEl = document.getElementById('sdnBarCounter');
-            var actionsEl = document.getElementById('sdnBarActions');
+            var cancelBtn = document.getElementById('sdnBarCancelBtn');
+            var openBtn = document.getElementById('sdnBarOpenBtn');
+            var closeBtn = document.getElementById('sdnBarCloseBtn');
 
-            if (doneMsg && doneMsg.indexOf('🛑') === -1 && doneMsg.indexOf('❌') === -1) {
-                bar.style.borderColor = 'rgba(16, 185, 129, 0.7)';
-                bar.style.boxShadow = '0 14px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(16, 185, 129, 0.4)';
+            if (cancelBtn) cancelBtn.style.display = 'none';
+            if (closeBtn) closeBtn.style.display = 'inline-flex';
+            if (speedEl) speedEl.textContent = '';
+
+            if (doneMsg && !isErrOrStop && !isWarn) {
+                bar.style.display = 'flex';
+                bar.style.borderColor = 'rgba(16, 185, 129, 0.65)';
                 if (titleEl) titleEl.textContent = doneMsg;
-                if (speedEl) speedEl.textContent = '';
-                if (pctEl) pctEl.textContent = '100% 🎉';
+                if (pctEl) pctEl.textContent = '100%';
                 if (fillEl) {
                     fillEl.style.width = '100%';
                     fillEl.style.background = '#10b981';
                 }
-                if (counterEl) counterEl.textContent = '🎉 اكتمل التنزيل بنجاح وتم حفظ الملفات في المجلد!';
-
-                if (actionsEl) {
-                    actionsEl.innerHTML = '';
-                    var openBtn = createEl('button', '', 'background:#10b981; color:#ffffff; border:none; border-radius:6px; padding:4px 12px; font-size:11.5px; font-weight:700; cursor:pointer;', '📁 فتح المجلد');
-                    openBtn.onclick = function(e) {
-                        e.stopPropagation();
-                        sdnCall('open_folder', [folderPath || null]);
-                    };
-                    actionsEl.appendChild(openBtn);
-
-                    var closeBtn = createEl('button', '', 'background:rgba(255,255,255,0.18); color:#ffffff; border:none; border-radius:6px; padding:4px 9px; font-size:11.5px; font-weight:700; cursor:pointer; margin-right:4px;', '✕');
-                    closeBtn.onclick = function(e) {
-                        e.stopPropagation();
-                        bar.style.display = 'none';
-                    };
-                    actionsEl.appendChild(closeBtn);
+                if (counterEl) counterEl.textContent = 'اكتمل التنزيل بنجاح وتم حفظ الملفات في المجلد.';
+                if (openBtn) {
+                    openBtn.style.display = 'inline-flex';
+                    openBtn.style.background = '#10b981';
+                    openBtn.style.color = '#ffffff';
                 }
-
-                clearTimeout(window.__sdn_bar_timer);
                 window.__sdn_bar_timer = setTimeout(function() {
                     if (bar) bar.style.display = 'none';
-                }, 8000);
-            } else if (doneMsg) {
-                bar.style.borderColor = 'rgba(239, 68, 68, 0.7)';
+                    var t = document.getElementById('sdn-toast');
+                    if (t) t.style.bottom = '26px';
+                }, 9000);
+            } else if (doneMsg && isWarn) {
+                bar.style.display = 'flex';
+                bar.style.borderColor = 'rgba(245, 158, 11, 0.65)';
                 if (titleEl) titleEl.textContent = doneMsg;
-                if (counterEl) counterEl.textContent = 'تم إيقاف أو إلغاء التنزيل.';
-                clearTimeout(window.__sdn_bar_timer);
+                if (pctEl) pctEl.textContent = '';
+                if (fillEl) {
+                    fillEl.style.width = '100%';
+                    fillEl.style.background = '#f59e0b';
+                }
+                if (counterEl) counterEl.textContent = 'تنبيه من محرك SDN.';
                 window.__sdn_bar_timer = setTimeout(function() {
                     if (bar) bar.style.display = 'none';
+                    var t = document.getElementById('sdn-toast');
+                    if (t) t.style.bottom = '26px';
+                }, 5000);
+            } else if (doneMsg) {
+                bar.style.display = 'flex';
+                bar.style.borderColor = 'rgba(239, 68, 68, 0.65)';
+                if (titleEl) titleEl.textContent = doneMsg;
+                if (pctEl) pctEl.textContent = '';
+                if (fillEl) {
+                    fillEl.style.width = '0%';
+                    fillEl.style.background = '#ef4444';
+                }
+                if (counterEl) counterEl.textContent = 'تم إيقاف أو إلغاء التنزيل.';
+                window.__sdn_bar_timer = setTimeout(function() {
+                    if (bar) bar.style.display = 'none';
+                    var t = document.getElementById('sdn-toast');
+                    if (t) t.style.bottom = '26px';
                 }, 4000);
             } else {
                 bar.style.display = 'none';
+                var t = document.getElementById('sdn-toast');
+                if (t) t.style.bottom = '26px';
             }
         }
 
@@ -1295,22 +1380,25 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         var txt = document.getElementById('sdnPanelText');
         if (txt) {
             if (doneMsg) {
-                txt.textContent = doneMsg;
+                txt.textContent = doneMsg.length > 26 ? doneMsg.slice(0, 26) + '...' : doneMsg;
             } else {
                 var ctxEarly = getMediaContext();
                 txt.textContent = ctxEarly.isPlaylist ? 'تنزيل SDN (قائمة) ▾' : 'تنزيل SDN ▾';
             }
         }
         if (panel) {
-            if (doneMsg && (doneMsg.indexOf('🛑') !== -1 || doneMsg.indexOf('❌') !== -1)) {
-                panel.style.background = 'rgba(239, 68, 68, 0.95)';
+            if (isErrOrStop) {
+                panel.style.background = 'rgba(220, 38, 38, 0.95)';
                 panel.style.borderColor = '#ef4444';
+            } else if (isWarn) {
+                panel.style.background = 'rgba(217, 119, 6, 0.95)';
+                panel.style.borderColor = '#f59e0b';
             } else if (doneMsg) {
-                panel.style.background = 'rgba(52, 211, 153, 0.95)';
+                panel.style.background = 'rgba(16, 185, 129, 0.95)';
                 panel.style.borderColor = '#10b981';
             }
         }
-        setTimeout(function() {
+        window.__sdn_panel_timer = setTimeout(function() {
             if (panel) {
                 panel.style.background = 'rgba(20, 20, 24, 0.92)';
                 panel.style.borderColor = 'rgba(255, 255, 255, 0.18)';
@@ -1862,7 +1950,7 @@ def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: 
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>تثبيت إضافة SDN للمتصفح (نمط IDM)</title>
+<title>تثبيت إضافة SDN للمتصفح</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }}
   body {{
@@ -1933,8 +2021,8 @@ def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: 
     <div class="head">
       <div class="logo">⚡</div>
       <div>
-        <h1>إضافة SDN لمتصفح {safe_browser} (مثل IDM)</h1>
-        <div class="sub">الإصدار v{safe_ver} • زر تنزيل عائم تلقائي على YouTube وكل مواقع الفيديو</div>
+        <h1>إضافة SDN لمتصفح {safe_browser}</h1>
+        <div class="sub">الإصدار v{safe_ver} • زر تنزيل ذكي عائم على YouTube وكل مواقع الفيديو</div>
       </div>
     </div>
 
@@ -1976,7 +2064,7 @@ def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: 
   function markInstalled() {{
     var pill = document.getElementById('statusPill');
     pill.classList.add('ok');
-    document.getElementById('statusTxt').textContent = '🎉 تم تفعيل إضافة SDN بنجاح! زر التحميل جاهز الآن مثل IDM تماماً';
+    document.getElementById('statusTxt').textContent = 'تم تفعيل إضافة SDN بنجاح! زر التحميل الذكي جاهز الآن على YouTube وكل المواقع';
     document.getElementById('stepsBox').style.display = 'none';
     document.getElementById('openFolderBtn').style.display = 'none';
     document.getElementById('copyUrlBtn').style.display = 'none';
@@ -3710,6 +3798,7 @@ class DownloaderBridgeAPI:
 
     def cancel_download(self):
         self._cancel_requested = True
+        self._active_yt_hud = None
         if self.downloader:
             self.downloader.cancel()
         _log.info("Download cancellation requested")
@@ -4292,6 +4381,11 @@ class DownloaderBridgeAPI:
             def on_loaded():
                 try:
                     browser_win.evaluate_js(_adblock_script())
+                    hud = getattr(self, '_active_yt_hud', None)
+                    if hud and self._download_thread and self._download_thread.is_alive():
+                        browser_win.evaluate_js(
+                            f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress({json.dumps(hud['pct'])}, {json.dumps(hud['idx'])}, {json.dumps(hud['cnt'])}, {json.dumps(hud['spd'])}, {json.dumps(hud['title'])}, {json.dumps(hud['folder'])}, {json.dumps(hud['is_pl'])});"
+                        )
                 except Exception as ex:
                     _log.debug(f"on_loaded injection note: {ex}")
 
@@ -4479,16 +4573,22 @@ class DownloaderBridgeAPI:
 
         # Immediately show active download card on main window and browser
         active_title = title or option.get('media_title') or ('قائمة تشغيل' if is_pl else 'المقطع')
+        active_folder = option.get('playlist_dir') if (is_pl or option.get('is_playlist')) else self.save_dir
+        init_pl_count = int(option.get('playlist_count') or 0) if (is_pl or option.get('is_playlist')) else 1
+        self._active_yt_hud = {
+            'pct': 0, 'idx': 1, 'cnt': init_pl_count, 'spd': 'جاري التحضير...',
+            'title': active_title, 'folder': active_folder, 'is_pl': bool(is_pl or option.get('is_playlist'))
+        }
         if self._window:
             try:
                 initial_payload = {
                     'status': 'downloading',
                     'percent': 0.5,
                     'speed_str': 'جاري البدء...',
-                    'msg': f"🚀 بدء تنزيل: {active_title}",
+                    'msg': f"بدء تنزيل: {active_title}",
                     'item_title': active_title,
-                    'playlist_index': 1,
-                    'playlist_count': option.get('playlist_count', 50) if (is_pl or option.get('is_playlist')) else 1,
+                    'playlist_index': 1 if (is_pl or option.get('is_playlist')) else None,
+                    'playlist_count': init_pl_count if (is_pl or option.get('is_playlist')) else None,
                 }
                 self._window.evaluate_js(f'updateProgress({json.dumps(initial_payload)})')
             except Exception as ex:
@@ -4497,7 +4597,7 @@ class DownloaderBridgeAPI:
         if getattr(self, '_youtube_browser_win', None):
             try:
                 self._youtube_browser_win.evaluate_js(
-                    f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress(0, 1, {json.dumps(option.get('playlist_count', 50))}, '⚡ جاري التحضير...', {json.dumps(active_title)});"
+                    f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress(0, 1, {json.dumps(init_pl_count)}, 'جاري التحضير...', {json.dumps(active_title)}, {json.dumps(active_folder)}, {json.dumps(bool(is_pl or option.get('is_playlist')))});"
                 )
             except Exception:
                 pass
@@ -4509,6 +4609,7 @@ class DownloaderBridgeAPI:
             try:
                 _run_direct_dl_body()
             finally:
+                self._active_yt_hud = None
                 with self._dl_state_lock:
                     if self._download_thread is threading.current_thread():
                         self._download_thread = None
@@ -4597,11 +4698,15 @@ class DownloaderBridgeAPI:
                 p_cnt = p_data.get('playlist_count')
                 spd = p_data.get('speed_str', '')
                 it_title = p_data.get('item_title') or (f"مقطع {p_idx}" if p_idx else "")
+                self._active_yt_hud = {
+                    'pct': pct, 'idx': p_idx or 1, 'cnt': p_cnt or init_pl_count, 'spd': spd,
+                    'title': it_title, 'folder': active_folder, 'is_pl': bool(is_pl or option.get('is_playlist'))
+                }
 
                 if getattr(self, '_youtube_browser_win', None):
                     try:
                         self._youtube_browser_win.evaluate_js(
-                            f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress({json.dumps(pct)}, {json.dumps(p_idx)}, {json.dumps(p_cnt)}, {json.dumps(spd)}, {json.dumps(it_title)});"
+                            f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress({json.dumps(pct)}, {json.dumps(p_idx)}, {json.dumps(p_cnt)}, {json.dumps(spd)}, {json.dumps(it_title)}, {json.dumps(active_folder)}, {json.dumps(bool(is_pl or option.get('is_playlist')))});"
                         )
                     except Exception:
                         pass
@@ -4615,9 +4720,10 @@ class DownloaderBridgeAPI:
                         clean_title = msg_title
                         last_progress_info['item_title'] = clean_title
                 p_idx = last_progress_info.get('playlist_index') or 1
-                p_cnt = last_progress_info.get('playlist_count') or (50 if (is_pl or option.get('is_playlist')) else 1)
+                is_multi = bool(is_pl or option.get('is_playlist'))
+                p_cnt = last_progress_info.get('playlist_count') or (init_pl_count if is_multi else 1)
 
-                friendly_msg = msg if msg else (f"🎵 {clean_title}" if clean_title else "⚡ جاري التنزيل المباشر...")
+                friendly_msg = msg if msg else (f"🎵 {clean_title}" if clean_title else "جاري التنزيل المباشر...")
 
                 if self._window:
                     try:
@@ -4625,19 +4731,24 @@ class DownloaderBridgeAPI:
                             'status': 'processing',
                             'msg': friendly_msg,
                             'item_title': clean_title,
-                            'playlist_index': p_idx,
-                            'playlist_count': p_cnt
+                            'playlist_index': p_idx if is_multi else None,
+                            'playlist_count': p_cnt if is_multi else None
                         }
                         self._window.evaluate_js(f'updateProgress({json.dumps(payload)})')
                     except Exception:
                         pass
 
-                if getattr(self, '_youtube_browser_win', None):
+                is_starting_msg = bool(msg and ('جاري بدء' in str(msg) or 'جاري الاتصال' in str(msg)))
+                if getattr(self, '_youtube_browser_win', None) and not is_starting_msg:
                     try:
-                        calc_pct = round(((p_idx - 1 + 0.95) / p_cnt) * 100) if (p_cnt and p_cnt > 1) else 95
-                        speed_txt = f"⚡ معالجة سريعة ({p_idx}/{p_cnt})" if (p_cnt and p_cnt > 1) else "⚡ معالجة سريعة"
+                        calc_pct = round(((p_idx - 1 + 0.95) / p_cnt) * 100) if (is_multi and p_cnt and p_cnt > 1) else 95
+                        speed_txt = f"معالجة ({p_idx}/{p_cnt})" if (is_multi and p_cnt and p_cnt > 1) else "معالجة الصوت/الفيديو..."
+                        self._active_yt_hud = {
+                            'pct': calc_pct, 'idx': p_idx, 'cnt': p_cnt, 'spd': speed_txt,
+                            'title': clean_title, 'folder': active_folder, 'is_pl': is_multi
+                        }
                         self._youtube_browser_win.evaluate_js(
-                            f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress({calc_pct}, {json.dumps(p_idx)}, {json.dumps(p_cnt)}, {json.dumps(speed_txt)}, {json.dumps(clean_title)});"
+                            f"if (window.updateSdnBrowserProgress) window.updateSdnBrowserProgress({calc_pct}, {json.dumps(p_idx)}, {json.dumps(p_cnt)}, {json.dumps(speed_txt)}, {json.dumps(clean_title)}, {json.dumps(active_folder)}, {json.dumps(is_multi)});"
                         )
                     except Exception:
                         pass
@@ -4837,19 +4948,24 @@ class DownloaderBridgeAPI:
             safe_url = json.dumps(str(url))
             safe_auto = json.dumps(bool(auto_playlist_select))
             def _push():
-                for delay in (0.05, 0.2, 0.45, 0.8, 1.3):
+                for delay in (0.05, 0.25, 0.6):
                     if delay > 0:
                         time.sleep(delay)
                     try:
                         js = f"""
-                        if (window.onBrowserSendUrl) {{
-                            window.onBrowserSendUrl({safe_url}, {safe_auto});
-                        }} else {{
+                        (function() {{
+                            if (window.onBrowserSendUrl) {{
+                                window.onBrowserSendUrl({safe_url}, {safe_auto});
+                                return 'SENT';
+                            }}
                             window.__pendingBrowserUrl = {safe_url};
                             window.__pendingAutoPlaylist = {safe_auto};
-                        }}
+                            return 'QUEUED';
+                        }})()
                         """
-                        self._window.evaluate_js(js)
+                        res = self._window.evaluate_js(js)
+                        if res == 'SENT':
+                            break
                     except Exception as ex:
                         _log.debug(f"Push to main error: {ex}")
             threading.Thread(target=_push, daemon=True).start()

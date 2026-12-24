@@ -2162,13 +2162,11 @@ public class MainActivity extends BridgeActivity {
             }
             List<File> outputFiles = findRunFiles(downloadRoot, runToken, startedAt);
             if (outputFiles.isEmpty()) throw new Exception("اكتمل الأمر لكن لم يتم العثور على الملف النهائي.");
-            File primaryFile = outputFiles.get(0);
+            List<File> mediaOnlyFiles = new ArrayList<>();
             for (File f : outputFiles) {
-                if (!isSubtitleFile(f)) {
-                    primaryFile = f;
-                    break;
-                }
+                if (!isSubtitleFile(f)) mediaOnlyFiles.add(f);
             }
+            File primaryFile = mediaOnlyFiles.isEmpty() ? outputFiles.get(0) : mediaOnlyFiles.get(0);
 
             List<String> exportedPaths = exportFinishedFiles(outputFiles);
             String primaryExported = exportedPaths.isEmpty() ? "" : exportedPaths.get(0);
@@ -2274,6 +2272,7 @@ public class MainActivity extends BridgeActivity {
 
     private void showYouTubeLoginDialog() {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 final Dialog dialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
                 LinearLayout layout = new LinearLayout(this);
@@ -2322,7 +2321,7 @@ public class MainActivity extends BridgeActivity {
                     public void onPageFinished(WebView view, String url) {
                         super.onPageFinished(view, url);
                         String cookies = CookieManager.getInstance().getCookie("https://www.youtube.com");
-                        if (cookies != null && (cookies.contains("LOGIN_INFO") || cookies.contains("SID") || cookies.contains("SAPISID") || cookies.contains("SSID") || cookies.contains("__Secure-3PSID"))) {
+                        if (cookies != null && hasYouTubeAuthCookie(cookies)) {
                             saveAndroidYouTubeCookies(cookies);
                             dialog.dismiss();
                             runOnUiThread(() -> {
@@ -2355,6 +2354,7 @@ public class MainActivity extends BridgeActivity {
 
     private void showYouTubeBrowserDialog(String startUrl) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 final Dialog dialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
                 final CopyOnWriteArrayList<String> detectedStreams = new CopyOnWriteArrayList<>();
@@ -2459,6 +2459,7 @@ public class MainActivity extends BridgeActivity {
                 });
                 reloadBtn.setOnClickListener(v -> webView.reload());
                 urlEdit.setOnEditorActionListener((tv, actionId, event) -> {
+                    if (event != null && event.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
                     String raw = urlEdit.getText().toString().trim();
                     if (!raw.isEmpty()) {
                         String dest = raw.matches("^(?i)https?://.*")
@@ -2558,12 +2559,13 @@ public class MainActivity extends BridgeActivity {
 
                 final String adBlockScript =
                     "(function() {" +
+                    "  if (window.__sdn_mobile_adblock) return; window.__sdn_mobile_adblock = true;" +
                     "  var st = document.createElement('style');" +
                     "  st.textContent = '.video-ads, .ytp-ad-module, .ytp-ad-overlay-container, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, #player-ads, .ytp-ad-player-overlay { display: none !important; }';" +
                     "  (document.head || document.documentElement).appendChild(st);" +
                     "  setInterval(function() {" +
                     "    var v = document.querySelector('video');" +
-                    "    if (v && document.querySelector('.ad-showing, .ad-interrupting')) { v.muted = true; v.currentTime = v.duration || 999; }" +
+                    "    if (v && document.querySelector('.ad-showing, .ad-interrupting')) { v.muted = true; if (isFinite(v.duration) && v.duration > 0) v.currentTime = v.duration; }" +
                     "    var sk = document.querySelectorAll('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');" +
                     "    sk.forEach(function(b) { b.click(); });" +
                     "  }, 500);" +
@@ -2930,6 +2932,10 @@ public class MainActivity extends BridgeActivity {
                 if (Build.VERSION.SDK_INT >= 33
                     && checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     missing.add(Manifest.permission.READ_MEDIA_AUDIO);
+                }
+                if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED) {
+                    missing.add(Manifest.permission.READ_MEDIA_VIDEO);
                 }
                 if (Build.VERSION.SDK_INT <= 28
                     && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {

@@ -6,303 +6,378 @@
 <title>تثبيت SDN Downloader Ultra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0e1525;
-  --surface: rgba(21, 31, 52, 0.86);
-  --surface-soft: rgba(30, 44, 72, 0.65);
-  --border: rgba(147, 197, 253, 0.14);
-  --border-strong: rgba(96, 165, 250, 0.34);
-  --blue: #60a5fa;
-  --blue-deep: #3b82f6;
-  --blue-grad: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
-  --mint: #34d399;
-  --text: #eff6ff;
-  --sub: #9db4d4;
-  --muted: #6b82a4;
+  --bg: #0B101B;
+  --surface: #121927;
+  --surface-elevated: #182235;
+  --input-bg: #0D1320;
+  --border: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --primary-soft: rgba(59, 130, 246, 0.12);
+  --primary-border: rgba(59, 130, 246, 0.32);
+  --green: #10B981;
+  --green-soft: rgba(16, 185, 129, 0.12);
+  --green-border: rgba(16, 185, 129, 0.30);
+  --red: #EF4444;
+  --text: #F1F5F9;
+  --sub: #94A3B8;
+  --muted: #64748B;
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
 
 html, body {
   width: 100%;
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Tajawal', 'Outfit', system-ui, sans-serif;
+  font-family: 'Tajawal', 'Outfit', system-ui, -apple-system, sans-serif;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 14px;
 }
 
-/* Soft Serene Ocean Mist Background */
-.ocean-mist {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(59, 130, 246, 0.24), transparent 65%),
-    radial-gradient(circle at 12% 92%, rgba(96, 165, 250, 0.14), transparent 50%),
-    radial-gradient(circle at 88% 75%, rgba(56, 189, 248, 0.10), transparent 48%);
-  z-index: 0;
+body {
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
 }
 
-/* Frameless Soft Header */
+/* Frameless Precision Titlebar */
 .titlebar {
-  position: relative;
-  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(18, 25, 39, 0.72);
   -webkit-app-region: drag;
+  flex-shrink: 0;
 }
+
 .brand {
   display: flex;
   align-items: center;
   gap: 9px;
   font-family: 'Outfit', 'Tajawal', sans-serif;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--sub);
-  letter-spacing: 0.4px;
+  letter-spacing: 0.6px;
 }
-.brand-dot {
+
+.brand-mark {
   width: 24px;
   height: 24px;
-  border-radius: 8px;
-  background: var(--blue-grad);
+  border-radius: 7px;
+  background: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-size: 12px;
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.32);
+  color: #ffffff;
+  flex-shrink: 0;
 }
+
 .close-btn {
   -webkit-app-region: no-drag;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
+  background: transparent;
   color: var(--sub);
-  font-size: 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
-}
-.close-btn:hover {
-  background: rgba(248, 113, 113, 0.18);
-  border-color: rgba(248, 113, 113, 0.4);
-  color: #fecaca;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-/* Main Content */
+.close-btn:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.36);
+  color: #FCA5A5;
+}
+
+/* Main Shell */
 .shell {
-  position: relative;
-  z-index: 2;
-  height: calc(100% - 52px);
-  padding: 4px 28px 24px;
+  flex: 1;
+  min-height: 0;
+  padding: 18px 24px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   text-align: center;
 }
 
-/* Soft Breathing Emblem / Ring */
+/* Hero & Progress Ring */
 .hero-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
+
 .ring-stage {
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: 72px;
+  height: 72px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
 .ring-svg {
   position: absolute;
   inset: 0;
-  width: 84px;
-  height: 84px;
+  width: 72px;
+  height: 72px;
   transform: rotate(-90deg);
 }
+
 .ring-track {
   fill: none;
-  stroke: rgba(147, 197, 253, 0.14);
-  stroke-width: 4.5;
+  stroke: rgba(148, 163, 184, 0.16);
+  stroke-width: 3.5;
 }
+
 .ring-progress {
   fill: none;
-  stroke: url(#blueStroke);
-  stroke-width: 4.5;
+  stroke: var(--primary);
+  stroke-width: 3.5;
   stroke-linecap: round;
-  stroke-dasharray: 238.76;
-  stroke-dashoffset: 238.76;
-  transition: stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  stroke-dasharray: 207.35;
+  stroke-dashoffset: 207.35;
+  transition: stroke-dashoffset 0.25s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.22s ease;
 }
+
+.ring-progress.is-done {
+  stroke: var(--green);
+}
+
 .emblem-core {
-  width: 62px;
-  height: 62px;
-  border-radius: 22px;
-  background: var(--blue-grad);
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-size: 28px;
-  box-shadow: 0 12px 28px rgba(59, 130, 246, 0.34);
-  animation: breathe 3.6s ease-in-out infinite;
+  color: var(--primary);
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
 }
-@keyframes breathe {
-  0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(59, 130, 246, 0.34); }
-  50% { transform: scale(1.03); box-shadow: 0 16px 36px rgba(96, 165, 250, 0.44); }
+
+.emblem-core.is-done {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
 }
 
 .hero-title {
-  font-size: 20px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 800;
   letter-spacing: -0.2px;
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.ver-pill {
+
+.ver-tag {
   font-family: 'Outfit', sans-serif;
   font-size: 11px;
   font-weight: 700;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(96, 165, 250, 0.14);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface);
   border: 1px solid var(--border-strong);
-  color: var(--blue);
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
 }
+
 .hero-sub {
   font-size: 12.5px;
   color: var(--sub);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-/* Soft Update Banner */
+/* Update Notice Banner */
 .update-banner {
   display: none;
   width: 100%;
   padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(52, 211, 153, 0.10);
-  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 12px;
+  background: var(--green-soft);
+  border: 1px solid var(--green-border);
+  border-right: 3px solid var(--green);
   text-align: right;
-  gap: 3px;
+  gap: 4px;
   flex-direction: column;
 }
+
 .update-banner-head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   font-weight: 800;
-  color: var(--mint);
+  color: var(--green);
 }
+
 .update-banner-desc {
   font-size: 11.5px;
   color: var(--sub);
   line-height: 1.45;
 }
 
-/* Options Soft Card */
+/* Options Surface Card */
 .card {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 22px;
-  padding: 14px 16px;
+  border-radius: 14px;
+  padding: 13px 15px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
   text-align: right;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.26);
 }
+
+.path-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: -4px;
+}
+
 .path-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+
 .path-inp {
   flex: 1;
   min-width: 0;
-  background: rgba(14, 21, 37, 0.72);
+  background: var(--input-bg);
   border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 9px 12px;
+  border-radius: 9px;
+  padding: 8px 11px;
   color: var(--text);
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Outfit', monospace, sans-serif;
   font-size: 11.5px;
   direction: ltr;
   outline: none;
+  transition: border-color 0.16s ease;
 }
+
+.path-inp:focus {
+  border-color: var(--primary);
+}
+
 .btn-browse {
-  background: rgba(96, 165, 250, 0.12);
+  background: var(--surface-elevated);
   border: 1px solid var(--border-strong);
-  color: var(--blue);
-  border-radius: 13px;
-  padding: 9px 14px;
+  color: var(--text);
+  border-radius: 9px;
+  padding: 8px 13px;
+  font-family: 'Tajawal', sans-serif;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease;
   flex-shrink: 0;
 }
-.btn-browse:hover { background: rgba(96, 165, 250, 0.22); }
+
+.btn-browse:hover {
+  background: #212E47;
+  border-color: var(--primary-border);
+}
 
 .toggles-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
 }
+
 .toggle-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.07);
   font-size: 12px;
   font-weight: 700;
   color: var(--sub);
   cursor: pointer;
+  transition: color 0.15s ease;
 }
+
+.toggle-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.toggle-item:hover {
+  color: var(--text);
+}
+
 .sw {
   position: relative;
-  width: 40px;
-  height: 22px;
+  width: 36px;
+  height: 20px;
   flex-shrink: 0;
 }
-.sw input { opacity: 0; width: 0; height: 0; }
+
+.sw input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
 .sw-track {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: rgba(148, 179, 219, 0.18);
-  transition: 0.2s;
+  background: #243047;
+  border: 1px solid var(--border);
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
+
 .sw-track::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #cbd5e1;
-  transition: 0.2s;
+  background: #94A3B8;
+  transition: transform 0.18s ease, background 0.18s ease;
 }
-.sw input:checked + .sw-track { background: var(--blue-grad); }
-.sw input:checked + .sw-track::after { transform: translateX(18px); background: #fff; }
+
+.sw input:checked + .sw-track {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.sw input:checked + .sw-track::after {
+  transform: translateX(16px);
+  background: #ffffff;
+}
 
 /* Live Progress Panel */
 .prog-panel {
@@ -310,151 +385,208 @@ html, body {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 22px;
-  padding: 16px;
+  border-radius: 14px;
+  padding: 15px 16px;
   flex-direction: column;
   gap: 12px;
 }
+
 .stepper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
+
 .step-pill {
   padding: 6px 8px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
-  transition: all 0.22s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
+
 .step-pill.active {
-  background: rgba(96, 165, 250, 0.14);
-  border-color: var(--border-strong);
-  color: var(--blue);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: #93C5FD;
 }
+
 .step-pill.done {
-  background: rgba(52, 211, 153, 0.12);
-  border-color: rgba(52, 211, 153, 0.34);
-  color: var(--mint);
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
 }
+
 .prog-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
 }
-.prog-pct {
+
+.prog-status-text {
+  text-align: right;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prog-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
   font-family: 'Outfit', sans-serif;
-  color: var(--blue);
+  font-variant-numeric: tabular-nums;
 }
+
+.prog-elapsed {
+  display: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sub);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.prog-pct {
+  color: #60A5FA;
+  font-weight: 700;
+}
+
 .prog-bar {
   width: 100%;
-  height: 8px;
+  height: 6px;
   border-radius: 999px;
-  background: rgba(148, 179, 219, 0.14);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
   overflow: hidden;
 }
+
 .prog-fill {
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: var(--blue-grad);
-  transition: width 0.25s ease;
+  background: var(--primary);
+  transition: width 0.22s ease;
+}
+
+/* Completion Summary Box */
+.done-badge {
+  display: none;
+  width: 100%;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--green);
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  border: 1px solid var(--green-border);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 /* Primary Buttons */
 .btn-primary {
   width: 100%;
-  border: none;
-  border-radius: 16px;
-  padding: 13px 18px;
-  background: var(--blue-grad);
-  color: #fff;
+  height: 44px;
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  border-radius: 11px;
+  padding: 0 18px;
+  background: var(--primary);
+  color: #ffffff;
   font-family: 'Tajawal', sans-serif;
-  font-size: 15px;
-  font-weight: 900;
+  font-size: 14.5px;
+  font-weight: 800;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 10px 26px rgba(59, 130, 246, 0.34);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: background 0.16s ease, transform 0.14s ease;
 }
+
 .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 32px rgba(96, 165, 250, 0.44);
+  background: var(--primary-hover);
 }
-.btn-primary:active { transform: scale(0.98); }
+
+.btn-primary:active {
+  transform: scale(0.99);
+}
+
 .btn-launch {
   display: none;
-  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
-  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.34);
+  background: var(--green);
+  border-color: rgba(52, 211, 153, 0.25);
 }
-.done-badge {
-  display: none;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: var(--mint);
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(52, 211, 153, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.32);
+
+.btn-launch:hover {
+  background: #059669;
 }
 </style>
 </head>
 <body>
-<div class="ocean-mist"></div>
 
 <header class="titlebar">
   <div class="brand">
-    <div class="brand-dot">⚡</div>
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+        <path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
     <span id="brandText">SDN INSTALLER</span>
   </div>
-  <button class="close-btn" id="closeBtn" title="إغلاق">✕</button>
+  <button class="close-btn" id="closeBtn" type="button" title="إغلاق" aria-label="إغلاق">
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+      <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </button>
 </header>
 
 <main class="shell">
   <div class="hero-wrap">
     <div class="ring-stage">
-      <svg class="ring-svg" viewBox="0 0 84 84">
-        <defs>
-          <linearGradient id="blueStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#3b82f6"/>
-            <stop offset="100%" stop-color="#93c5fd"/>
-          </linearGradient>
-        </defs>
-        <circle class="ring-track" cx="42" cy="42" r="38"/>
-        <circle class="ring-progress" id="ringProg" cx="42" cy="42" r="38"/>
+      <svg class="ring-svg" viewBox="0 0 72 72">
+        <circle class="ring-track" cx="36" cy="36" r="33"/>
+        <circle class="ring-progress" id="ringProg" cx="36" cy="36" r="33"/>
       </svg>
-      <div class="emblem-core" id="emblemCore">⚡</div>
+      <div class="emblem-core" id="emblemCore" aria-hidden="true">
+        <svg id="emblemIconSvg" width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 4V15.5M12 15.5L7.5 11M12 15.5L16.5 11M5 19.5H19" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
     </div>
     <div class="hero-title">
-      <span>SDN Downloader</span>
-      <span class="ver-pill" id="heroVerBadge">v1.0.98</span>
+      <span>SDN Downloader Ultra</span>
+      <span class="ver-tag" id="heroVerBadge">v1.0.99</span>
     </div>
-    <div class="hero-sub" id="heroSub">مثبّت ذكي فائق السرعة • جاهز بلمسة واحدة</div>
+    <div class="hero-sub" id="heroSub">التثبيت السريع لنظام Windows</div>
   </div>
 
   <div class="update-banner" id="updateBanner">
     <div class="update-banner-head">
-      <span>●</span>
-      <span id="updateModeTitle">تحديث سلس للإصدار الجديد</span>
-      <span class="ver-pill" id="prevVerBadge" style="background:rgba(52,211,153,0.16); color:#6ee7b7; border-color:rgba(52,211,153,0.34);">v1.0.98</span>
+      <span id="updateModeTitle">تحديث مباشر للإصدار الجديد</span>
+      <span class="ver-tag" id="prevVerBadge" style="background:rgba(16,185,129,0.14); color:#34D399; border-color:rgba(16,185,129,0.3);">v1.0.99</span>
     </div>
     <div class="update-banner-desc" id="updateBannerDesc">
-      سيتم التحديث الفوري في نفس المجلد مع الحفاظ الكامل على إعداداتك وسجل التحميلات.
+      سيتم التحديث في نفس المجلد مع الحفاظ الكامل على إعداداتك وسجل التحميلات.
     </div>
   </div>
 
   <div class="card" id="optsBox">
+    <div class="path-label">مسار التثبيت</div>
     <div class="path-row">
       <input type="text" id="installPath" class="path-inp" readonly>
-      <button class="btn-browse" id="browseBtn" type="button">تغيير المجلد</button>
+      <button class="btn-browse" id="browseBtn" type="button">استعراض</button>
     </div>
     <div class="toggles-row">
       <label class="toggle-item">
@@ -466,7 +598,7 @@ html, body {
         <span class="sw"><input type="checkbox" id="chkAutoLaunch" checked><span class="sw-track"></span></span>
       </label>
       <label class="toggle-item">
-        <span>فتح Chrome / Edge لإضافة امتداد SDN (مثل IDM) تلقائياً</span>
+        <span>تفعيل إضافة SDN لمتصفح Chrome / Edge تلقائياً</span>
         <span class="sw"><input type="checkbox" id="chkBrowserExt" checked><span class="sw-track"></span></span>
       </label>
     </div>
@@ -475,20 +607,28 @@ html, body {
   <div class="prog-panel" id="progBox">
     <div class="stepper">
       <div class="step-pill" id="st1">1. التجهيز</div>
-      <div class="step-pill" id="st2">2. النسخ السريع</div>
-      <div class="step-pill" id="st3">3. الاختصارات</div>
+      <div class="step-pill" id="st2">2. نسخ الملفات</div>
+      <div class="step-pill" id="st3">3. الإعداد النهائي</div>
     </div>
     <div class="prog-head">
-      <span id="progSt">جاري التثبيت...</span>
-      <span id="progPct" class="prog-pct">0%</span>
+      <span id="progSt" class="prog-status-text">جاري التثبيت...</span>
+      <div class="prog-metrics">
+        <span id="progElapsed" class="prog-elapsed">0.0 ث</span>
+        <span id="progPct" class="prog-pct">0%</span>
+      </div>
     </div>
     <div class="prog-bar"><div id="progFill" class="prog-fill"></div></div>
   </div>
 
-  <div class="done-badge" id="doneBadge">✓ اكتمل التثبيت بنجاح</div>
+  <div class="done-badge" id="doneBadge">
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+      <path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span id="doneBadgeText">اكتمل التثبيت بنجاح</span>
+  </div>
 
   <button class="btn-primary" id="installBtn" type="button">
-    <span id="installBtnText">تثبيت سريع الآن</span>
+    <span id="installBtnText">بدء التثبيت</span>
   </button>
 
   <button class="btn-primary btn-launch" id="launchBtn" type="button">
@@ -499,9 +639,18 @@ html, body {
 <script>
 'use strict';
 
-const FALLBACK_VERSION = '1.0.98';
-const RING_CIRC = 238.76;
+const FALLBACK_VERSION = '1.0.99';
+const RING_CIRC = 207.35;
 let isUpdateMode = false;
+
+function formatElapsed(seconds) {
+  const num = Number(seconds);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  if (num < 60) return `${num.toFixed(1)} ث`;
+  const m = Math.floor(num / 60);
+  const s = Math.round(num % 60);
+  return `${m} د ${s} ث`;
+}
 
 function setRingPercent(pct) {
   const ring = document.getElementById('ringProg');
@@ -530,26 +679,26 @@ function applyInstallInfo(info) {
   const appVer = (typeof info === 'object' && info.app_version) ? String(info.app_version).replace(/^v/i, '') : FALLBACK_VERSION;
 
   document.getElementById('heroVerBadge').textContent = 'v' + appVer;
-  document.getElementById('launchBtnText').textContent = `تشغيل SDN v${appVer} الآن`;
+  document.getElementById('launchBtnText').textContent = `تشغيل SDN v${appVer}`;
 
   if (isUpdateMode) {
     document.getElementById('brandText').textContent = `SDN UPDATER • v${appVer}`;
-    document.getElementById('heroSub').textContent = `تحديث فوري ناعم مع الحفاظ على جميع إعداداتك`;
+    document.getElementById('heroSub').textContent = `تحديث مباشر مع الحفاظ على جميع إعداداتك`;
     document.getElementById('updateBanner').style.display = 'flex';
     document.getElementById('prevVerBadge').textContent = existingVer ? `v${existingVer} → v${appVer}` : `v${appVer}`;
     document.getElementById('updateBannerDesc').textContent = existingVer
-      ? `تم رصد الإصدار السابق (v${existingVer}) — سيتم تحديث الملفات إلى v${appVer} خلال ثوانٍ.`
-      : `سيتم التحديث السريع إلى الإصدار v${appVer} مع الحفاظ التام على إعداداتك وملفاتك.`;
-    document.getElementById('installBtnText').textContent = `تحديث فوري إلى v${appVer}`;
+      ? `تم رصد الإصدار السابق (v${existingVer}) — سيتم تحديث الملفات إلى v${appVer} تلقائياً.`
+      : `سيتم التحديث المباشر إلى الإصدار v${appVer} مع الحفاظ التام على إعداداتك وملفاتك.`;
+    document.getElementById('installBtnText').textContent = `تحديث إلى v${appVer}`;
     document.getElementById('chkDesktopText').textContent = 'تحديث اختصار سطح المكتب';
     const extChk = document.getElementById('chkBrowserExt');
     if (extChk) extChk.checked = false;
     document.title = `تحديث SDN v${appVer}`;
   } else {
     document.getElementById('brandText').textContent = `SDN INSTALLER • v${appVer}`;
-    document.getElementById('heroSub').textContent = `تثبيت فائق السرعة بلمسة واحدة • الإصدار v${appVer}`;
+    document.getElementById('heroSub').textContent = `التثبيت السريع لنظام Windows • الإصدار v${appVer}`;
     document.getElementById('updateBanner').style.display = 'none';
-    document.getElementById('installBtnText').textContent = `تثبيت سريع (v${appVer})`;
+    document.getElementById('installBtnText').textContent = `تثبيت SDN (v${appVer})`;
     document.getElementById('chkDesktopText').textContent = 'إنشاء اختصار على سطح المكتب';
     const extChk = document.getElementById('chkBrowserExt');
     if (extChk) extChk.checked = true;
@@ -584,21 +733,43 @@ document.getElementById('launchBtn').addEventListener('click', () => {
   window.pywebview?.api?.launch_app?.();
 });
 
-window.updateInstallProgress = function(percent, statusText, isDone, step) {
-  document.getElementById('progFill').style.width = percent + '%';
-  document.getElementById('progPct').textContent = percent + '%';
-  document.getElementById('progSt').textContent = statusText;
-  setRingPercent(percent);
+window.updateInstallProgress = function(percent, statusText, isDone, step, elapsed) {
+  const safePct = Math.max(0, Math.min(100, Number(percent) || 0));
+  document.getElementById('progFill').style.width = safePct + '%';
+  document.getElementById('progPct').textContent = Math.round(safePct) + '%';
+  document.getElementById('progSt').textContent = statusText || 'جاري التثبيت...';
+
+  const elapsedStr = formatElapsed(elapsed);
+  const elapsedEl = document.getElementById('progElapsed');
+  if (elapsedEl) {
+    if (elapsedStr) {
+      elapsedEl.textContent = elapsedStr;
+      elapsedEl.style.display = 'inline-block';
+    } else {
+      elapsedEl.style.display = 'none';
+    }
+  }
+
+  setRingPercent(safePct);
   if (step) setStepper(step);
 
   if (isDone) {
     setStepper(4);
-    document.getElementById('emblemCore').textContent = '✓';
-    document.getElementById('emblemCore').style.background = 'linear-gradient(135deg, #10b981 0%, #34d399 100%)';
+    const core = document.getElementById('emblemCore');
+    const ring = document.getElementById('ringProg');
+    const iconSvg = document.getElementById('emblemIconSvg');
+    if (core) core.classList.add('is-done');
+    if (ring) ring.classList.add('is-done');
+    if (iconSvg) {
+      iconSvg.innerHTML = '<path d="M5 13L9.5 17.5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
     document.getElementById('progBox').style.display = 'none';
     const done = document.getElementById('doneBadge');
-    done.textContent = statusText;
-    done.style.display = 'inline-block';
+    const doneTxt = document.getElementById('doneBadgeText');
+    if (doneTxt) {
+      doneTxt.textContent = elapsedStr ? `${statusText} (${elapsedStr})` : statusText;
+    }
+    if (done) done.style.display = 'flex';
     document.getElementById('launchBtn').style.display = 'flex';
   }
 };
