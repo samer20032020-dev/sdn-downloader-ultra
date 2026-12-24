@@ -239,44 +239,38 @@
     }
 
     /* ========================================================================
-       SERENE OCEAN HERO & SILKY INPUT CAPSULE
+       AZURE FLOW OPEN CANVAS & FLOATING TACTILE SEARCH CAPSULE
        ======================================================================== */
-    .ocean-hero-card {
-      border-radius: 28px;
-      padding: 20px 16px 16px;
-      background:
-        radial-gradient(circle at 86% 0%, rgba(96, 165, 250, 0.15), transparent 56%),
-        var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
+    .azure-open-hero {
+      padding: 10px 4px 4px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 15px;
     }
     .hero-top-row {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
     .hero-block h1 {
-      font-size: 1.32rem;
+      font-size: 1.48rem;
       font-weight: 900;
-      line-height: 1.3;
-      letter-spacing: -0.2px;
+      line-height: 1.25;
+      letter-spacing: -0.3px;
     }
     .hero-block p {
-      font-size: 0.8rem;
+      font-size: 0.81rem;
       color: var(--sub);
       margin-top: 3px;
     }
     .hero-stat-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
+      gap: 6px;
+      padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(96, 165, 250, 0.12);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--blue);
       font-size: 0.72rem;
@@ -286,18 +280,19 @@
     }
 
     .soft-input-bar {
-      background: var(--bg);
+      background: var(--surface);
       border: 1.5px solid var(--border-strong);
-      border-radius: 20px;
-      padding: 6px 12px 6px 6px;
+      border-radius: 24px;
+      padding: 7px 14px 7px 7px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      box-shadow: var(--shadow);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .soft-input-bar:focus-within {
       border-color: var(--blue);
-      box-shadow: 0 0 0 3px var(--accent-glow);
+      box-shadow: 0 0 0 4px var(--accent-glow), var(--shadow);
     }
     .soft-input-bar input {
       flex: 1;
@@ -306,9 +301,9 @@
       outline: none;
       background: transparent;
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 600;
-      padding: 8px 2px;
+      padding: 9px 2px;
     }
     .soft-input-bar input::placeholder { color: var(--muted); }
     .clear-btn {
@@ -323,19 +318,19 @@
     .clear-btn.visible { display: block; }
     .paste-txt-btn {
       border: none;
-      background: rgba(96, 165, 250, 0.13);
+      background: rgba(96, 165, 250, 0.14);
       color: var(--blue);
       font-weight: 800;
       font-size: 0.78rem;
-      padding: 7px 12px;
-      border-radius: 12px;
+      padding: 8px 12px;
+      border-radius: 14px;
       cursor: pointer;
       flex-shrink: 0;
     }
     .go-circle-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 15px;
+      width: 46px;
+      height: 46px;
+      border-radius: 17px;
       border: none;
       background: var(--blue-grad);
       color: #fff;
@@ -344,7 +339,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 18px var(--accent-glow);
+      box-shadow: 0 8px 20px var(--accent-glow);
       flex-shrink: 0;
       transition: transform 0.15s ease;
     }
@@ -377,58 +372,54 @@
       text-align: right;
     }
 
-    /* Calm 4-Tile Platform Strip */
-    .quick-sites {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    .site-tile {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 13px 6px 11px;
+    /* Horizontal Flowing Glass Capsule Ribbon */
+    .flow-ribbon {
       display: flex;
-      flex-direction: column;
+      gap: 9px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+    }
+    .flow-ribbon::-webkit-scrollbar { display: none; }
+    .flow-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease;
-    }
-    .site-tile:active { transform: scale(0.94); border-color: var(--blue); }
-    .site-ico-circle {
-      width: 40px;
-      height: 40px;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.15rem;
-    }
-    .site-tile span { font-size: 0.73rem; font-weight: 800; color: var(--sub); }
-
-    /* Quick Utility Strip */
-    .quick-strip {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .quick-strip-btn {
+      padding: 10px 15px;
+      border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 12px;
       color: var(--text);
-      font-size: 0.79rem;
+      font-size: 0.8rem;
       font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
       cursor: pointer;
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .quick-strip-btn:active { transform: scale(0.96); border-color: var(--blue); }
+    .flow-pill:active { transform: scale(0.95); border-color: var(--blue); }
+
+    /* Subtle Audio Mood Feature Banner */
+    .mood-tease-card {
+      border-radius: 22px;
+      padding: 14px 16px;
+      background:
+        radial-gradient(circle at 12% 50%, rgba(56, 189, 248, 0.14), transparent 60%),
+        var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .mood-tease-lead { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .mood-tease-ico {
+      width: 40px; height: 40px; border-radius: 14px;
+      background: rgba(96, 165, 250, 0.14); color: var(--blue);
+      display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
+    }
+    .mood-tease-lead strong { display: block; font-size: 0.84rem; font-weight: 800; }
+    .mood-tease-lead small { display: block; font-size: 0.72rem; color: var(--sub); margin-top: 2px; }
 
     /* ========================================================================
        SOFT CARDS, PROGRESS & MEDIA ROWS
@@ -923,7 +914,7 @@
       <div class="brand-row">
         <div class="brand-orb"><i class="fas fa-bolt"></i></div>
         <div class="brand-title-wrap">
-          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.92</span></span>
+          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.93</span></span>
         </div>
       </div>
       <div class="hdr-actions">
@@ -938,19 +929,19 @@
     <!-- Scrollable Pages -->
     <main class="main-scroll">
 
-      <!-- TAB 1: HOME -->
+      <!-- TAB 1: HOME (AZURE FLOW OPEN LAYOUT) -->
       <section class="tab-view active" id="tabHome">
-        <div class="ocean-hero-card">
+        <div class="azure-open-hero">
           <div class="hero-top-row">
             <div class="hero-block">
-              <h1>نزّل أي فيديو بهدوء وسرعة</h1>
-              <p>ألصق رابطاً أو رسالة كاملة تحتوي على روابط</p>
+              <h1>أهلاً بك في SDN</h1>
+              <p>ألصق رابطاً أو رسالة كاملة للتحميل الفوري</p>
             </div>
             <span class="hero-stat-pill" id="homeStatsPill"><i class="fas fa-bolt"></i> جاهز</span>
           </div>
 
           <div class="soft-input-bar">
-            <input id="urlInput" type="text" placeholder="ألصق الرابط هنا أو ابحث..." autocomplete="off">
+            <input id="urlInput" type="text" dir="auto" placeholder="ألصق الرابط هنا أو ابحث..." autocomplete="off">
             <button class="clear-btn" id="btnClearUrl" type="button"><i class="fas fa-times-circle"></i></button>
             <button class="paste-txt-btn" id="btnPasteUrl" type="button">لصق</button>
             <button class="go-circle-btn" type="button" onclick="handleTopBarSubmit()"><i class="fas fa-arrow-down"></i></button>
@@ -966,34 +957,38 @@
           <button class="soft-btn primary" type="button" onclick="useClipboardBannerUrl()">تنزيل</button>
         </div>
 
-        <!-- Soft 4-Tile Platform Strip -->
-        <div class="quick-sites">
-          <div class="site-tile" onclick="launchSnifferBrowser('https://www.youtube.com')">
-            <div class="site-ico-circle" style="background:rgba(248,113,113,0.13); color:#F87171;"><i class="fab fa-youtube"></i></div>
-            <span>YouTube</span>
-          </div>
-          <div class="site-tile" onclick="launchSnifferBrowser('https://www.tiktok.com')">
-            <div class="site-ico-circle" style="background:rgba(96,165,250,0.14); color:var(--blue);"><i class="fab fa-tiktok"></i></div>
-            <span>TikTok</span>
-          </div>
-          <div class="site-tile" onclick="launchSnifferBrowser('https://www.instagram.com')">
-            <div class="site-ico-circle" style="background:rgba(244,114,182,0.13); color:#F472B6;"><i class="fab fa-instagram"></i></div>
-            <span>Instagram</span>
-          </div>
-          <div class="site-tile" onclick="launchSnifferBrowser('https://www.google.com')">
-            <div class="site-ico-circle" style="background:rgba(56,189,248,0.14); color:var(--accent-3);"><i class="fas fa-compass"></i></div>
-            <span>المتصفح</span>
-          </div>
+        <!-- Flowing Horizontal Glass Capsule Ribbon -->
+        <div class="flow-ribbon">
+          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.youtube.com')">
+            <i class="fab fa-youtube" style="color:#F87171;"></i><span>YouTube</span>
+          </button>
+          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.tiktok.com')">
+            <i class="fab fa-tiktok" style="color:var(--blue);"></i><span>TikTok</span>
+          </button>
+          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.instagram.com')">
+            <i class="fab fa-instagram" style="color:#F472B6;"></i><span>Instagram</span>
+          </button>
+          <button class="flow-pill" type="button" onclick="launchSnifferBrowser('https://www.google.com')">
+            <i class="fas fa-compass" style="color:var(--accent-3);"></i><span>المتصفح</span>
+          </button>
+          <button class="flow-pill" type="button" onclick="openBatchModal()">
+            <i class="fas fa-layer-group" style="color:var(--blue);"></i><span>دفعة .txt</span>
+          </button>
+          <button class="flow-pill" type="button" onclick="openSystemDownloadsFolder()">
+            <i class="fas fa-folder-open" style="color:var(--green);"></i><span>المجلد</span>
+          </button>
         </div>
 
-        <!-- Quick Utility Strip -->
-        <div class="quick-strip">
-          <button class="quick-strip-btn" type="button" onclick="openBatchModal()">
-            <i class="fas fa-list-ul" style="color:var(--blue);"></i><span>دفعة روابط (.txt)</span>
-          </button>
-          <button class="quick-strip-btn" type="button" onclick="openSystemDownloadsFolder()">
-            <i class="fas fa-folder-open" style="color:var(--green);"></i><span>مجلد التنزيلات</span>
-          </button>
+        <!-- Subtle Audio Mood Studio Discovery Pill -->
+        <div class="mood-tease-card" onclick="switchTab('tabFiles', document.getElementById('navFilesBtn')); setFilesFilter('audio', document.getElementById('ftAudioBtn'));">
+          <div class="mood-tease-lead">
+            <div class="mood-tease-ico"><i class="fas fa-headphones-alt"></i></div>
+            <div>
+              <strong>مشغّل الأجواء الصوتية الذكي</strong>
+              <small>8D محيطي • Slowed + Reverb • Bass • مؤقت نوم</small>
+            </div>
+          </div>
+          <i class="fas fa-chevron-left" style="color:var(--muted); font-size:0.78rem;"></i>
         </div>
 
         <!-- Active Download Card -->
@@ -1079,7 +1074,7 @@
               <div class="set-ico" style="background:rgba(96,165,250,0.14); color:var(--blue);"><i class="fas fa-sparkles"></i></div>
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.92</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.93</small>
               </div>
             </div>
             <button class="soft-btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
@@ -1304,7 +1299,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.92';
+    let CURRENT_VERSION = '1.0.93';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
