@@ -1344,7 +1344,7 @@ body.light-theme .workspace-column {
       <button class="nav-item nav-tab side-nav-btn" data-target="viewMusicPlayer"><i class="fas fa-headphones-alt"></i><span>المشغّل الصوتي</span></button>
       <button class="nav-item nav-tab side-nav-btn" data-target="viewHistory">
         <i class="fas fa-clock-rotate-left"></i><span>السجل</span>
-        <span class="side-nav-count" id="dlCounterBadge"><span id="dlCounterNum">0</span></span>
+        <span class="side-nav-count" id="dlCounterBadge" style="display:none;"><span id="dlCounterNum">0</span></span>
       </button>
       <button class="nav-item nav-tab side-nav-btn" data-target="viewSettings"><i class="fas fa-sliders-h"></i><span>الإعدادات</span></button>
     </nav>
@@ -1363,7 +1363,7 @@ body.light-theme .workspace-column {
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-alt-circle-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.95</span>
+        <span id="updateHeaderTxt">v1.0.96</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد التنزيلات">
@@ -1680,7 +1680,7 @@ body.light-theme .workspace-column {
                     <div class="row-icon"><i class="fas fa-sparkles"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.95</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.96</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn"><i class="fas fa-redo-alt"></i> فحص التحديث</button></div>
@@ -4673,6 +4673,7 @@ function updateEmptyStates() {
     } else {
       if (emptyHist) emptyHist.style.display = 'none';
     }
+    syncHistoryCountBadge(visibleHist.length);
   }
 }
 window.updateEmptyStates = updateEmptyStates;
@@ -4865,31 +4866,37 @@ function openDownloadFolder(filepath) {
 }
 window.openDownloadFolder = openDownloadFolder;
 
-/* ── Persistent Download Counter Badge ── */
-let _dlCount = parseInt(localStorage.getItem('totalDlCount') || '0', 10);
-
-function initDlCounter() {
-  const badge = document.getElementById('dlCounterBadge');
-  const num   = document.getElementById('dlCounterNum');
-  if (num) num.innerText = _dlCount;
-  if (badge) badge.style.display = 'flex';
-}
-
-function incrementDlCounter() {
-  _dlCount++;
-  localStorage.setItem('totalDlCount', _dlCount.toString());
+/* ── Live History Counter Badge (Always matches actual visible items in السجل) ── */
+function syncHistoryCountBadge(count, animate = false) {
+  const safeCount = Math.max(0, Number(count) || 0);
+  try { localStorage.setItem('totalDlCount', String(safeCount)); } catch (_) {}
   const badge = document.getElementById('dlCounterBadge');
   const num   = document.getElementById('dlCounterNum');
   if (!badge || !num) return;
-  num.innerText = _dlCount;
-  badge.style.display = 'flex';
-  // bump animation
-  num.style.animation = 'none';
-  num.offsetHeight; // reflow
-  num.style.animation = 'dlBadgeBump 0.35s ease';
+  num.innerText = String(safeCount);
+  badge.style.display = safeCount > 0 ? 'inline-flex' : 'none';
+  if (animate && safeCount > 0) {
+    num.style.animation = 'none';
+    num.offsetHeight;
+    num.style.animation = 'dlBadgeBump 0.35s ease';
+  }
+}
+window.syncHistoryCountBadge = syncHistoryCountBadge;
+
+function initDlCounter() {
+  const hist = document.getElementById('fullHistoryList');
+  const count = hist ? hist.querySelectorAll('.recent-card-item:not(.file-missing)').length : 0;
+  syncHistoryCountBadge(count, false);
 }
 
-let CURRENT_VERSION = '1.0.95';
+function incrementDlCounter() {
+  const hist = document.getElementById('fullHistoryList');
+  const count = hist ? hist.querySelectorAll('.recent-card-item:not(.file-missing)').length : 0;
+  syncHistoryCountBadge(count, true);
+}
+window.incrementDlCounter = incrementDlCounter;
+
+let CURRENT_VERSION = '1.0.96';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
