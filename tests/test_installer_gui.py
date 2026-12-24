@@ -612,5 +612,22 @@ class TestInstallerGUI(unittest.TestCase):
             # Chrome Web Store policy compliance: no YouTube downloading claim in manifest description
             self.assertNotIn("youtube", manifest["description"].lower())
 
+    def test_v10108_audio_player_redesign_and_permanent_clear_guard(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "ui", "index.html"), encoding="utf-8") as fh:
+            html = fh.read()
+        # 1. Exact short clear toast requested by user
+        self.assertIn("toast('تم حذف القائمة', 'info');", html)
+        # 2. switchTab must route through refreshAudioPlaylist (never raw scanMusicLibrary -> addTracksToPlaylist)
+        switch_idx = html.index("if (targetId === 'viewMusicPlayer')")
+        switch_snippet = html[switch_idx:switch_idx + 220]
+        self.assertIn("refreshAudioPlaylist()", switch_snippet)
+        self.assertNotIn("scanMusicLibrary", switch_snippet)
+        # 3. #emptyMusicPlaylist must be a sibling of #audioPlaylist (not destroyed on innerHTML = '')
+        self.assertIn('<div id="audioPlaylist" class="audio-queue-scroll"></div>', html)
+        # 4. New cinematic horizontal studio deck + library stage present
+        self.assertIn('class="studio-hero-deck"', html)
+        self.assertIn('class="studio-library-panel"', html)
+
 if __name__ == '__main__':
     unittest.main()
