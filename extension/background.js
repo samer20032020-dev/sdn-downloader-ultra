@@ -1,4 +1,4 @@
-/* SDN Downloader Ultra - IDM Mode Browser Bridge
+/* SDN Downloader Ultra — Smart Browser Bridge
  * Communicates securely with the local SDN Downloader desktop server on 127.0.0.1:4567.
  */
 

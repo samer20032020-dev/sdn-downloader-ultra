@@ -588,5 +588,29 @@ class TestInstallerGUI(unittest.TestCase):
             self.assertEqual(len(remaining), 1)
             self.assertEqual(remaining[0]["title"], "Single Hit")
 
+    def test_v10107_store_extension_packager_and_privacy_policy(self):
+        import zipfile
+        from tools.pack_extension_store import pack_extension_store, STORE_FILES
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        privacy_path = os.path.join(root, "privacy.html")
+        self.assertTrue(os.path.isfile(privacy_path))
+        with open(privacy_path, encoding="utf-8") as fh:
+            priv_html = fh.read()
+        self.assertIn("127.0.0.1:4567", priv_html)
+        self.assertIn("Privacy Policy", priv_html)
+
+        out_zip = os.path.join(self.temp_dir.name, "store_test.zip")
+        pack_extension_store(os.path.join(self.temp_dir.name, "store_test.zip") if False else __import__("pathlib").Path(out_zip))
+        self.assertTrue(os.path.isfile(out_zip))
+        with zipfile.ZipFile(out_zip, "r") as zf:
+            self.assertIsNone(zf.testzip())
+            names = set(zf.namelist())
+            self.assertEqual(names, set(STORE_FILES))
+            manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+            self.assertEqual(manifest["manifest_version"], 3)
+            # Chrome Web Store policy compliance: no YouTube downloading claim in manifest description
+            self.assertNotIn("youtube", manifest["description"].lower())
+
 if __name__ == '__main__':
     unittest.main()

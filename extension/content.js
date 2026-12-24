@@ -1,5 +1,5 @@
-/* SDN Downloader Ultra — IDM-Style Floating Download Widget for Chrome & Edge
- * Appears smoothly on YouTube (videos, Shorts, playlists) and any site with a video player.
+/* SDN Downloader Ultra — Smart Floating Capture Widget for Chrome & Edge
+ * Connects seamlessly to the local SDN Downloader Ultra desktop companion app.
  */
 (function () {
   'use strict';

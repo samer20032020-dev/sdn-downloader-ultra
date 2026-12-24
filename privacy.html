@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy — SDN Downloader Ultra Browser Extension</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --card: #121927;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --sub: #94a3b8;
+    --accent: #60a5fa;
+    --green: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.7;
+    padding: 36px 20px 64px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 30px;
+  }
+  h1 { font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+  h2 { font-size: 1.12rem; font-weight: 800; color: var(--accent); margin: 20px 0 8px; }
+  p, li { color: var(--sub); font-size: 0.94rem; }
+  ul { padding-left: 22px; margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .rtl { direction: rtl; text-align: right; }
+  .rtl ul { padding-left: 0; padding-right: 22px; }
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(52, 211, 153, 0.12);
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    color: var(--green);
+    margin-bottom: 14px;
+  }
+  code {
+    background: rgba(96, 165, 250, 0.14);
+    color: #93c5fd;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: Consolas, monospace;
+    font-size: 0.86rem;
+    direction: ltr;
+    display: inline-block;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .meta { font-size: 0.82rem; color: #64748b; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <span class="pill">Zero Data Collection • 100% Local Loopback Only</span>
+    <h1>Privacy Policy — SDN Downloader Ultra Extension</h1>
+    <p class="meta">Effective Date: December 24, 2026 • Repository: <a href="https://github.com/samer20032020-dev/sdn-downloader-ultra">samer20032020-dev/sdn-downloader-ultra</a></p>
+
+    <h2>1. Overview</h2>
+    <p><strong>SDN Downloader Ultra — Smart Capture</strong> is a local companion browser extension for the SDN Downloader Ultra Windows desktop application. Your privacy is fully respected: this extension operates strictly on your local computer and never transmits any personal or browsing data to external servers.</p>
+
+    <h2>2. Data Collection &amp; Handling</h2>
+    <ul>
+      <li><strong>No Personal Data Collected:</strong> We do not collect, store, log, sell, or share any personally identifiable information, browsing history, cookies, form inputs, or analytics.</li>
+      <li><strong>Local-Only Communication:</strong> When you explicitly click a download button, popup action, context menu item, or keyboard shortcut (<code>Alt+Shift+S</code>), the extension sends only the selected page/link URL to your own local desktop app via <code>http://127.0.0.1:4567</code> (loopback address on your computer).</li>
+      <li><strong>Zero Third-Party Tracking:</strong> No ads, no remote analytics SDKs, no remote code execution, and no outbound internet requests.</li>
+    </ul>
+
+    <h2>3. Permissions Explained</h2>
+    <ul>
+      <li><code>activeTab</code>: Reads the current tab URL and title only when you invoke the extension popup or keyboard shortcut.</li>
+      <li><code>contextMenus</code>: Adds right-click menu actions to send links directly to your local SDN desktop app.</li>
+      <li><code>notifications</code>: Displays a brief local status notification confirming your link was handed off to the desktop app.</li>
+      <li><code>host_permissions (http://127.0.0.1:4567/*)</code>: Communicates exclusively with the local SDN desktop bridge running on your own PC.</li>
+    </ul>
+
+    <h2>4. Contact</h2>
+    <p>Questions or privacy inquiries can be opened via GitHub Issues at <a href="https://github.com/samer20032020-dev/sdn-downloader-ultra/issues">github.com/samer20032020-dev/sdn-downloader-ultra/issues</a>.</p>
+  </div>
+
+  <div class="card rtl">
+    <span class="pill">بدون جمع أي بيانات • اتصال محلي فقط 100%</span>
+    <h1>سياسة الخصوصية — إضافة SDN Downloader Ultra للمتصفح</h1>
+    <p class="meta">تاريخ السريان: 24 ديسمبر 2026</p>
+
+    <h2>1. نظرة عامة</h2>
+    <p>إضافة <strong>SDN Downloader Ultra — Smart Capture</strong> هي إضافة مرافقة لتطبيق سطح المكتب SDN Downloader Ultra على نظام ويندوز. تحترم الإضافة خصوصيتك بالكامل ولا ترسل أي بيانات شخصية أو سجل تصفح إلى أي خادم خارجي نهائياً.</p>
+
+    <h2>2. التعامل مع البيانات</h2>
+    <ul>
+      <li><strong>لا يتم جمع أي بيانات:</strong> لا تقوم الإضافة بجمع أو تخزين أو بيع أو مشاركة أي بيانات شخصية أو سجل تصفح أو ملفات تعريف ارتباط أو تحليلات.</li>
+      <li><strong>اتصال محلي حصراً:</strong> عند النقر يدوياً على زر التنزيل أو قائمة الزر الأيمن أو الاختصار <code>Alt+Shift+S</code>، ترسل الإضافة رابط الصفحة أو الملف المختار فقط إلى برنامج SDN المثبّت على جهازك عبر العنوان المحلي <code>http://127.0.0.1:4567</code>.</li>
+      <li><strong>صفر تتبع خارجي:</strong> لا توجد إعلانات ولا شيفرات تتبع ولا أي اتصال بخوادم طرف ثالث.</li>
+    </ul>
+
+    <h2>3. التواصل</h2>
+    <p>لأي استفسار حول الخصوصية يمكنك التواصل عبر صفحة المشروع على GitHub: <a href="https://github.com/samer20032020-dev/sdn-downloader-ultra/issues">github.com/samer20032020-dev/sdn-downloader-ultra/issues</a>.</p>
+  </div>
+</div>
+</body>
+</html>

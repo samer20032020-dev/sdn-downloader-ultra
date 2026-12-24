@@ -1,4 +1,4 @@
-/* SDN Downloader Ultra - IDM Mode Popup Controller */
+/* SDN Downloader Ultra — Smart Bridge Popup Controller */
 (function () {
   var urlBox = document.getElementById('url');
   var sendBtn = document.getElementById('send');
