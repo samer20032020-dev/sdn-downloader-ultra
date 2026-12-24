@@ -131,20 +131,20 @@ body.light-theme .glow-orb { opacity: 0.24; }
   gap: 14px;
 }
 
-/* Floating Soft Glass Sidebar (RTL right rail — Smoothly Collapsible!) */
+/* Floating Soft Glass Sidebar (RTL right rail — Calm, Minimal, Zero Overflow) */
 .azure-sidebar {
-  width: 232px;
+  width: 214px;
   flex-shrink: 0;
-  border-radius: 26px;
+  border-radius: 24px;
   background: var(--sidebar-bg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-soft);
-  padding: 18px 14px 14px;
+  padding: 16px 12px 13px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 14px;
   overflow-y: auto;
   overflow-x: hidden;
   transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease, opacity 0.22s ease, border-color 0.22s ease;
@@ -164,11 +164,11 @@ body.light-theme .glow-orb { opacity: 0.24; }
 .sidebar-seam-handle {
   position: fixed;
   top: 50%;
-  right: 235px;
+  right: 217px;
   transform: translateY(-50%);
   z-index: 90;
-  width: 22px;
-  height: 54px;
+  width: 20px;
+  height: 48px;
   border-radius: 999px;
   border: 1px solid var(--card-border);
   background: var(--sidebar-bg);
@@ -179,15 +179,15 @@ body.light-theme .glow-orb { opacity: 0.24; }
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 0.72rem;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  font-size: 0.68rem;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
   transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.18s ease, color 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 .sidebar-seam-handle i {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sidebar-seam-handle:hover {
-  width: 28px;
+  width: 26px;
   color: var(--primary-bright);
   border-color: var(--border-strong);
   background: var(--card-bg-hover);
@@ -207,116 +207,175 @@ body.light-theme .glow-orb { opacity: 0.24; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 4px 6px;
+  padding: 2px 4px 4px;
 }
-.sidebar-brand-left { display: flex; align-items: center; gap: 10px; }
+.sidebar-brand-left { display: flex; align-items: center; gap: 9px; }
 .brand-monogram {
-  width: 38px; height: 38px; border-radius: 13px;
+  width: 34px; height: 34px; border-radius: 12px;
   background: var(--blue-grad);
   display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 1rem;
-  box-shadow: 0 8px 20px var(--primary-glow);
+  color: #fff; font-size: 0.92rem;
+  box-shadow: 0 6px 16px var(--primary-glow);
 }
 .brand-wordmark {
   font-family: 'Outfit', 'Tajawal', sans-serif;
-  font-size: 1.12rem; font-weight: 800; letter-spacing: 0.4px;
+  font-size: 1.06rem; font-weight: 800; letter-spacing: 0.4px;
   line-height: 1.1;
 }
 .brand-caption {
-  font-size: 0.7rem; color: var(--primary); font-weight: 700;
+  font-size: 0.67rem; color: var(--muted); font-weight: 600;
   display: flex; align-items: center; gap: 5px; margin-top: 2px;
 }
 .live-dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--green); box-shadow: 0 0 8px var(--green);
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 7px var(--green);
 }
-
-.sidebar-section-label {
-  font-size: 0.69rem;
-  font-weight: 800;
-  color: var(--muted);
-  padding: 0 10px;
-  margin-bottom: -8px;
+.sidebar-theme-icon-btn {
+  width: 30px; height: 30px; border-radius: 10px;
+  border: 1px solid var(--border-subtle); background: var(--surface-soft);
+  color: var(--text-sub); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.8rem; flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+.sidebar-theme-icon-btn:hover {
+  color: var(--primary-bright); border-color: var(--border-strong); background: var(--surface-strong);
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 .side-nav-btn {
+  position: relative;
   width: 100%;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-sub);
-  padding: 11px 12px;
-  border-radius: 15px;
-  font-size: 0.88rem;
-  font-weight: 700;
+  padding: 9px 11px;
+  border-radius: 13px;
+  font-size: 0.85rem;
+  font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   cursor: pointer;
   text-align: right;
   transition: all 0.18s ease;
 }
-.side-nav-btn i { width: 18px; text-align: center; font-size: 0.96rem; }
+.side-nav-btn i { width: 17px; text-align: center; font-size: 0.9rem; opacity: 0.85; }
 .side-nav-btn:hover { background: var(--surface-soft); color: var(--text-main); }
 .side-nav-btn.active {
-  background: var(--blue-grad);
-  color: #fff;
-  box-shadow: 0 8px 20px var(--primary-glow);
+  background: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.26);
+  color: var(--primary-bright);
+  font-weight: 700;
+  box-shadow: none;
 }
+.side-nav-btn.active i { opacity: 1; color: var(--primary-bright); }
+.side-nav-btn.active::before {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 8px var(--primary-glow);
+}
+body.light-theme .side-nav-btn.active {
+  background: rgba(37, 99, 235, 0.10);
+  border-color: rgba(37, 99, 235, 0.22);
+  color: #1d4ed8;
+}
+body.light-theme .side-nav-btn.active i { color: #2563eb; }
 .side-nav-count {
   margin-right: auto;
   font-family: 'Outfit', sans-serif;
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 7px;
   border-radius: 999px;
   background: var(--surface-strong);
   color: var(--primary);
 }
 .side-nav-btn.active .side-nav-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  background: rgba(96, 165, 250, 0.22);
+  color: var(--primary-bright);
 }
 
 .sidebar-divider {
   height: 1px;
   background: var(--border-subtle);
-  margin: 2px 6px;
+  margin: 0 6px;
+  opacity: 0.7;
+}
+
+/* Soft Compact 2x2 Quick Tools Grid (Quiet, Unified Ocean-Blue) */
+.sidebar-quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.side-tool-chip {
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-sub);
+  font-size: 0.74rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: all 0.18s ease;
+}
+.side-tool-chip i { font-size: 0.82rem; color: var(--primary); opacity: 0.9; }
+.side-tool-chip:hover {
+  background: var(--surface-strong);
+  border-color: var(--border-strong);
+  color: var(--text-main);
+  transform: translateY(-1px);
 }
 
 .sidebar-footer {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 .sidebar-folder-widget {
-  padding: 11px 12px;
-  border-radius: 17px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 13px;
   background: var(--surface-soft);
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   cursor: pointer;
   transition: border-color 0.18s ease, background 0.18s ease;
 }
 .sidebar-folder-widget:hover { border-color: var(--border-strong); background: var(--surface-strong); }
 .sidebar-folder-ico {
-  width: 34px; height: 34px; border-radius: 11px;
-  background: rgba(96, 165, 250, 0.14); color: var(--primary);
+  width: 24px; height: 24px; border-radius: 8px;
+  background: rgba(96, 165, 250, 0.12); color: var(--primary);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  font-size: 0.75rem;
 }
-.sidebar-folder-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sidebar-folder-txt small { font-size: 0.67rem; color: var(--muted); font-weight: 700; }
+.sidebar-folder-txt { flex: 1; min-width: 0; display: flex; align-items: center; }
 .sidebar-folder-txt strong {
-  font-size: 0.8rem; font-weight: 800; color: var(--text-main);
+  font-size: 0.77rem; font-weight: 700; color: var(--text-sub);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: right;
 }
+.sidebar-folder-widget:hover .sidebar-folder-txt strong { color: var(--text-main); }
 
 .sidebar-theme-btn {
   width: 100%;
@@ -1326,7 +1385,7 @@ body.light-theme .workspace-column {
     <button class="header-btn" type="button" onclick="quickToggleTheme()"><i class="fas fa-circle-half-stroke"></i></button>
   </div>
 
-  <!-- RIGHT FLOATING GLASS SIDEBAR -->
+  <!-- RIGHT FLOATING GLASS SIDEBAR (Calm, Minimal, Zero Overflow) -->
   <aside class="azure-sidebar" id="azureSidebar">
     <div class="sidebar-brand">
       <div class="sidebar-brand-left">
@@ -1336,9 +1395,12 @@ body.light-theme .workspace-column {
           <div class="brand-caption"><span class="live-dot"></span><span id="pcPageHeading">جاهز للتنزيل</span></div>
         </div>
       </div>
+      <button class="sidebar-theme-icon-btn" type="button" onclick="quickToggleTheme()" title="تبديل المظهر الفاتح / الداكن" aria-label="تبديل المظهر">
+        <i class="fas fa-sun" id="topThemeIcon"></i>
+        <span id="sideThemeLabel" style="display:none;">الوضع الفاتح</span>
+      </button>
     </div>
 
-    <div class="sidebar-section-label">التنقل</div>
     <nav class="sidebar-nav" aria-label="التنقل الرئيسي">
       <button class="nav-item nav-tab side-nav-btn active" data-target="viewHome"><i class="fas fa-cloud-arrow-down"></i><span>التنزيل</span></button>
       <button class="nav-item nav-tab side-nav-btn" data-target="viewMusicPlayer"><i class="fas fa-headphones-alt"></i><span>المشغّل الصوتي</span></button>
@@ -1351,34 +1413,34 @@ body.light-theme .workspace-column {
 
     <div class="sidebar-divider"></div>
 
-    <div class="sidebar-section-label">أدوات ذكية</div>
-    <div class="sidebar-nav">
-      <button class="side-nav-btn" type="button" onclick="openYouTubeBrowser()"><i class="fab fa-youtube" style="color:#f87171;"></i><span>متصفح YouTube</span></button>
-      <button class="side-nav-btn" type="button" onclick="openExtensionGuideModal()"><i class="fab fa-chrome" style="color:var(--primary);"></i><span>إضافة Chrome (IDM)</span></button>
-      <button class="side-nav-btn" type="button" onclick="openPcBatchModal()"><i class="fas fa-layer-group" style="color:var(--accent);"></i><span>دفعة روابط .txt</span></button>
-      <button class="side-nav-btn" type="button" onclick="openPcQueueModal()"><i class="fas fa-clock" style="color:var(--primary-bright);"></i><span>الطابور والجدولة</span></button>
-      <button class="side-nav-btn" type="button" onclick="onOrganizeFolderClick()"><i class="fas fa-wand-magic-sparkles" style="color:var(--green);"></i><span>تنظيم المجلد</span></button>
+    <div class="sidebar-quick-grid">
+      <button class="side-tool-chip" type="button" onclick="openYouTubeBrowser()" title="متصفح YouTube الذكي بلا إعلانات">
+        <i class="fab fa-youtube"></i><span>YouTube</span>
+      </button>
+      <button class="side-tool-chip" type="button" onclick="openExtensionGuideModal()" title="إضافة Chrome / Edge بنمط IDM">
+        <i class="fab fa-chrome"></i><span>Chrome</span>
+      </button>
+      <button class="side-tool-chip" type="button" onclick="openPcBatchModal()" title="تنزيل دفعة روابط من ملف .txt">
+        <i class="fas fa-layer-group"></i><span>دفعة .txt</span>
+      </button>
+      <button class="side-tool-chip" type="button" onclick="openPcQueueModal()" title="طابور التنزيلات والجدولة">
+        <i class="fas fa-clock"></i><span>الطابور</span>
+      </button>
     </div>
 
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-alt-circle-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.97</span>
+        <span id="updateHeaderTxt">v1.0.98</span>
       </button>
 
-      <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد التنزيلات">
+      <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
         <div class="sidebar-folder-ico"><i class="fas fa-folder-open"></i></div>
         <div class="sidebar-folder-txt">
-          <small>مجلد الحفظ</small>
           <strong id="desktopSavePathTxt">Downloads</strong>
         </div>
-        <i class="fas fa-chevron-left" style="font-size:0.7rem; color:var(--muted);"></i>
+        <i class="fas fa-chevron-left" style="font-size:0.65rem; color:var(--muted);"></i>
       </div>
-
-      <button class="sidebar-theme-btn" type="button" onclick="quickToggleTheme()">
-        <i class="fas fa-sun" id="topThemeIcon"></i>
-        <span id="sideThemeLabel">الوضع الفاتح</span>
-      </button>
     </div>
   </aside>
 
@@ -1680,7 +1742,7 @@ body.light-theme .workspace-column {
                     <div class="row-icon"><i class="fas fa-sparkles"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.97</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.98</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn"><i class="fas fa-redo-alt"></i> فحص التحديث</button></div>
@@ -4896,7 +4958,7 @@ function incrementDlCounter() {
 }
 window.incrementDlCounter = incrementDlCounter;
 
-let CURRENT_VERSION = '1.0.97';
+let CURRENT_VERSION = '1.0.98';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
