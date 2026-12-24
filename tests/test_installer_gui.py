@@ -358,8 +358,74 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertNotIn("IDM", html_setup)
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         for rel in ("extension/manifest.json", "extension/manifest.firefox.json", "extension/install.html"):
-            txt = open(os.path.join(root, rel), encoding="utf-8").read()
+            with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                txt = fh.read()
             self.assertNotIn("IDM", txt, f"IDM branding leaked in {rel}")
+
+    def test_v10101_open_chrome_extension_setup_no_import_error_and_bump_preserves_ids(self):
+        import main
+        import version
+        import bump_version
+
+        # 1. version.py must always expose CHROME_WEB_STORE_ID & EDGE_ADDONS_ID
+        self.assertTrue(hasattr(version, "CHROME_WEB_STORE_ID"))
+        self.assertTrue(hasattr(version, "EDGE_ADDONS_ID"))
+
+        # 2. bump_version.update_version_py must preserve CHROME_WEB_STORE_ID & EDGE_ADDONS_ID
+        tmp_root = self.temp_dir.name
+        ver_path = os.path.join(tmp_root, "version.py")
+        with open(ver_path, "w", encoding="utf-8") as f:
+            f.write(
+                'APP_VERSION = "1.0.100"\n'
+                'GITHUB_REPO = "samer20032020-dev/sdn-downloader-ultra"\n'
+                'RELEASE_TAG = f"v{APP_VERSION}"\n'
+                'CHROME_WEB_STORE_ID = "abc123"\n'
+                'EDGE_ADDONS_ID = "def456"\n'
+            )
+        with patch.object(bump_version, "ROOT", bump_version.Path(tmp_root)):
+            bump_version.update_version_py("1.0.101")
+        with open(ver_path, encoding="utf-8") as fh:
+            bumped_txt = fh.read()
+        self.assertIn('APP_VERSION = "1.0.101"', bumped_txt)
+        self.assertIn('CHROME_WEB_STORE_ID = "abc123"', bumped_txt)
+        self.assertIn('EDGE_ADDONS_ID = "def456"', bumped_txt)
+
+        # 3. open_chrome_extension_setup must succeed cleanly (no ImportError/NameError)
+        api = main.DownloaderBridgeAPI.__new__(main.DownloaderBridgeAPI)
+        fake_chrome = os.path.join(tmp_root, "chrome.exe")
+        with open(fake_chrome, "wb") as f:
+            f.write(b"MZ")
+
+        with patch.object(main, "_find_installed_chromium_browser", return_value=("Google Chrome", fake_chrome, "chrome://extensions")), \
+             patch.object(main.subprocess, "Popen") as mock_popen, \
+             patch.object(main.threading, "Timer") as mock_timer, \
+             patch.object(main.socket, "create_connection", side_effect=OSError("port closed")):
+            res = api.open_chrome_extension_setup()
+            self.assertTrue(res.get("ok"), f"Expected ok=True, got: {res}")
+            self.assertEqual(res.get("browser"), "Google Chrome")
+            self.assertTrue(res.get("ext_dir"))
+            mock_popen.assert_called_once()
+            launched_cmd = mock_popen.call_args[0][0]
+            self.assertEqual(launched_cmd[0], fake_chrome)
+            self.assertEqual(launched_cmd[1], "chrome://extensions")
+            # When port 4567 is unreachable, must fall back to local install.html rather than dead localhost URL
+            self.assertTrue(launched_cmd[2].startswith("file:///") and launched_cmd[2].endswith("/install.html"))
+            mock_timer.assert_called_once()
+
+        # 4. Quoted Registry path in _find_installed_chromium_browser must still resolve cleanly
+        class _FakeRegKey:
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+
+        import winreg
+        with patch.object(winreg, "OpenKey", return_value=_FakeRegKey()), \
+             patch.object(winreg, "QueryValueEx", return_value=(f'"{fake_chrome}"', 1)):
+            b_name, b_exe, b_ext = main._find_installed_chromium_browser()
+            self.assertEqual(b_name, "Google Chrome")
+            self.assertEqual(b_exe, fake_chrome)
+            self.assertEqual(b_ext, "chrome://extensions")
 
 if __name__ == '__main__':
     unittest.main()

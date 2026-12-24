@@ -48,11 +48,28 @@ def compute_next_version(current: str, mode: str = "patch", explicit: str | None
 
 def update_version_py(new_version: str) -> None:
     path = ROOT / "version.py"
+    if path.is_file():
+        existing = path.read_text(encoding="utf-8")
+        updated, count = re.subn(
+            r'APP_VERSION\s*=\s*"[^"]*"',
+            f'APP_VERSION = "{new_version}"',
+            existing,
+            count=1,
+        )
+        if count == 1:
+            if "CHROME_WEB_STORE_ID" not in updated:
+                updated = updated.rstrip() + '\n\n# Optional store listing IDs (leave empty to use local unpacked SDN extension wizard)\nCHROME_WEB_STORE_ID = ""\nEDGE_ADDONS_ID = ""\n'
+            path.write_text(updated, encoding="utf-8")
+            print(f"  [✓] Updated version.py -> {new_version}")
+            return
     text = (
         '"""Single source of truth for SDN release metadata."""\n\n'
         f'APP_VERSION = "{new_version}"\n'
         'GITHUB_REPO = "samer20032020-dev/sdn-downloader-ultra"\n'
-        'RELEASE_TAG = f"v{APP_VERSION}"\n'
+        'RELEASE_TAG = f"v{APP_VERSION}"\n\n'
+        '# Optional store listing IDs (leave empty to use local unpacked SDN extension wizard)\n'
+        'CHROME_WEB_STORE_ID = ""\n'
+        'EDGE_ADDONS_ID = ""\n'
     )
     path.write_text(text, encoding="utf-8")
     print(f"  [✓] Updated version.py -> {new_version}")

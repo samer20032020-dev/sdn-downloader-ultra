@@ -20,6 +20,7 @@ import mimetypes
 import re
 import secrets
 import shutil
+import socket
 import tempfile
 import itertools
 from pathlib import Path
@@ -1926,14 +1927,56 @@ def _find_installed_chromium_browser():
             try:
                 with winreg.OpenKey(hive, rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{reg_exe}") as k:
                     val, _ = winreg.QueryValueEx(k, None)
-                    if val and os.path.isfile(val):
-                        return name, val, ext_url
+                    clean_val = os.path.expandvars(str(val or "")).strip().strip('"')
+                    if clean_val and os.path.isfile(clean_val):
+                        return name, clean_val, ext_url
             except OSError:
                 pass
         for p in paths:
-            if p and os.path.isfile(p):
-                return name, p, ext_url
+            clean_p = os.path.expandvars(str(p or "")).strip().strip('"')
+            if clean_p and os.path.isfile(clean_p):
+                return name, clean_p, ext_url
+        found_on_path = shutil.which(reg_exe)
+        if found_on_path and os.path.isfile(found_on_path):
+            return name, found_on_path, ext_url
     return None, None, None
+
+
+def _bring_browser_window_to_front(browser_name: str) -> None:
+    """Best-effort Win32 nudge so an already-running browser surfaces when new setup tabs open."""
+    if os.name != "nt" or not browser_name:
+        return
+    try:
+        user32 = ctypes.windll.user32
+        target_hint = browser_name.lower().replace("google ", "").replace("microsoft ", "")
+        matched_hwnds = []
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def _enum_cb(hwnd, _lparam):
+            try:
+                if not user32.IsWindowVisible(hwnd):
+                    return True
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length <= 0:
+                    return True
+                buf = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, buf, length + 1)
+                title = (buf.value or "").lower()
+                if target_hint in title or "sdn" in title and "إضافة" in title:
+                    matched_hwnds.append(hwnd)
+                    return False
+            except Exception:
+                pass
+            return True
+
+        user32.EnumWindows(_enum_cb, 0)
+        if matched_hwnds:
+            hwnd = matched_hwnds[0]
+            if user32.IsIconic(hwnd):
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+    except Exception:
+        pass
 
 
 def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: str, nonce: str) -> str:
@@ -5710,7 +5753,7 @@ class DownloaderBridgeAPI:
         return self.restart_and_apply_update(setup_path)
 
     def get_extension_folder(self):
-        """Return a persistent, ready-to-load path for the Chrome/Edge IDM extension."""
+        """Return a persistent, ready-to-load path for the SDN browser extension."""
         candidates = []
         if getattr(sys, 'frozen', False):
             exe_dir = os.path.dirname(os.path.abspath(sys.executable))
@@ -5737,7 +5780,7 @@ class DownloaderBridgeAPI:
         return ''
 
     def open_extension_folder(self):
-        """Open the Chrome/Edge IDM extension folder in Windows Explorer and return its path."""
+        """Open the SDN browser extension folder in Windows Explorer and return its path."""
         ext_dir = self.get_extension_folder()
         if not ext_dir or not os.path.isdir(ext_dir):
             return {'ok': False, 'error': 'لم يتم العثور على مجلد الإضافة'}
@@ -5748,28 +5791,59 @@ class DownloaderBridgeAPI:
             return {'ok': False, 'error': str(e)}
 
     def open_chrome_extension_setup(self):
-        """Launch Google Chrome / Edge automatically to install the SDN IDM extension."""
-        from version import CHROME_WEB_STORE_ID, EDGE_ADDONS_ID
+        """Launch Google Chrome / Edge automatically to install the SDN browser extension."""
+        try:
+            import version as _ver_mod
+            chrome_store_id = str(getattr(_ver_mod, "CHROME_WEB_STORE_ID", "") or "").strip()
+            edge_store_id = str(getattr(_ver_mod, "EDGE_ADDONS_ID", "") or "").strip()
+        except Exception:
+            chrome_store_id = ""
+            edge_store_id = ""
+
         ext_dir = self.get_extension_folder()
         b_name, b_exe, b_ext_url = _find_installed_chromium_browser()
-        setup_url = "http://127.0.0.1:4567/install-extension"
 
-        if CHROME_WEB_STORE_ID and (b_name == "Google Chrome" or not EDGE_ADDONS_ID):
-            store_url = f"https://chromewebstore.google.com/detail/{CHROME_WEB_STORE_ID}"
-            urls = [store_url]
-        elif EDGE_ADDONS_ID and b_name == "Microsoft Edge":
-            urls = [f"https://microsoftedge.microsoft.com/addons/detail/{EDGE_ADDONS_ID}"]
+        # Verify local bridge server (127.0.0.1:4567) is reachable; fallback cleanly to local install.html
+        setup_url = "http://127.0.0.1:4567/install-extension"
+        bridge_ready = False
+        try:
+            with socket.create_connection(("127.0.0.1", 4567), timeout=0.35):
+                bridge_ready = True
+        except OSError:
+            bridge_ready = False
+        if not bridge_ready and ext_dir:
+            fallback_html = os.path.join(ext_dir, "install.html")
+            if os.path.isfile(fallback_html):
+                setup_url = "file:///" + fallback_html.replace("\\", "/")
+
+        if chrome_store_id and (b_name == "Google Chrome" or not edge_store_id):
+            urls = [f"https://chromewebstore.google.com/detail/{chrome_store_id}"]
+        elif edge_store_id and b_name == "Microsoft Edge":
+            urls = [f"https://microsoftedge.microsoft.com/addons/detail/{edge_store_id}"]
         else:
             urls = [b_ext_url or "chrome://extensions", setup_url]
 
         try:
             if b_exe and os.path.isfile(b_exe):
-                subprocess.Popen([b_exe, *urls], close_fds=True)
+                subprocess.Popen(
+                    [b_exe, *urls],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    close_fds=False,
+                )
+                _log.info(f"Opened {b_name} for SDN extension setup: {urls}")
+                threading.Timer(0.35, _bring_browser_window_to_front, args=(b_name,)).start()
                 return {"ok": True, "browser": b_name, "ext_dir": ext_dir, "urls": urls}
+
             import webbrowser
-            webbrowser.open(urls[-1])
+            opened = webbrowser.open(urls[-1])
+            if not opened and os.name == "nt":
+                os.startfile(urls[-1])
+            _log.info(f"Opened default browser for SDN extension setup: {urls[-1]}")
             return {"ok": True, "browser": "المتصفح الافتراضي", "ext_dir": ext_dir, "urls": urls}
         except Exception as e:
+            _log.error(f"open_chrome_extension_setup failed: {e}")
             return {"ok": False, "error": str(e), "ext_dir": ext_dir}
 
     # ================================================================

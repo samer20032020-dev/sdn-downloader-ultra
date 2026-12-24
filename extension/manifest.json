@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SDN Downloader Ultra — Smart Capture",
-  "version": "1.0.100",
+  "version": "1.0.101",
   "description": "زر تنزيل ذكي عائم خاص بـ SDN على YouTube وكل مواقع الفيديو للتحميل الفوري (فيديو، MP3، وقوائم تشغيل) مباشرة عبر SDN Downloader Ultra.",
   "minimum_chrome_version": "102",
   "permissions": [

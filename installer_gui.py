@@ -61,13 +61,18 @@ def find_installed_chromium_browser():
             try:
                 with winreg.OpenKey(hive, rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{reg_exe}") as k:
                     val, _ = winreg.QueryValueEx(k, None)
-                    if val and os.path.isfile(val):
-                        return name, val, ext_url
+                    clean_val = os.path.expandvars(str(val or "")).strip().strip('"')
+                    if clean_val and os.path.isfile(clean_val):
+                        return name, clean_val, ext_url
             except OSError:
                 pass
         for p in paths:
-            if p and os.path.isfile(p):
-                return name, p, ext_url
+            clean_p = os.path.expandvars(str(p or "")).strip().strip('"')
+            if clean_p and os.path.isfile(clean_p):
+                return name, clean_p, ext_url
+        found_on_path = shutil.which(reg_exe)
+        if found_on_path and os.path.isfile(found_on_path):
+            return name, found_on_path, ext_url
     return None, None, None
 
 
@@ -94,7 +99,7 @@ def register_external_store_extensions():
 
 
 def launch_browser_extension_prompt(install_dir, wait_for_sdn_server=True):
-    """Automatically open Chrome/Edge right after setup so the user can enable SDN's IDM extension in 1 click."""
+    """Automatically open Chrome/Edge right after setup so the user can enable SDN's extension in 1 click."""
     register_external_store_extensions()
     b_name, b_exe, b_ext_url = find_installed_chromium_browser()
     if not b_exe:
@@ -126,7 +131,13 @@ def launch_browser_extension_prompt(install_dir, wait_for_sdn_server=True):
         urls = [b_ext_url or "chrome://extensions", setup_url]
 
     try:
-        subprocess.Popen([b_exe, *urls], close_fds=True)
+        subprocess.Popen(
+            [b_exe, *urls],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=False,
+        )
         return True
     except Exception:
         return False

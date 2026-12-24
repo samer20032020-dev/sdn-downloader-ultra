@@ -2712,7 +2712,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.100</span>
+        <span id="updateHeaderTxt">v1.0.101</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
@@ -3034,7 +3034,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.100</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.101</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -3351,10 +3351,11 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div><strong>2.</strong> فعّل خيار <strong>وضع المطور (Developer mode)</strong> أعلى اليمين.</div>
       <div><strong>3.</strong> اضغط <strong>Load unpacked (تحميل إضافة غير محزمة)</strong> واختر مجلد <code dir="ltr" style="color:var(--primary-bright);">extension</code>.</div>
     </div>
-    <div id="extFolderPathPreview" dir="ltr" style="display:none; font-family:'Outfit',monospace; font-size:0.74rem; color:var(--primary-bright); background:var(--input-bg); border:1px solid var(--border-subtle); padding:8px 11px; border-radius:9px; word-break:break-all;"></div>
+    <div id="extFolderPathPreview" dir="ltr" title="اضغط لنسخ المسار" onclick="copyExtFolderPathPreview()" style="display:none; cursor:pointer; font-family:'Outfit',monospace; font-size:0.74rem; color:var(--primary-bright); background:var(--input-bg); border:1px solid var(--border-subtle); padding:8px 11px; border-radius:9px; word-break:break-all;"></div>
+    <div id="extSetupStatusMsg" style="display:none; font-size:0.78rem; font-weight:700; padding:8px 11px; border-radius:9px; background:rgba(59,130,246,0.12); border:1px solid rgba(96,165,250,0.28); color:var(--primary-bright); line-height:1.5;"></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="master-fetch-btn" style="flex:1; min-width:210px; height:40px; font-size:0.83rem;" onclick="launchChromeExtAutoSetup()"><i class="fab fa-chrome"></i> تفعيل إضافة SDN لمتصفح Chrome / Edge تلقائياً</button>
-      <button type="button" class="header-pill-btn" style="height:40px;" onclick="openSdnExtensionFolder()"><i class="fas fa-folder-open"></i> فتح المجلد</button>
+      <button type="button" id="btnAutoExtSetup" class="master-fetch-btn" style="flex:1; min-width:220px; height:42px; font-size:0.84rem; white-space:nowrap;" onclick="launchChromeExtAutoSetup()"><i class="fab fa-chrome"></i> تفعيل الإضافة في المتصفح تلقائياً</button>
+      <button type="button" class="header-pill-btn" style="height:42px; white-space:nowrap;" onclick="openSdnExtensionFolder()"><i class="fas fa-folder-open"></i> فتح المجلد</button>
     </div>
   </div>
 </div>
@@ -6247,7 +6248,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.100';
+let CURRENT_VERSION = '1.0.101';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -7252,36 +7253,107 @@ function toggleSidebarCollapse() {
 window.toggleSidebarCollapse = toggleSidebarCollapse;
 
 function openExtensionGuideModal() {
+  const st = document.getElementById('extSetupStatusMsg');
+  if (st) st.style.display = 'none';
   document.getElementById('extGuideModal')?.classList.add('active');
 }
 window.openExtensionGuideModal = openExtensionGuideModal;
 
+function copyExtFolderPathPreview() {
+  const txt = document.getElementById('extFolderPathPreview')?.textContent?.trim();
+  if (!txt) return;
+  try {
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+  } catch (_) {}
+  toast('تم نسخ مسار مجلد الإضافة إلى الحافظة', 'info');
+}
+window.copyExtFolderPathPreview = copyExtFolderPathPreview;
+
+function _setExtSetupStatus(msg, tone) {
+  const st = document.getElementById('extSetupStatusMsg');
+  if (!st) return;
+  st.textContent = msg;
+  st.style.display = msg ? 'block' : 'none';
+  if (tone === 'success') {
+    st.style.background = 'rgba(16,185,129,0.14)';
+    st.style.borderColor = 'rgba(52,211,153,0.34)';
+    st.style.color = '#6EE7B7';
+  } else if (tone === 'error') {
+    st.style.background = 'rgba(239,68,68,0.14)';
+    st.style.borderColor = 'rgba(248,113,113,0.34)';
+    st.style.color = '#FCA5A5';
+  } else {
+    st.style.background = 'rgba(59,130,246,0.12)';
+    st.style.borderColor = 'rgba(96,165,250,0.28)';
+    st.style.color = 'var(--primary-bright)';
+  }
+}
+
 async function launchChromeExtAutoSetup() {
-  if (window.pywebview?.api?.open_chrome_extension_setup) {
-    const res = await window.pywebview.api.open_chrome_extension_setup();
-    if (res && res.ok) {
-      const pEl = document.getElementById('extFolderPathPreview');
-      if (pEl && res.ext_dir) { pEl.textContent = res.ext_dir; pEl.style.display = 'block'; }
-      toast(`تم فتح ${res.browser || 'المتصفح'} لإضافة امتداد SDN بنقرة واحدة`, 'success');
-      return;
+  const btn = document.getElementById('btnAutoExtSetup');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري فتح المتصفح...';
+  }
+  _setExtSetupStatus('جاري تجهيز صفحة الإضافة وفتح المتصفح...', 'info');
+  try {
+    if (window.pywebview?.api?.open_chrome_extension_setup) {
+      const res = await window.pywebview.api.open_chrome_extension_setup();
+      if (res && res.ok) {
+        const pEl = document.getElementById('extFolderPathPreview');
+        if (pEl && res.ext_dir) {
+          pEl.textContent = res.ext_dir;
+          pEl.style.display = 'block';
+          try { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(res.ext_dir).catch(() => {}); } catch (_) {}
+        }
+        const okMsg = `تم فتح ${res.browser || 'المتصفح'} ونسخ مسار الإضافة — فعّل Developer mode ثم Load unpacked`;
+        _setExtSetupStatus(okMsg, 'success');
+        toast(`تم فتح ${res.browser || 'المتصفح'} لإضافة امتداد SDN`, 'success');
+        return;
+      }
+      const errMsg = (res && res.error) ? `تعذر فتح المتصفح تلقائياً: ${res.error}` : 'تعذر فتح المتصفح تلقائياً — جاري فتح مجلد الإضافة...';
+      _setExtSetupStatus(errMsg, 'error');
+      toast(errMsg, 'warn');
+    }
+    await openSdnExtensionFolder();
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : String(err || 'خطأ غير متوقع');
+    _setExtSetupStatus(`تعذر التفعيل التلقائي (${msg}) — تم فتح مجلد الإضافة يدوياً`, 'error');
+    toast('تعذر فتح المتصفح تلقائياً — تم فتح مجلد الإضافة يدوياً', 'warn');
+    try { await openSdnExtensionFolder(); } catch (_) {}
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml || '<i class="fab fa-chrome"></i> تفعيل الإضافة في المتصفح تلقائياً';
     }
   }
-  await openSdnExtensionFolder();
 }
 window.launchChromeExtAutoSetup = launchChromeExtAutoSetup;
 
 async function openSdnExtensionFolder() {
-  if (window.pywebview?.api?.open_extension_folder) {
-    const res = await window.pywebview.api.open_extension_folder();
-    if (res && res.ok) {
-      const pEl = document.getElementById('extFolderPathPreview');
-      if (pEl && res.path) { pEl.textContent = res.path; pEl.style.display = 'block'; }
-      toast('تم فتح مجلد إضافة SDN — اختره داخل Load unpacked', 'info');
+  try {
+    if (window.pywebview?.api?.open_extension_folder) {
+      const res = await window.pywebview.api.open_extension_folder();
+      if (res && res.ok) {
+        const pEl = document.getElementById('extFolderPathPreview');
+        if (pEl && res.path) {
+          pEl.textContent = res.path;
+          pEl.style.display = 'block';
+          try { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(res.path).catch(() => {}); } catch (_) {}
+        }
+        _setExtSetupStatus('تم فتح مجلد الإضافة ونسخ المسار — اختره داخل Load unpacked', 'success');
+        toast('تم فتح مجلد إضافة SDN — اختره داخل Load unpacked', 'info');
+      } else {
+        const err = res?.error || 'تعذر فتح مجلد الإضافة';
+        _setExtSetupStatus(err, 'error');
+        toast(err, 'warn');
+      }
     } else {
-      toast(res?.error || 'تعذر فتح مجلد الإضافة', 'warn');
+      toast('مجلد الإضافة موجود داخل مجلد البرنامج باسم extension', 'info');
     }
-  } else {
-    toast('مجلد الإضافة موجود داخل مجلد البرنامج باسم extension', 'info');
+  } catch (err) {
+    toast('تعذر فتح مجلد الإضافة', 'error');
   }
 }
 window.openSdnExtensionFolder = openSdnExtensionFolder;
