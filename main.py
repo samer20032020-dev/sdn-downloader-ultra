@@ -1794,10 +1794,225 @@ EXTENSION_ORIGIN_PREFIXES = (
     "edge-extension://",
 )
 
+_SETUP_PAGE_NONCE = secrets.token_urlsafe(24)
+
 
 def _is_allowed_extension_origin(origin: str) -> bool:
     origin = (origin or "").strip().lower()
     return any(origin.startswith(prefix) for prefix in EXTENSION_ORIGIN_PREFIXES)
+
+
+def _is_local_setup_origin(origin: str) -> bool:
+    origin = (origin or "").strip().lower().rstrip("/")
+    return origin in ("http://127.0.0.1:4567", "http://localhost:4567")
+
+
+def _find_installed_chromium_browser():
+    """Locate Google Chrome, Microsoft Edge, Brave, or Opera executable on Windows."""
+    import winreg
+    browsers = [
+        ("Google Chrome", "chrome://extensions", "chrome.exe", [
+            os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe"),
+        ]),
+        ("Microsoft Edge", "edge://extensions", "msedge.exe", [
+            os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "Microsoft", "Edge", "Application", "msedge.exe"),
+        ]),
+        ("Brave", "brave://extensions", "brave.exe", [
+            os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+        ]),
+        ("Opera", "opera://extensions", "opera.exe", [
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Opera", "opera.exe"),
+        ]),
+    ]
+    for name, ext_url, reg_exe, paths in browsers:
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(hive, rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{reg_exe}") as k:
+                    val, _ = winreg.QueryValueEx(k, None)
+                    if val and os.path.isfile(val):
+                        return name, val, ext_url
+            except OSError:
+                pass
+        for p in paths:
+            if p and os.path.isfile(p):
+                return name, p, ext_url
+    return None, None, None
+
+
+def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: str, nonce: str) -> str:
+    import html as _html
+    safe_dir = _html.escape(ext_dir or "")
+    safe_dir_js = json.dumps(ext_dir or "")
+    safe_browser = _html.escape(browser_name or "Google Chrome")
+    safe_ext_url = _html.escape(ext_page_url or "chrome://extensions")
+    safe_ext_url_js = json.dumps(ext_page_url or "chrome://extensions")
+    safe_nonce_js = json.dumps(nonce)
+    safe_ver = _html.escape(str(CURRENT_APP_VERSION))
+    return f"""<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تثبيت إضافة SDN للمتصفح (نمط IDM)</title>
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }}
+  body {{
+    min-height: 100vh; background: radial-gradient(circle at top right, #172a4a 0%, #0b1322 55%, #070d18 100%);
+    color: #eff6ff; display: flex; align-items: center; justify-content: center; padding: 24px;
+  }}
+  .card {{
+    width: 100%; max-width: 580px; background: rgba(19, 30, 50, 0.92);
+    border: 1px solid rgba(96, 165, 250, 0.25); border-radius: 26px; padding: 30px 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); backdrop-filter: blur(20px);
+  }}
+  .head {{ display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }}
+  .logo {{
+    width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0;
+    background: linear-gradient(135deg, #3b82f6, #60a5fa); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+    box-shadow: 0 10px 26px rgba(59, 130, 246, 0.42);
+  }}
+  h1 {{ font-size: 20px; font-weight: 800; line-height: 1.3; }}
+  .sub {{ font-size: 13px; color: #9bb3d4; margin-top: 4px; }}
+  .status-pill {{
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; margin-bottom: 18px;
+    background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(96, 165, 250, 0.35); color: #93c5fd;
+    transition: all 0.25s ease;
+  }}
+  .status-pill.ok {{
+    background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7;
+  }}
+  .dot {{ width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }}
+  .steps {{ display: flex; flex-direction: column; gap: 11px; margin-bottom: 18px; }}
+  .step {{
+    display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 16px;
+    background: rgba(12, 20, 36, 0.72); border: 1px solid rgba(148, 179, 219, 0.14);
+    font-size: 13.5px; line-height: 1.6; color: #dbeafe;
+  }}
+  .num {{
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #2563eb, #60a5fa); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+  }}
+  code {{
+    background: rgba(59, 130, 246, 0.18); color: #93c5fd; padding: 2px 7px; border-radius: 7px;
+    font-family: Consolas, monospace; font-size: 12px; direction: ltr; display: inline-block;
+  }}
+  .path-box {{
+    background: #0a111f; border: 1px solid rgba(96, 165, 250, 0.25); border-radius: 14px;
+    padding: 11px 14px; font-family: Consolas, monospace; font-size: 12px; color: #7dd3fc;
+    direction: ltr; text-align: left; word-break: break-all; margin-bottom: 16px;
+  }}
+  .actions {{ display: flex; gap: 10px; flex-wrap: wrap; }}
+  button, a.btn {{
+    flex: 1; min-width: 190px; height: 46px; border-radius: 14px; border: none; cursor: pointer;
+    font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; text-decoration: none; transition: transform 0.14s ease, filter 0.14s ease;
+  }}
+  button:hover, a.btn:hover {{ transform: translateY(-1px); filter: brightness(1.07); }}
+  .btn-primary {{ background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.36); }}
+  .btn-soft {{ background: rgba(148, 179, 219, 0.12); color: #dbeafe; border: 1px solid rgba(148, 179, 219, 0.24); }}
+  .btn-success {{ background: linear-gradient(135deg, #059669, #10b981); color: #fff; display: none; }}
+  .toast {{
+    margin-top: 12px; font-size: 12.5px; color: #6ee7b7; min-height: 18px; text-align: center; font-weight: 700;
+  }}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div class="logo">⚡</div>
+      <div>
+        <h1>إضافة SDN لمتصفح {safe_browser} (مثل IDM)</h1>
+        <div class="sub">الإصدار v{safe_ver} • زر تنزيل عائم تلقائي على YouTube وكل مواقع الفيديو</div>
+      </div>
+    </div>
+
+    <div class="status-pill" id="statusPill">
+      <span class="dot"></span>
+      <span id="statusTxt">بانتظار إضافة الامتداد في التبويب المجاور...</span>
+    </div>
+
+    <div class="steps" id="stepsBox">
+      <div class="step">
+        <div class="num">1</div>
+        <div>انتقل للتبويب المجاور <code>{safe_ext_url}</code> (فتحناه لك تلقائياً) وفعّل خيار <strong>وضع مطوّر البرامج (Developer mode)</strong> أعلى اليمين.</div>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <div>اضغط الزر الأزرق بالأسفل لفتح مجلد الإضافة، ثم اضغط <strong>تحميل إضافة غير مضغوطة (Load unpacked)</strong> واختر مجلد <code>extension</code> (أو اسحبه مباشرة داخل صفحة الإضافات).</div>
+      </div>
+    </div>
+
+    <div class="path-box" id="pathBox">{safe_dir}</div>
+
+    <div class="actions">
+      <button class="btn-primary" id="openFolderBtn" type="button">📂 فتح مجلد الإضافة + نسخ المسار</button>
+      <button class="btn-soft" id="copyUrlBtn" type="button">📋 نسخ {safe_ext_url}</button>
+      <a class="btn btn-success" id="tryYtBtn" href="https://www.youtube.com" target="_blank">▶ افتح YouTube وجرّب زر SDN الآن</a>
+    </div>
+    <div class="toast" id="toastMsg"></div>
+  </div>
+
+<script>
+(function() {{
+  var extDir = {safe_dir_js};
+  var extUrl = {safe_ext_url_js};
+  var nonce = {safe_nonce_js};
+  var toast = document.getElementById('toastMsg');
+
+  function showMsg(txt) {{ toast.textContent = txt; }}
+
+  function markInstalled() {{
+    var pill = document.getElementById('statusPill');
+    pill.classList.add('ok');
+    document.getElementById('statusTxt').textContent = '🎉 تم تفعيل إضافة SDN بنجاح! زر التحميل جاهز الآن مثل IDM تماماً';
+    document.getElementById('stepsBox').style.display = 'none';
+    document.getElementById('openFolderBtn').style.display = 'none';
+    document.getElementById('copyUrlBtn').style.display = 'none';
+    document.getElementById('tryYtBtn').style.display = 'inline-flex';
+  }}
+
+  window.addEventListener('message', function(ev) {{
+    if (ev && ev.data && ev.data.type === 'SDN_EXT_INSTALLED') markInstalled();
+  }});
+
+  setInterval(function() {{
+    if (document.documentElement.dataset.sdnExtActive === '1') markInstalled();
+  }}, 600);
+
+  document.getElementById('openFolderBtn').addEventListener('click', function() {{
+    if (navigator.clipboard && extDir) {{
+      navigator.clipboard.writeText(extDir).catch(function(){{}});
+    }}
+    fetch('/open-ext-folder', {{
+      method: 'POST',
+      headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify({{ nonce: nonce }})
+    }}).then(function(r) {{ return r.json(); }}).then(function(d) {{
+      if (d && d.status === 'ok') {{
+        showMsg('✅ تم فتح مجلد الإضافة ونسخ المسار — اختره داخل Load unpacked أو اسحبه!');
+      }} else {{
+        showMsg('📋 تم نسخ المسار — الصقه داخل نافذة اختيار المجلد في Chrome');
+      }}
+    }}).catch(function() {{
+      showMsg('📋 تم نسخ المسار — الصقه داخل نافذة اختيار المجلد في Chrome');
+    }});
+  }});
+
+  document.getElementById('copyUrlBtn').addEventListener('click', function() {{
+    if (navigator.clipboard) navigator.clipboard.writeText(extUrl).catch(function(){{}});
+    showMsg('📋 تم نسخ ' + extUrl + ' — الصقه في شريط العنوان');
+  }});
+}})();
+</script>
+</body>
+</html>"""
 
 
 class ExtensionHTTPHandler(BaseHTTPRequestHandler):
@@ -1820,6 +2035,25 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-SDN-Token")
 
     def do_GET(self):
+        req_path = urllib.parse.urlsplit(self.path or "/").path.rstrip("/") or "/"
+        if req_path == "/install-extension":
+            api = ExtensionHTTPHandler.bridge_api
+            ext_dir = api.get_extension_folder() if api else ""
+            b_name, _, b_ext_url = _find_installed_chromium_browser()
+            html_bytes = _render_extension_setup_html(
+                ext_dir=ext_dir,
+                browser_name=b_name or "Google Chrome",
+                ext_page_url=b_ext_url or "chrome://extensions",
+                nonce=_SETUP_PAGE_NONCE,
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(html_bytes)
+            return
+
         origin = self.headers.get("Origin", "")
         if not _is_allowed_extension_origin(origin):
             return self._reject(403, "Origin not allowed")
@@ -1871,7 +2105,34 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
             pass
 
     def do_POST(self):
+        req_path = urllib.parse.urlsplit(self.path or "/").path.rstrip("/") or "/"
         origin = self.headers.get("Origin", "")
+
+        # Local setup wizard endpoint (/open-ext-folder) — strictly limited to 127.0.0.1:4567 + per-process CSRF nonce
+        if req_path == "/open-ext-folder":
+            if not _is_local_setup_origin(origin):
+                return self._reject(403, "Origin not allowed")
+            try:
+                cl = int(self.headers.get("Content-Length", 0))
+            except (TypeError, ValueError):
+                cl = 0
+            if cl <= 0 or cl > 4096:
+                return self._reject(400, "Invalid payload")
+            try:
+                body = json.loads(self.rfile.read(cl).decode("utf-8"))
+            except Exception:
+                return self._reject(400, "Bad request")
+            nonce = str(body.get("nonce") or "")
+            if not secrets.compare_digest(nonce, _SETUP_PAGE_NONCE):
+                return self._reject(401, "Unauthorized")
+            api = ExtensionHTTPHandler.bridge_api
+            res = api.open_extension_folder() if api else {"ok": False}
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "ok" if res.get("ok") else "error", **res}, ensure_ascii=False).encode("utf-8"))
+            return
+
         if not _is_allowed_extension_origin(origin):
             _log.debug("Rejected extension request from origin: %s", origin[:80])
             return self._reject(403, "Origin not allowed")
@@ -5359,6 +5620,31 @@ class DownloaderBridgeAPI:
             return {'ok': True, 'path': ext_dir}
         except Exception as e:
             return {'ok': False, 'error': str(e)}
+
+    def open_chrome_extension_setup(self):
+        """Launch Google Chrome / Edge automatically to install the SDN IDM extension."""
+        from version import CHROME_WEB_STORE_ID, EDGE_ADDONS_ID
+        ext_dir = self.get_extension_folder()
+        b_name, b_exe, b_ext_url = _find_installed_chromium_browser()
+        setup_url = "http://127.0.0.1:4567/install-extension"
+
+        if CHROME_WEB_STORE_ID and (b_name == "Google Chrome" or not EDGE_ADDONS_ID):
+            store_url = f"https://chromewebstore.google.com/detail/{CHROME_WEB_STORE_ID}"
+            urls = [store_url]
+        elif EDGE_ADDONS_ID and b_name == "Microsoft Edge":
+            urls = [f"https://microsoftedge.microsoft.com/addons/detail/{EDGE_ADDONS_ID}"]
+        else:
+            urls = [b_ext_url or "chrome://extensions", setup_url]
+
+        try:
+            if b_exe and os.path.isfile(b_exe):
+                subprocess.Popen([b_exe, *urls], close_fds=True)
+                return {"ok": True, "browser": b_name, "ext_dir": ext_dir, "urls": urls}
+            import webbrowser
+            webbrowser.open(urls[-1])
+            return {"ok": True, "browser": "المتصفح الافتراضي", "ext_dir": ext_dir, "urls": urls}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "ext_dir": ext_dir}
 
     # ================================================================
     # MEDIA MAGIC STUDIO: Instant Video->MP3, Viral GIF, 30s Ringtone

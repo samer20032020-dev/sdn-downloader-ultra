@@ -195,5 +195,56 @@ class TestInstallerGUI(unittest.TestCase):
             main.ExtensionHTTPHandler.bridge_api = prev_api
             main.ExtensionHTTPHandler.auth_token = prev_tok
 
+    def test_v1095_install_extension_page_and_open_folder_csrf(self):
+        import http.server
+        import threading
+        import urllib.request
+        import urllib.error
+        import main
+
+        mock_api = MagicMock()
+        mock_api.get_extension_folder.return_value = self.temp_dir.name
+        mock_api.open_extension_folder.return_value = {"ok": True, "path": self.temp_dir.name}
+
+        prev_api = main.ExtensionHTTPHandler.bridge_api
+        main.ExtensionHTTPHandler.bridge_api = mock_api
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), main.ExtensionHTTPHandler)
+        port = server.server_address[1]
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/install-extension", timeout=3) as resp:
+                html = resp.read().decode("utf-8")
+                self.assertEqual(resp.status, 200)
+                self.assertIn("SDN_EXT_INSTALLED", html)
+                self.assertIn("openFolderBtn", html)
+
+            # Wrong origin rejected
+            req_bad_origin = urllib.request.Request(
+                f"http://127.0.0.1:{port}/open-ext-folder",
+                data=json.dumps({"nonce": main._SETUP_PAGE_NONCE}).encode("utf-8"),
+                method="POST",
+                headers={"Origin": "https://evil.example", "Content-Type": "application/json"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_bad_origin, timeout=3)
+            self.assertEqual(ctx.exception.code, 403)
+
+            # Valid local origin + valid nonce succeeds
+            req_ok = urllib.request.Request(
+                f"http://127.0.0.1:{port}/open-ext-folder",
+                data=json.dumps({"nonce": main._SETUP_PAGE_NONCE}).encode("utf-8"),
+                method="POST",
+                headers={"Origin": "http://127.0.0.1:4567", "Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_ok, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data["status"], "ok")
+            mock_api.open_extension_folder.assert_called_once()
+        finally:
+            server.shutdown()
+            server.server_close()
+            main.ExtensionHTTPHandler.bridge_api = prev_api
+
 if __name__ == '__main__':
     unittest.main()

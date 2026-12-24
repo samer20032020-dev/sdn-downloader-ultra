@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تثبيت إضافة SDN للمتصفح (نمط IDM)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body {
+    min-height: 100vh; background: radial-gradient(circle at top right, #172a4a 0%, #0b1322 55%, #070d18 100%);
+    color: #eff6ff; display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 560px; background: rgba(19, 30, 50, 0.92);
+    border: 1px solid rgba(96, 165, 250, 0.25); border-radius: 26px; padding: 30px 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .logo {
+    width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0;
+    background: linear-gradient(135deg, #3b82f6, #60a5fa); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  h1 { font-size: 20px; font-weight: 800; }
+  .sub { font-size: 13px; color: #9bb3d4; margin-top: 4px; }
+  .step {
+    display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 16px;
+    background: rgba(12, 20, 36, 0.72); border: 1px solid rgba(148, 179, 219, 0.14);
+    font-size: 13.5px; line-height: 1.6; color: #dbeafe; margin-bottom: 11px;
+  }
+  .num {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #2563eb, #60a5fa); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+  }
+  code { background: rgba(59, 130, 246, 0.18); color: #93c5fd; padding: 2px 7px; border-radius: 7px; direction: ltr; display: inline-block; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div class="logo">⚡</div>
+      <div>
+        <h1>أضف إضافة SDN إلى المتصفح (مثل IDM)</h1>
+        <div class="sub">زر تنزيل عائم تلقائي على YouTube وكل مواقع الفيديو</div>
+      </div>
+    </div>
+    <div class="step"><div class="num">1</div><div>انتقل للتبويب المجاور <code>chrome://extensions</code> وفعّل <strong>وضع مطوّر البرامج (Developer mode)</strong> أعلى اليمين.</div></div>
+    <div class="step"><div class="num">2</div><div>اضغط <strong>تحميل إضافة غير مضغوطة (Load unpacked)</strong> واختر مجلد <code>extension</code> الموجود داخل مجلد برنامج SDN.</div></div>
+  </div>
+</body>
+</html>

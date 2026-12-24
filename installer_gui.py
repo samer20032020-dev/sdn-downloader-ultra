@@ -22,6 +22,11 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 import webview
 from version import APP_VERSION
+try:
+    from version import CHROME_WEB_STORE_ID, EDGE_ADDONS_ID
+except Exception:
+    CHROME_WEB_STORE_ID = ""
+    EDGE_ADDONS_ID = ""
 
 try:
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
@@ -29,6 +34,102 @@ try:
     )
 except Exception:
     pass
+
+
+def find_installed_chromium_browser():
+    """Find Google Chrome (preferred), Microsoft Edge, Brave, or Opera executable on Windows."""
+    browsers = [
+        ("Google Chrome", "chrome://extensions", "chrome.exe", [
+            os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe"),
+        ]),
+        ("Microsoft Edge", "edge://extensions", "msedge.exe", [
+            os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "Microsoft", "Edge", "Application", "msedge.exe"),
+        ]),
+        ("Brave", "brave://extensions", "brave.exe", [
+            os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+        ]),
+        ("Opera", "opera://extensions", "opera.exe", [
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Opera", "opera.exe"),
+        ]),
+    ]
+    for name, ext_url, reg_exe, paths in browsers:
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(hive, rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{reg_exe}") as k:
+                    val, _ = winreg.QueryValueEx(k, None)
+                    if val and os.path.isfile(val):
+                        return name, val, ext_url
+            except OSError:
+                pass
+        for p in paths:
+            if p and os.path.isfile(p):
+                return name, p, ext_url
+    return None, None, None
+
+
+def register_external_store_extensions():
+    """Register official Chrome Web Store / Edge Add-ons external extension keys when IDs are set."""
+    registered = []
+    if CHROME_WEB_STORE_ID:
+        try:
+            key_path = rf"Software\Google\Chrome\Extensions\{CHROME_WEB_STORE_ID}"
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+                winreg.SetValueEx(key, "update_url", 0, winreg.REG_SZ, "https://clients2.google.com/service/update2/crx")
+            registered.append("chrome")
+        except Exception:
+            pass
+    if EDGE_ADDONS_ID:
+        try:
+            key_path = rf"Software\Microsoft\Edge\Extensions\{EDGE_ADDONS_ID}"
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+                winreg.SetValueEx(key, "update_url", 0, winreg.REG_SZ, "https://edge.microsoft.com/extensionwebstorebase/v1/crx")
+            registered.append("edge")
+        except Exception:
+            pass
+    return registered
+
+
+def launch_browser_extension_prompt(install_dir, wait_for_sdn_server=True):
+    """Automatically open Chrome/Edge right after setup so the user can enable SDN's IDM extension in 1 click."""
+    register_external_store_extensions()
+    b_name, b_exe, b_ext_url = find_installed_chromium_browser()
+    if not b_exe:
+        return False
+
+    if CHROME_WEB_STORE_ID and (b_name == "Google Chrome" or not EDGE_ADDONS_ID):
+        urls = [f"https://chromewebstore.google.com/detail/{CHROME_WEB_STORE_ID}"]
+    elif EDGE_ADDONS_ID and b_name == "Microsoft Edge":
+        urls = [f"https://microsoftedge.microsoft.com/addons/detail/{EDGE_ADDONS_ID}"]
+    else:
+        # Wait briefly for SDN's local bridge (127.0.0.1:4567) to start so the live setup page loads cleanly.
+        setup_url = None
+        if wait_for_sdn_server:
+            import socket
+            deadline = time.monotonic() + 3.0
+            while time.monotonic() < deadline:
+                try:
+                    with socket.create_connection(("127.0.0.1", 4567), timeout=0.25):
+                        setup_url = "http://127.0.0.1:4567/install-extension"
+                        break
+                except OSError:
+                    time.sleep(0.2)
+        if not setup_url:
+            fallback_html = os.path.join(install_dir, "extension", "install.html")
+            if os.path.isfile(fallback_html):
+                setup_url = "file:///" + fallback_html.replace("\\", "/")
+            else:
+                setup_url = "http://127.0.0.1:4567/install-extension"
+        urls = [b_ext_url or "chrome://extensions", setup_url]
+
+    try:
+        subprocess.Popen([b_exe, *urls], close_fds=True)
+        return True
+    except Exception:
+        return False
 
 
 def get_bundle_dir():
@@ -233,11 +334,12 @@ class InstallerAPI:
         if self._window:
             self._window.destroy()
 
-    def start_install(self, target_dir, create_desktop, auto_launch=False):
+    def start_install(self, target_dir, create_desktop, auto_launch=False, install_ext=True):
         if getattr(self, '_installing', False):
             return
         self._installing = True
         self._auto_launch = bool(auto_launch)
+        self._install_ext = bool(install_ext)
         if target_dir:
             target_dir = target_dir.strip()
             is_inst, ver = check_dir_is_installation(target_dir)
@@ -558,6 +660,8 @@ class InstallerAPI:
 
             self._create_shortcuts_batch(shortcuts_to_create)
             self._register_uninstall(dest_exe, dest_uninst if has_uninst_exe else None)
+            if getattr(self, '_install_ext', False):
+                register_external_store_extensions()
 
             elapsed = time.perf_counter() - started_at
             done_msg = (
@@ -568,8 +672,14 @@ class InstallerAPI:
             self._update_progress(100, done_msg, is_done=True, step=4, elapsed=elapsed)
 
             if self._auto_launch and self._window:
-                time.sleep(0.75)
+                time.sleep(0.55)
                 self.launch_app()
+            elif getattr(self, '_install_ext', False) and self._window:
+                threading.Thread(
+                    target=launch_browser_extension_prompt,
+                    args=(self.install_dir, False),
+                    daemon=True,
+                ).start()
 
         except Exception as e:
             self._installing = False
@@ -728,6 +838,8 @@ class InstallerAPI:
             if self.exe_path and os.path.exists(self.exe_path):
                 working_dir = os.path.dirname(self.exe_path)
                 subprocess.Popen([self.exe_path], cwd=working_dir)
+                if getattr(self, '_install_ext', False):
+                    launch_browser_extension_prompt(self.install_dir, wait_for_sdn_server=True)
             self.close_window()
         except Exception:
             self.close_window()

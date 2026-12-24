@@ -6,6 +6,17 @@
   if (window.__sdn_ext_idm_loaded) return;
   window.__sdn_ext_idm_loaded = true;
 
+  // Live confirmation handshake for SDN's local post-install setup wizard page
+  try {
+    var _h = (window.location.hostname || '').toLowerCase();
+    var _p = String(window.location.port || '');
+    if ((_h === '127.0.0.1' || _h === 'localhost') && _p === '4567') {
+      document.documentElement.dataset.sdnExtActive = '1';
+      window.postMessage({ type: 'SDN_EXT_INSTALLED' }, '*');
+      return;
+    }
+  } catch (_) {}
+
   var SUPPORTED_HOSTS = [
     'youtube.com', 'youtu.be', 'tiktok.com', 'instagram.com',
     'facebook.com', 'fb.watch', 'x.com', 'twitter.com',

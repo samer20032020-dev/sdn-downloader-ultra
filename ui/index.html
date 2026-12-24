@@ -159,20 +159,49 @@ body.light-theme .glow-orb { opacity: 0.24; }
   border-color: transparent;
   pointer-events: none;
 }
-.sidebar-collapse-btn {
-  width: 32px; height: 32px; border-radius: 11px;
-  border: 1px solid var(--card-border); background: var(--surface-soft);
-  color: var(--text-sub); display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 0.84rem; flex-shrink: 0; transition: all 0.18s ease;
+
+/* Single Sleek Floating Seam Handle (Notion / Arc / Linear style — Zero Duplicate Buttons) */
+.sidebar-seam-handle {
+  position: fixed;
+  top: 50%;
+  right: 235px;
+  transform: translateY(-50%);
+  z-index: 90;
+  width: 22px;
+  height: 54px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.72rem;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.18s ease, color 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
-.sidebar-collapse-btn:hover { color: var(--primary); border-color: var(--border-strong); background: var(--surface-strong); }
-.workspace-rail-toggle {
-  width: 38px; height: 38px; border-radius: 13px;
-  border: 1px solid var(--card-border); background: var(--card-bg);
-  color: var(--text-sub); display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 0.92rem; flex-shrink: 0; transition: all 0.18s ease;
+.sidebar-seam-handle i {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.workspace-rail-toggle:hover { color: var(--primary); border-color: var(--border-strong); background: var(--card-bg-hover); }
+.sidebar-seam-handle:hover {
+  width: 28px;
+  color: var(--primary-bright);
+  border-color: var(--border-strong);
+  background: var(--card-bg-hover);
+  box-shadow: 0 0 18px var(--primary-glow);
+}
+.app-viewport.sidebar-collapsed .sidebar-seam-handle {
+  right: 8px;
+}
+.app-viewport.sidebar-collapsed .sidebar-seam-handle i {
+  transform: rotate(180deg);
+}
+@media (max-width: 900px) {
+  .sidebar-seam-handle { display: none !important; }
+}
 
 .sidebar-brand {
   display: flex;
@@ -1307,9 +1336,6 @@ body.light-theme .workspace-column {
           <div class="brand-caption"><span class="live-dot"></span><span id="pcPageHeading">جاهز للتنزيل</span></div>
         </div>
       </div>
-      <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" onclick="toggleSidebarCollapse()" title="إخفاء الشريط الجانبي">
-        <i class="fas fa-angles-right"></i>
-      </button>
     </div>
 
     <div class="sidebar-section-label">التنقل</div>
@@ -1337,7 +1363,7 @@ body.light-theme .workspace-column {
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-alt-circle-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.94</span>
+        <span id="updateHeaderTxt">v1.0.95</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد التنزيلات">
@@ -1356,6 +1382,11 @@ body.light-theme .workspace-column {
     </div>
   </aside>
 
+  <!-- SINGLE SLEEK FLOATING SEAM TOGGLE PILL -->
+  <button class="sidebar-seam-handle" id="sidebarSeamToggle" type="button" onclick="toggleSidebarCollapse()" title="طيّ أو إظهار الشريط الجانبي (Ctrl+B)" aria-label="طيّ أو إظهار الشريط الجانبي">
+    <i class="fas fa-chevron-right"></i>
+  </button>
+
   <!-- MAIN FLUID WORKSPACE -->
   <div class="workspace-column">
     <main class="main-content" id="mainScroll">
@@ -1365,9 +1396,6 @@ body.light-theme .workspace-column {
         <div id="viewHome" class="home-stage">
 
           <div class="stage-top-strip">
-            <button class="workspace-rail-toggle" id="workspaceSidebarToggleBtn" type="button" onclick="toggleSidebarCollapse()" title="إظهار أو إخفاء الشريط الجانبي">
-              <i class="fas fa-bars"></i>
-            </button>
             <div class="stage-greeting-group">
               <h1 id="azureGreeting">أهلاً بك في SDN</h1>
               <p>ألصق رابطاً واحداً أو عدة روابط للتحميل بأعلى جودة</p>
@@ -1652,7 +1680,7 @@ body.light-theme .workspace-column {
                     <div class="row-icon"><i class="fas fa-sparkles"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.94</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.95</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn"><i class="fas fa-redo-alt"></i> فحص التحديث</button></div>
@@ -4861,7 +4889,7 @@ function incrementDlCounter() {
   num.style.animation = 'dlBadgeBump 0.35s ease';
 }
 
-let CURRENT_VERSION = '1.0.94';
+let CURRENT_VERSION = '1.0.95';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -5927,10 +5955,34 @@ function toggleSidebarCollapse() {
 }
 window.toggleSidebarCollapse = toggleSidebarCollapse;
 
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'b' || e.key === 'B')) {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') {
+      e.preventDefault();
+      toggleSidebarCollapse();
+    }
+  }
+});
+
 function openExtensionGuideModal() {
   document.getElementById('extGuideModal')?.classList.add('active');
 }
 window.openExtensionGuideModal = openExtensionGuideModal;
+
+async function launchChromeExtAutoSetup() {
+  if (window.pywebview?.api?.open_chrome_extension_setup) {
+    const res = await window.pywebview.api.open_chrome_extension_setup();
+    if (res && res.ok) {
+      const pEl = document.getElementById('extFolderPathPreview');
+      if (pEl && res.ext_dir) { pEl.textContent = res.ext_dir; pEl.style.display = 'block'; }
+      toast(`🚀 تم فتح ${res.browser || 'المتصفح'} مع صفحة إضافة SDN — أضفها خلال ثانيتين!`);
+      return;
+    }
+  }
+  await openSdnExtensionFolder();
+}
+window.launchChromeExtAutoSetup = launchChromeExtAutoSetup;
 
 async function openSdnExtensionFolder() {
   if (window.pywebview?.api?.open_extension_folder) {
@@ -6019,9 +6071,9 @@ window.copyChromeExtUrl = copyChromeExtUrl;
       <div><strong>3.</strong> اضغط <strong>Load unpacked (تحميل إضافة غير محزمة)</strong> واختر مجلد <code dir="ltr" style="color:var(--primary);">extension</code>.</div>
     </div>
     <div id="extFolderPathPreview" dir="ltr" style="display:none; font-size:0.75rem; color:var(--primary); background:var(--input-bg); padding:8px 11px; border-radius:11px; word-break:break-all;"></div>
-    <div style="display:flex; gap:8px;">
-      <button type="button" class="master-fetch-btn" style="flex:1; height:42px; font-size:0.84rem;" onclick="openSdnExtensionFolder()"><i class="fas fa-folder-open"></i> فتح مجلد الإضافة</button>
-      <button type="button" class="header-pill-btn" style="height:42px;" onclick="copyChromeExtUrl()"><i class="fas fa-copy"></i> نسخ chrome://extensions</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="master-fetch-btn" style="flex:1; min-width:210px; height:42px; font-size:0.84rem;" onclick="launchChromeExtAutoSetup()"><i class="fab fa-chrome"></i> فتح Chrome وتثبيت الإضافة تلقائياً</button>
+      <button type="button" class="header-pill-btn" style="height:42px;" onclick="openSdnExtensionFolder()"><i class="fas fa-folder-open"></i> فتح المجلد</button>
     </div>
   </div>
 </div>
