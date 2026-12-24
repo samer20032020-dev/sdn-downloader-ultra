@@ -324,36 +324,149 @@ body.light-theme .side-nav-btn.active .side-nav-count { color: var(--primary-dee
   margin: 0 4px;
 }
 
-.sidebar-quick-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.sidebar-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 0;
+}
+.sidebar-section-head .sidebar-section-label {
+  padding: 0;
+  white-space: nowrap;
+}
+.sidebar-section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
 }
 
-.side-tool-chip {
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 9px;
+.sidebar-tools-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--input-bg);
   border: 1px solid var(--border-subtle);
+}
+body.light-theme .sidebar-tools-dock {
   background: var(--surface-soft);
+}
+
+.side-tool-row {
+  position: relative;
+  width: 100%;
+  height: 38px;
+  padding: 0 7px 0 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--text-sub);
-  font-size: 0.74rem;
+  font-size: 0.79rem;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: right;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+.side-tool-row:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--card-border);
+  color: var(--text-main);
+}
+body.light-theme .side-tool-row:hover {
+  background: #FFFFFF;
+  border-color: var(--card-border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.side-tool-row:active {
+  transform: scale(0.985);
+}
+
+.side-tool-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 7.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease;
 }
-.side-tool-chip i { font-size: 0.8rem; color: var(--primary-bright); }
-body.light-theme .side-tool-chip i { color: var(--primary); }
-.side-tool-chip:hover {
+.side-tool-row:hover .side-tool-ico {
+  transform: scale(1.05);
+}
+
+.side-tool-row[data-tool="yt"] .side-tool-ico {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: #F87171;
+}
+body.light-theme .side-tool-row[data-tool="yt"] .side-tool-ico { color: var(--red); }
+
+.side-tool-row[data-tool="ext"] .side-tool-ico {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary-bright);
+}
+body.light-theme .side-tool-row[data-tool="ext"] .side-tool-ico { color: var(--primary); }
+
+.side-tool-row[data-tool="batch"] .side-tool-ico {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: #34D399;
+}
+body.light-theme .side-tool-row[data-tool="batch"] .side-tool-ico { color: var(--green); }
+
+.side-tool-row[data-tool="queue"] .side-tool-ico {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: #FBBF24;
+}
+body.light-theme .side-tool-row[data-tool="queue"] .side-tool-ico { color: var(--amber); }
+
+.side-tool-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-tool-tag {
+  font-family: 'Outfit', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding: 1px 5px;
+  border-radius: 5px;
   background: var(--surface-strong);
-  border-color: var(--border-strong);
-  color: var(--text-main);
+  color: var(--muted);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+.side-tool-row:hover .side-tool-tag {
+  color: var(--text-sub);
+  border-color: var(--card-border);
+}
+
+.side-tool-arrow {
+  font-size: 0.62rem;
+  color: var(--muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, opacity 0.16s ease, color 0.16s ease;
+}
+.side-tool-row:hover .side-tool-arrow {
+  opacity: 1;
+  color: var(--text-sub);
+  transform: translateX(-2px);
 }
 
 .sidebar-footer {
@@ -2691,28 +2804,37 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <button class="nav-item nav-tab side-nav-btn" type="button" data-target="viewSettings"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
     </nav>
 
-    <div class="sidebar-divider"></div>
-    <div class="sidebar-section-label">أدوات سريعة</div>
+    <div class="sidebar-section-head">
+      <div class="sidebar-section-label">أدوات سريعة</div>
+    </div>
 
-    <div class="sidebar-quick-grid">
-      <button class="side-tool-chip" type="button" onclick="openYouTubeBrowser()" title="متصفح YouTube المدمج بدون إعلانات">
-        <i class="fab fa-youtube"></i><span>YouTube</span>
+    <div class="sidebar-tools-dock" role="group" aria-label="أدوات سريعة">
+      <button class="side-tool-row" data-tool="yt" type="button" onclick="openYouTubeBrowser()" title="متصفح YouTube المدمج بدون إعلانات">
+        <span class="side-tool-ico" aria-hidden="true"><i class="fab fa-youtube"></i></span>
+        <span class="side-tool-label">متصفح YouTube</span>
+        <i class="fas fa-chevron-left side-tool-arrow" aria-hidden="true"></i>
       </button>
-      <button class="side-tool-chip" type="button" onclick="openExtensionGuideModal()" title="إضافة SDN لمتصفح Chrome / Edge">
-        <i class="fab fa-chrome"></i><span>الإضافة</span>
+      <button class="side-tool-row" data-tool="ext" type="button" onclick="openExtensionGuideModal()" title="إضافة SDN لمتصفح Chrome / Edge">
+        <span class="side-tool-ico" aria-hidden="true"><i class="fab fa-chrome"></i></span>
+        <span class="side-tool-label">إضافة المتصفح</span>
+        <i class="fas fa-chevron-left side-tool-arrow" aria-hidden="true"></i>
       </button>
-      <button class="side-tool-chip" type="button" onclick="openPcBatchModal()" title="تنزيل دفعة روابط أو ملف .txt">
-        <i class="fas fa-layer-group"></i><span>دفعة .txt</span>
+      <button class="side-tool-row" data-tool="batch" type="button" onclick="openPcBatchModal()" title="تنزيل دفعة روابط أو ملف .txt">
+        <span class="side-tool-ico" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+        <span class="side-tool-label">دفعة روابط</span>
+        <span class="side-tool-tag" dir="ltr">TXT</span>
       </button>
-      <button class="side-tool-chip" type="button" onclick="openPcQueueModal()" title="طابور التنزيلات والجدولة">
-        <i class="fas fa-clock"></i><span>الطابور</span>
+      <button class="side-tool-row" data-tool="queue" type="button" onclick="openPcQueueModal()" title="طابور التنزيلات والجدولة">
+        <span class="side-tool-ico" aria-hidden="true"><i class="fas fa-clock"></i></span>
+        <span class="side-tool-label">الطابور والجدولة</span>
+        <i class="fas fa-chevron-left side-tool-arrow" aria-hidden="true"></i>
       </button>
     </div>
 
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.101</span>
+        <span id="updateHeaderTxt">v1.0.102</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
@@ -3034,7 +3156,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.101</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.102</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -6248,7 +6370,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.101';
+let CURRENT_VERSION = '1.0.102';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
