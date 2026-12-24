@@ -427,5 +427,94 @@ class TestInstallerGUI(unittest.TestCase):
             self.assertEqual(b_exe, fake_chrome)
             self.assertEqual(b_ext, "chrome://extensions")
 
+    def test_v10105_parallel_playlist_speed_and_translucent_hud(self):
+        import main
+        import downloader
+
+        # 1. Verify high-throughput defaults
+        opts = downloader._common_ydl_options()
+        self.assertGreaterEqual(opts["concurrent_fragment_downloads"], 12)
+        self.assertGreaterEqual(opts["buffersize"], 1024 * 1024)
+        self.assertIs(opts["cachedir"], False)
+
+        # 2. Verify translucent frosted glass YouTube HUD & zero TrustedHTML innerHTML
+        self.assertIn("rgba(10, 16, 28, 0.38)", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
+        self.assertNotIn(".innerHTML", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
+
+        # 3. Verify parallel playlist worker pool runs concurrently, preserves order, and skips existing disk tracks
+        pl_dir = os.path.join(self.temp_dir.name, "FastMix")
+        os.makedirs(pl_dir, exist_ok=True)
+        existing_fp = os.path.join(pl_dir, "002 - Track Two [vid00000002] [MP3].mp3")
+        with open(existing_fp, "wb") as fh:
+            fh.write(b"ID3" + b"0" * 2048)
+
+        active_now = [0]
+        peak_concurrent = [0]
+        conc_lock = downloader.threading.Lock()
+        seen_outtmpls = {}
+        progress_events = []
+
+        class _FakeParallelYDL:
+            def __init__(self, ydl_opts):
+                self.opts = ydl_opts
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def extract_info(self, url, download=True):
+                if self.opts.get("extract_flat") == "in_playlist":
+                    return {
+                        "_type": "playlist",
+                        "entries": [
+                            {"id": f"vid0000000{i}", "title": f"Track {i}", "url": f"https://www.youtube.com/watch?v=vid0000000{i}", "playlist_index": i}
+                            for i in (1, 2, 3, 4)
+                        ],
+                    }
+                with conc_lock:
+                    active_now[0] += 1
+                    peak_concurrent[0] = max(peak_concurrent[0], active_now[0])
+                try:
+                    downloader.time.sleep(0.08)
+                    vid_id = url.split("v=")[-1]
+                    idx_num = int(vid_id[-1])
+                    seen_outtmpls[idx_num] = str(self.opts.get("outtmpl") or "")
+                    out_fp = os.path.join(pl_dir, f"00{idx_num} - Track {idx_num} [{vid_id}] [MP3].mp3")
+                    with open(out_fp, "wb") as fh:
+                        fh.write(b"ID3" + b"1" * 2048)
+                    for hook in self.opts.get("progress_hooks") or []:
+                        hook({"status": "downloading", "downloaded_bytes": 500, "total_bytes": 1000, "speed": 2_000_000, "info_dict": {"title": f"Track {idx_num}"}})
+                        hook({"status": "finished", "filename": out_fp, "info_dict": {"title": f"Track {idx_num}", "filepath": out_fp}})
+                    return {"id": vid_id, "title": f"Track {idx_num}", "filepath": out_fp}
+                finally:
+                    with conc_lock:
+                        active_now[0] -= 1
+
+        dl = downloader.MediaDownloader()
+        with patch.object(downloader.yt_dlp, "YoutubeDL", _FakeParallelYDL):
+            res = dl.download(
+                "https://www.youtube.com/playlist?list=PLFAST123456",
+                {
+                    "type": "audio",
+                    "ext": "mp3",
+                    "is_playlist": True,
+                    "playlist_dir": pl_dir,
+                    "media_title": "FastMix",
+                    "turbo": True,
+                    "_force_parallel_for_test": True,
+                },
+                self.temp_dir.name,
+                progress_callback=progress_events.append,
+            )
+
+        self.assertGreaterEqual(peak_concurrent[0], 2, "Expected >= 2 playlist items to download concurrently")
+        self.assertEqual(res["count"], 4)
+        self.assertEqual(res["skipped_count"], 1)
+        self.assertEqual(res["new_count"], 3)
+        self.assertNotIn(2, seen_outtmpls)  # Track 2 skipped before network fetch!
+        self.assertTrue(any("001" in v for v in seen_outtmpls.values()))
+        self.assertTrue(any("003" in v for v in seen_outtmpls.values()))
+        self.assertTrue(any("004" in v for v in seen_outtmpls.values()))
+        self.assertTrue(len(progress_events) >= 2)
+
 if __name__ == '__main__':
     unittest.main()

@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -591,16 +592,17 @@ def _common_ydl_options(proxy: str | None = None) -> dict[str, Any]:
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
-        "socket_timeout": 10,
+        "socket_timeout": 15,
         "retries": 3,
         "fragment_retries": 5,
         "extractor_retries": 2,
         "file_access_retries": 3,
-        "concurrent_fragment_downloads": 8,
+        "concurrent_fragment_downloads": 12,
         "continuedl": True,
         "windowsfilenames": True,
         "http_chunk_size": 10485760,
-        "buffersize": 1024 * 512,
+        "buffersize": 1024 * 1024,
+        "cachedir": False,
     }
     if proxy and proxy.strip():
         options["proxy"] = proxy.strip()
@@ -2768,7 +2770,7 @@ class MediaDownloader:
                 "postprocessor_hooks": [postprocessor_hook],
                 "postprocessor_args": {
                     "FFmpegVideoConvertor": ["-nostdin", "-threads", "0"],
-                    "FFmpegExtractAudio": ["-nostdin", "-threads", "0"],
+                    "FFmpegExtractAudio": ["-nostdin", "-threads", "0", "-vn", "-sn", "-dn", "-compression_level", "7"],
                 },
                 "quiet": True,
                 "no_warnings": True,
@@ -2814,7 +2816,7 @@ class MediaDownloader:
             cf_override = int(option.get("concurrent_fragments") or 0)
         except (TypeError, ValueError):
             cf_override = 0
-        ydl_options["concurrent_fragment_downloads"] = max(1, min(32, cf_override or (16 if turbo_active else 8)))
+        ydl_options["concurrent_fragment_downloads"] = max(1, min(32, cf_override or (24 if turbo_active else 12)))
 
         if option.get("use_aria2") and shutil.which("aria2c"):
             ydl_options["external_downloader"] = "aria2c"
@@ -2864,7 +2866,8 @@ class MediaDownloader:
                 "preferredcodec": codec,
             }
             if codec == "mp3":
-                extract_audio["preferredquality"] = str(option.get("quality") or "320")
+                default_mp3_q = "192" if is_playlist else "320"
+                extract_audio["preferredquality"] = str(option.get("quality") or default_mp3_q)
             postprocessors.append(extract_audio)
             if option.get("embed_metadata", True) and not is_playlist:
                 postprocessors.append(
@@ -2977,86 +2980,360 @@ class MediaDownloader:
                 status_callback=status_callback,
             )
 
-        try:
-            with yt_dlp.YoutubeDL(ydl_options) as ydl:
-                info = ydl.extract_info(active_url, download=True)
-        except (DownloadCancelled, _AbortPlaylistNow) as _abort:
-            _cleanup_partial_files()
-            raise DownloadCancelled("Download cancelled by user") from _abort
-        except Exception as exc:
-            if self._cancel_event.is_set():
-                _cleanup_partial_files()
-                raise DownloadCancelled("Download cancelled by user") from exc
+        # Fast Parallel Playlist Accelerator: flat-enumerate & download up to 4 items concurrently
+        parallel_used = False
+        info: Any = None
+        is_real_ytdlp = getattr(yt_dlp.YoutubeDL, "__module__", "").startswith("yt_dlp")
+        if (
+            is_playlist
+            and turbo_active
+            and not option.get("disable_parallel_playlist")
+            and (is_real_ytdlp or option.get("_force_parallel_for_test"))
+        ):
+            try:
+                p_workers = int(option.get("parallel_playlist_workers") or 4)
+            except (TypeError, ValueError):
+                p_workers = 4
+            p_workers = max(2, min(6, p_workers))
 
-            # If download failed with cookie rejection, automatically retry without cookies
-            download_recovered = False
-            if used_cookies:
-                exc_str = str(exc).lower()
-                is_cookie_block = any(p in exc_str for p in (
-                    "the page needs to be reloaded",
-                    "page needs to be reloaded",
-                    "sign in to confirm",
-                    "unplayable",
-                    "playability",
-                    "dpapi",
-                    "cookie database",
-                    "403",
-                    "forbidden",
-                ))
-                if is_cookie_block:
-                    try:
-                        no_cookie_opts = dict(ydl_options)
-                        no_cookie_opts.pop("cookiefile", None)
-                        no_cookie_opts.pop("cookiesfrombrowser", None)
-                        with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
-                            info = ydl_clean.extract_info(active_url, download=True)
-                        download_recovered = True
-                    except (DownloadCancelled, _AbortPlaylistNow) as _abort:
-                        _cleanup_partial_files()
-                        raise DownloadCancelled("Download cancelled by user") from _abort
-                    except Exception:
-                        download_recovered = False
+            flat_opts = _common_ydl_options(option.get("proxy"))
+            flat_opts.update({
+                "extract_flat": "in_playlist",
+                "skip_download": True,
+                "ignoreerrors": True,
+                "noplaylist": False,
+                "quiet": True,
+                "no_warnings": True,
+                "logger": ydl_logger,
+            })
+            if ydl_options.get("playlist_items"):
+                flat_opts["playlist_items"] = ydl_options["playlist_items"]
+            elif ydl_options.get("playlistend"):
+                flat_opts["playlistend"] = ydl_options["playlistend"]
+            if ydl_options.get("cookiefile"):
+                flat_opts["cookiefile"] = ydl_options["cookiefile"]
+            elif ydl_options.get("cookiesfrombrowser"):
+                flat_opts["cookiesfrombrowser"] = ydl_options["cookiesfrombrowser"]
+            if ydl_options.get("http_headers"):
+                flat_opts["http_headers"] = dict(ydl_options["http_headers"])
 
-            if not download_recovered and not _is_youtube_url(url):
-                if not cached_meta:
-                    try:
-                        retry_opts = _browser_ydl_options(ydl_options, referer=url)
-                        with yt_dlp.YoutubeDL(retry_opts) as ydl_retry:
-                            info = ydl_retry.extract_info(active_url, download=True)
-                        download_recovered = True
-                    except (DownloadCancelled, _AbortPlaylistNow) as _abort:
-                        _cleanup_partial_files()
-                        raise DownloadCancelled("Download cancelled by user") from _abort
-                    except Exception:
-                        pass
-
-                if not download_recovered:
-                    if not cached_meta:
-                        _probe_universal_source(
-                            url,
-                            proxy=option.get("proxy"),
-                            browser_cookies=browser_cookies,
-                            ffmpeg_path=self.ffmpeg_path,
-                        )
-                        cached_meta = _get_cached_source(url)
-                    resolved_target = (cached_meta or {}).get("target_url") or active_url
-                    resolved_headers = {
-                        "User-Agent": (cached_meta or {}).get("user_agent") or _CHROME_UA,
-                        "Referer": (cached_meta or {}).get("referer") or url,
-                    }
-                    if (cached_meta or {}).get("cookie_header"):
-                        resolved_headers["Cookie"] = cached_meta["cookie_header"]
-
-                    if resolved_target != active_url:
+            flat_entries: list[tuple[int, str, str, str]] = []
+            try:
+                with yt_dlp.YoutubeDL(flat_opts) as ydl_flat:
+                    flat_info = ydl_flat.extract_info(active_url, download=False)
+                raw_entries = list((flat_info or {}).get("entries") or []) if isinstance(flat_info, dict) else []
+                for idx_pos, ent in enumerate(raw_entries):
+                    if self._cancel_event.is_set():
+                        raise DownloadCancelled("Download cancelled by user")
+                    if not isinstance(ent, dict):
+                        continue
+                    ent_id = str(ent.get("id") or "").strip()
+                    ent_title = str(ent.get("title") or "").strip()
+                    raw_u = str(ent.get("webpage_url") or ent.get("url") or "").strip()
+                    if raw_u.startswith(("http://", "https://")):
+                        ent_url = raw_u
+                    elif ent_id and _is_youtube_url(active_url):
+                        ent_url = f"https://www.youtube.com/watch?v={ent_id}"
+                    else:
+                        continue
+                    if selected_indices and len(selected_indices) == len(raw_entries):
+                        orig_idx = selected_indices[idx_pos]
+                    else:
                         try:
-                            probe_opts = _browser_ydl_options(
-                                ydl_options,
-                                referer=resolved_headers["Referer"],
-                                cookie_header=resolved_headers.get("Cookie"),
-                                user_agent=resolved_headers["User-Agent"],
-                            )
-                            with yt_dlp.YoutubeDL(probe_opts) as ydl_probe:
-                                info = ydl_probe.extract_info(resolved_target, download=True)
+                            orig_idx = int(ent.get("playlist_index") or (idx_pos + 1))
+                        except (TypeError, ValueError):
+                            orig_idx = idx_pos + 1
+                    flat_entries.append((orig_idx, ent_url, ent_id, ent_title))
+            except DownloadCancelled:
+                _cleanup_partial_files()
+                raise
+            except Exception as _flat_ex:
+                _log.debug(f"Parallel playlist flat-extract fallback to sequential: {_flat_ex}")
+                flat_entries = []
+
+            if len(flat_entries) >= 2:
+                parallel_used = True
+                total_pl_items = len(flat_entries)
+                cur_pl_total[0] = total_pl_items
+                done_items = [0]
+                worker_speeds: dict[int, float] = {}
+                worker_pcts: dict[int, float] = {}
+                worker_titles: dict[int, str] = {}
+                last_emit_ts = [0.0]
+                par_lock = threading.Lock()
+                collected_entries_map: dict[int, dict[str, Any]] = {}
+
+                def _emit_parallel_progress(force: bool = False, cur_title_hint: str = "") -> None:
+                    if not progress_callback:
+                        return
+                    now = time.monotonic()
+                    with par_lock:
+                        if not force and (now - last_emit_ts[0]) < 0.18:
+                            return
+                        last_emit_ts[0] = now
+                        done_c = done_items[0]
+                        active_frac = sum(worker_pcts.values()) / 100.0
+                        overall_pct = max(0.0, min(99.5 if done_c < total_pl_items else 100.0, ((done_c + active_frac) / max(1, total_pl_items)) * 100.0))
+                        total_spd = sum(worker_speeds.values())
+                        active_n = max(1, len(worker_pcts))
+                        disp_title = cur_title_hint or next(iter(worker_titles.values()), "")
+                        cur_idx_disp = min(total_pl_items, done_c + 1)
+                    spd_txt = f"⚡ {format_bytes(total_spd)}/ثانية • ×{min(p_workers, active_n)}" if total_spd > 0 else f"⚡ متوازي ×{min(p_workers, active_n)}"
+                    progress_callback({
+                        "status": "downloading",
+                        "percent": overall_pct,
+                        "item_percent": overall_pct,
+                        "downloaded_str": f"{done_c}/{total_pl_items}",
+                        "total_str": f"{total_pl_items} مقطع",
+                        "speed_str": spd_txt,
+                        "eta_str": "",
+                        "playlist_index": cur_idx_disp,
+                        "playlist_count": total_pl_items,
+                        "item_title": disp_title,
+                    })
+
+                pending_entries: list[tuple[int, str, str, str]] = []
+                for orig_idx, ent_url, ent_id, ent_title in flat_entries:
+                    collected_entries_map[orig_idx] = {"id": ent_id, "title": ent_title, "webpage_url": ent_url}
+                    existing_path = None
+                    if not allow_duplicate:
+                        if ent_id and ent_id in existing_disk_items:
+                            existing_path = existing_disk_items[ent_id]
+                        elif ent_title:
+                            clean_k = "".join(c for c in ent_title.lower() if c.isalnum())
+                            if clean_k and clean_k in existing_disk_titles:
+                                existing_path = existing_disk_titles[clean_k]
+                    if existing_path:
+                        capture_path(existing_path)
+                        with skipped_lock:
+                            if existing_path not in skipped_duplicate_files:
+                                skipped_duplicate_files.append(existing_path)
+                        with par_lock:
+                            done_items[0] += 1
+                        if item_complete_callback:
+                            try:
+                                item_complete_callback(orig_idx, ent_title, existing_path)
+                            except Exception:
+                                pass
+                    else:
+                        pending_entries.append((orig_idx, ent_url, ent_id, ent_title))
+
+                _emit_parallel_progress(force=True, cur_title_hint=(pending_entries[0][3] if pending_entries else ""))
+
+                def _download_single_playlist_entry(task: tuple[int, str, str, str]) -> tuple[int, list[str]]:
+                    orig_idx, ent_url, ent_id, ent_title = task
+                    if self._cancel_event.is_set():
+                        raise _AbortPlaylistNow("Download cancelled by user")
+
+                    item_files: list[str] = []
+                    item_opts = dict(ydl_options)
+                    item_opts["noplaylist"] = True
+                    item_opts["ignoreerrors"] = False
+                    item_opts.pop("playlist_items", None)
+                    item_opts.pop("playlistend", None)
+                    item_opts.pop("match_filter", None)
+                    item_opts["concurrent_fragment_downloads"] = max(4, min(10, 24 // p_workers))
+
+                    if isinstance(item_opts.get("outtmpl"), dict):
+                        item_opts["outtmpl"] = {
+                            k: re.sub(r"%\(playlist_index[^)]*\)[0-9.#+\-]*[sd]", f"{orig_idx:03d}", str(v))
+                            for k, v in item_opts["outtmpl"].items()
+                        }
+                    else:
+                        item_opts["outtmpl"] = re.sub(
+                            r"%\(playlist_index[^)]*\)[0-9.#+\-]*[sd]",
+                            f"{orig_idx:03d}",
+                            str(item_opts.get("outtmpl") or template),
+                        )
+
+                    with par_lock:
+                        worker_pcts[orig_idx] = 0.0
+                        worker_speeds[orig_idx] = 0.0
+                        worker_titles[orig_idx] = ent_title
+
+                    def _w_prog(data: dict[str, Any]) -> None:
+                        if self._cancel_event.is_set():
+                            raise _AbortPlaylistNow("Download cancelled by user")
+                        st = data.get("status")
+                        idict = data.get("info_dict") or {}
+                        cur_t = str(idict.get("title") or ent_title or "")
+                        if st == "downloading":
+                            dl_b = data.get("downloaded_bytes") or 0
+                            tot_b = data.get("total_bytes") or data.get("total_bytes_estimate") or 0
+                            pct_i = (float(dl_b) / float(tot_b) * 90.0) if tot_b else 15.0
+                            spd_i = float(data.get("speed") or 0.0)
+                            with par_lock:
+                                worker_pcts[orig_idx] = min(90.0, max(0.0, pct_i))
+                                worker_speeds[orig_idx] = spd_i
+                                if cur_t:
+                                    worker_titles[orig_idx] = cur_t
+                            _emit_parallel_progress(force=False, cur_title_hint=cur_t)
+                        elif st == "finished":
+                            fn = str(data.get("filename") or idict.get("filepath") or idict.get("_filename") or "")
+                            if fn:
+                                item_files.append(fn)
+                                capture_path(fn)
+                                capture_new_path(fn)
+                            with par_lock:
+                                worker_pcts[orig_idx] = 94.0
+                                worker_speeds[orig_idx] = 0.0
+                            _emit_parallel_progress(force=False, cur_title_hint=cur_t)
+
+                    def _w_pp(data: dict[str, Any]) -> None:
+                        if self._cancel_event.is_set():
+                            raise _AbortPlaylistNow("Download cancelled by user")
+                        if data.get("status") == "finished":
+                            idict = data.get("info_dict") or {}
+                            fp = idict.get("filepath") or idict.get("_filename")
+                            if fp:
+                                item_files.append(str(fp))
+                                capture_path(str(fp))
+                                capture_new_path(str(fp))
+
+                    item_opts["progress_hooks"] = [_w_prog]
+                    item_opts["postprocessor_hooks"] = [_w_pp]
+
+                    def _run_item(opts_to_use: dict[str, Any]) -> Any:
+                        with yt_dlp.YoutubeDL(opts_to_use) as ydl_item:
+                            return ydl_item.extract_info(ent_url, download=True)
+
+                    item_info = None
+                    try:
+                        item_info = _run_item(item_opts)
+                    except (DownloadCancelled, _AbortPlaylistNow):
+                        raise
+                    except Exception as item_exc:
+                        if self._cancel_event.is_set():
+                            raise _AbortPlaylistNow("Download cancelled by user") from item_exc
+                        if used_cookies:
+                            try:
+                                clean_item_opts = dict(item_opts)
+                                clean_item_opts.pop("cookiefile", None)
+                                clean_item_opts.pop("cookiesfrombrowser", None)
+                                item_info = _run_item(clean_item_opts)
+                            except (DownloadCancelled, _AbortPlaylistNow):
+                                raise
+                            except Exception as e2:
+                                _log.debug(f"Parallel playlist item #{orig_idx} failed: {e2}")
+                        else:
+                            _log.debug(f"Parallel playlist item #{orig_idx} failed: {item_exc}")
+                    finally:
+                        resolved_t = (item_info.get("title") if isinstance(item_info, dict) else None) or ent_title
+                        if isinstance(item_info, dict):
+                            collected_entries_map[orig_idx] = item_info
+                            for cand_p in (
+                                item_info.get("filepath"),
+                                item_info.get("_filename"),
+                                *((req.get("filepath") for req in (item_info.get("requested_downloads") or []) if isinstance(req, dict))),
+                            ):
+                                if cand_p:
+                                    item_files.append(str(cand_p))
+                                    capture_path(str(cand_p))
+                                    capture_new_path(str(cand_p))
+                        with par_lock:
+                            worker_pcts.pop(orig_idx, None)
+                            worker_speeds.pop(orig_idx, None)
+                            worker_titles.pop(orig_idx, None)
+                            done_items[0] += 1
+                        if item_complete_callback and not self._cancel_event.is_set():
+                            dedup_k = str(ent_id or orig_idx)
+                            with track_lock:
+                                should_cb = dedup_k not in notified_item_keys
+                                if should_cb:
+                                    notified_item_keys.add(dedup_k)
+                            if should_cb:
+                                try:
+                                    last_fp = item_files[-1] if item_files else None
+                                    item_complete_callback(orig_idx, resolved_t, last_fp)
+                                except Exception:
+                                    pass
+                        _emit_parallel_progress(force=True, cur_title_hint=resolved_t)
+                    return (orig_idx, item_files)
+
+                if pending_entries:
+                    executor = ThreadPoolExecutor(max_workers=p_workers, thread_name_prefix="SDN-PL")
+                    ordered_results: dict[int, list[str]] = {}
+                    try:
+                        fut_map = {executor.submit(_download_single_playlist_entry, t): t[0] for t in pending_entries}
+                        for fut in as_completed(fut_map):
+                            if self._cancel_event.is_set():
+                                raise _AbortPlaylistNow("Download cancelled by user")
+                            orig_i, f_list = fut.result()
+                            ordered_results[orig_i] = f_list
+                    except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                        self._cancel_event.set()
+                        _terminate_child_ffmpeg_processes()
+                        executor.shutdown(wait=False, cancel_futures=True)
+                        _cleanup_partial_files()
+                        raise DownloadCancelled("Download cancelled by user") from _abort
+                    finally:
+                        executor.shutdown(wait=False, cancel_futures=self._cancel_event.is_set())
+
+                    # Keep captured_files in deterministic playlist order
+                    with captured_lock:
+                        ordered_all: list[str] = []
+                        for o_idx, _, _, _ in flat_entries:
+                            for fp in ordered_results.get(o_idx, []):
+                                norm_fp = os.path.normpath(fp)
+                                if Path(norm_fp).suffix.lower() in MEDIA_EXTENSIONS and norm_fp not in ordered_all:
+                                    ordered_all.append(norm_fp)
+                        for fp in captured_files:
+                            if fp not in ordered_all:
+                                ordered_all.append(fp)
+                        captured_files[:] = ordered_all
+
+                info = {
+                    "_type": "playlist",
+                    "entries": [collected_entries_map[o_idx] for o_idx, _, _, _ in flat_entries if o_idx in collected_entries_map],
+                }
+
+        if not parallel_used:
+            try:
+                with yt_dlp.YoutubeDL(ydl_options) as ydl:
+                    info = ydl.extract_info(active_url, download=True)
+            except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                _cleanup_partial_files()
+                raise DownloadCancelled("Download cancelled by user") from _abort
+            except Exception as exc:
+                if self._cancel_event.is_set():
+                    _cleanup_partial_files()
+                    raise DownloadCancelled("Download cancelled by user") from exc
+
+                # If download failed with cookie rejection, automatically retry without cookies
+                download_recovered = False
+                if used_cookies:
+                    exc_str = str(exc).lower()
+                    is_cookie_block = any(p in exc_str for p in (
+                        "the page needs to be reloaded",
+                        "page needs to be reloaded",
+                        "sign in to confirm",
+                        "unplayable",
+                        "playability",
+                        "dpapi",
+                        "cookie database",
+                        "403",
+                        "forbidden",
+                    ))
+                    if is_cookie_block:
+                        try:
+                            no_cookie_opts = dict(ydl_options)
+                            no_cookie_opts.pop("cookiefile", None)
+                            no_cookie_opts.pop("cookiesfrombrowser", None)
+                            with yt_dlp.YoutubeDL(no_cookie_opts) as ydl_clean:
+                                info = ydl_clean.extract_info(active_url, download=True)
+                            download_recovered = True
+                        except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                            _cleanup_partial_files()
+                            raise DownloadCancelled("Download cancelled by user") from _abort
+                        except Exception:
+                            download_recovered = False
+
+                if not download_recovered and not _is_youtube_url(url):
+                    if not cached_meta:
+                        try:
+                            retry_opts = _browser_ydl_options(ydl_options, referer=url)
+                            with yt_dlp.YoutubeDL(retry_opts) as ydl_retry:
+                                info = ydl_retry.extract_info(active_url, download=True)
                             download_recovered = True
                         except (DownloadCancelled, _AbortPlaylistNow) as _abort:
                             _cleanup_partial_files()
@@ -3064,35 +3341,69 @@ class MediaDownloader:
                         except Exception:
                             pass
 
-                    if not download_recovered and not is_playlist:
-                        candidates_to_try = [resolved_target] + [
-                            u for u in ((cached_meta or {}).get("backup_urls") or []) if u and u != resolved_target
-                        ]
-                        for dl_cand in candidates_to_try:
-                            cand_ext = Path(urllib.parse.urlsplit(dl_cand).path.rstrip("/")).suffix.lower().lstrip(".") or (cached_meta or {}).get("ext") or output_ext
-                            try:
-                                return self._download_direct_http(
-                                    dl_cand,
-                                    save_dir=target_save_dir,
-                                    title=m_title or (cached_meta or {}).get("title") or "SDN_Media",
-                                    ext=cand_ext,
-                                    headers=resolved_headers,
-                                    proxy=option.get("proxy"),
-                                    is_audio=is_audio,
-                                    target_audio_ext=output_ext,
-                                    audio_bitrate=str(option.get("quality") or "320"),
-                                    quality_tag=quality_tag,
-                                    progress_callback=progress_callback,
-                                    status_callback=status_callback,
-                                )
-                            except DownloadCancelled:
-                                _cleanup_partial_files()
-                                raise
-                            except Exception:
-                                continue
+                    if not download_recovered:
+                        if not cached_meta:
+                            _probe_universal_source(
+                                url,
+                                proxy=option.get("proxy"),
+                                browser_cookies=browser_cookies,
+                                ffmpeg_path=self.ffmpeg_path,
+                            )
+                            cached_meta = _get_cached_source(url)
+                        resolved_target = (cached_meta or {}).get("target_url") or active_url
+                        resolved_headers = {
+                            "User-Agent": (cached_meta or {}).get("user_agent") or _CHROME_UA,
+                            "Referer": (cached_meta or {}).get("referer") or url,
+                        }
+                        if (cached_meta or {}).get("cookie_header"):
+                            resolved_headers["Cookie"] = cached_meta["cookie_header"]
 
-            if not download_recovered:
-                raise RuntimeError(clean_error_message(exc, url=url)) from exc
+                        if resolved_target != active_url:
+                            try:
+                                probe_opts = _browser_ydl_options(
+                                    ydl_options,
+                                    referer=resolved_headers["Referer"],
+                                    cookie_header=resolved_headers.get("Cookie"),
+                                    user_agent=resolved_headers["User-Agent"],
+                                )
+                                with yt_dlp.YoutubeDL(probe_opts) as ydl_probe:
+                                    info = ydl_probe.extract_info(resolved_target, download=True)
+                                download_recovered = True
+                            except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                                _cleanup_partial_files()
+                                raise DownloadCancelled("Download cancelled by user") from _abort
+                            except Exception:
+                                pass
+
+                        if not download_recovered and not is_playlist:
+                            candidates_to_try = [resolved_target] + [
+                                u for u in ((cached_meta or {}).get("backup_urls") or []) if u and u != resolved_target
+                            ]
+                            for dl_cand in candidates_to_try:
+                                cand_ext = Path(urllib.parse.urlsplit(dl_cand).path.rstrip("/")).suffix.lower().lstrip(".") or (cached_meta or {}).get("ext") or output_ext
+                                try:
+                                    return self._download_direct_http(
+                                        dl_cand,
+                                        save_dir=target_save_dir,
+                                        title=m_title or (cached_meta or {}).get("title") or "SDN_Media",
+                                        ext=cand_ext,
+                                        headers=resolved_headers,
+                                        proxy=option.get("proxy"),
+                                        is_audio=is_audio,
+                                        target_audio_ext=output_ext,
+                                        audio_bitrate=str(option.get("quality") or "320"),
+                                        quality_tag=quality_tag,
+                                        progress_callback=progress_callback,
+                                        status_callback=status_callback,
+                                    )
+                                except DownloadCancelled:
+                                    _cleanup_partial_files()
+                                    raise
+                                except Exception:
+                                    continue
+
+                if not download_recovered:
+                    raise RuntimeError(clean_error_message(exc, url=url)) from exc
 
         # Resolve temporary merge files locked briefly by antivirus/indexing (scoped to current run)
         if os.path.isdir(target_save_dir):

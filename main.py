@@ -513,19 +513,20 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             '#sdn-idm-panel {',
             '   position: fixed; z-index: 2147483647;',
             '   display: none; align-items: center; gap: 7px;',
-            '   background: rgba(18, 18, 22, 0.88);',
-            '   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);',
+            '   background: rgba(12, 18, 30, 0.48);',
+            '   backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);',
             '   color: #ffffff; padding: 4px 11px; border-radius: 20px;',
-            '   border: 1px solid rgba(255, 255, 255, 0.16);',
-            '   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);',
+            '   border: 1px solid rgba(255, 255, 255, 0.18);',
+            '   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);',
+            '   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);',
             '   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;',
             '   font-size: 12px; font-weight: 600; direction: rtl; user-select: none;',
-            '   cursor: grab; transition: background 0.18s, border-color 0.18s, box-shadow 0.18s;',
+            '   cursor: grab; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;',
             '}',
             '#sdn-idm-panel:hover {',
-            '   background: rgba(28, 28, 34, 0.96);',
-            '   border-color: rgba(255, 255, 255, 0.3);',
-            '   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);',
+            '   background: rgba(16, 24, 40, 0.74);',
+            '   border-color: rgba(255, 255, 255, 0.32);',
+            '   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);',
             '}',
             '#sdn-idm-panel.sdn-dragging {',
             '   cursor: grabbing !important;',
@@ -567,52 +568,61 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             '   background: rgba(255, 255, 255, 0.15); color: #ffffff;',
             '}',
             '#sdn-bottom-dl-bar {',
-            '   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);',
-            '   z-index: 2147483647; min-width: 380px; max-width: 620px; width: calc(100vw - 40px);',
-            '   background: rgba(15, 23, 42, 0.96);',
-            '   backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);',
-            '   border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 14px;',
-            '   padding: 11px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(59, 130, 246, 0.2);',
+            '   position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);',
+            '   z-index: 2147483647; min-width: 380px; max-width: 610px; width: calc(100vw - 40px);',
+            '   background: rgba(10, 16, 28, 0.38);',
+            '   backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%);',
+            '   border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 15px;',
+            '   padding: 10px 15px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.26);',
             '   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;',
-            '   direction: rtl; color: #ffffff; display: none; flex-direction: column; gap: 8px;',
-            '   box-sizing: border-box; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);',
+            '   direction: rtl; color: #ffffff; display: none; flex-direction: column; gap: 7px;',
+            '   box-sizing: border-box; transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;',
+            '}',
+            '#sdn-bottom-dl-bar:hover {',
+            '   background: rgba(10, 16, 28, 0.64);',
+            '   border-color: rgba(96, 165, 250, 0.42);',
+            '   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);',
             '}',
             '.sdn-dl-bar-top {',
             '   display: flex; align-items: center; justify-content: space-between; gap: 10px;',
             '}',
             '.sdn-dl-bar-title {',
-            '   font-size: 13px; font-weight: 700; color: #f1f5f9;',
-            '   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;',
+            '   font-size: 13px; font-weight: 700; color: #f8fafc;',
+            '   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);',
+            '   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 64%;',
             '}',
             '.sdn-dl-bar-stats {',
-            '   font-size: 12px; font-weight: 700; color: #38bdf8;',
-            '   display: flex; align-items: center; gap: 8px; white-space: nowrap;',
+            '   font-size: 12px; font-weight: 700; color: #7dd3fc;',
+            '   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);',
+            '   display: flex; align-items: center; gap: 6px; white-space: nowrap;',
             '}',
             '.sdn-dl-bar-progress-container {',
-            '   width: 100%; height: 7px; background: rgba(255, 255, 255, 0.12);',
-            '   border-radius: 4px; overflow: hidden; position: relative;',
+            '   width: 100%; height: 5px; background: rgba(255, 255, 255, 0.18);',
+            '   border-radius: 999px; overflow: hidden; position: relative;',
             '}',
             '.sdn-dl-bar-progress-fill {',
             '   height: 100%; width: 0%;',
-            '   background: linear-gradient(90deg, #3b82f6, #06b6d4, #10b981);',
-            '   border-radius: 4px; transition: width 0.2s ease;',
+            '   background: linear-gradient(90deg, #3b82f6, #38bdf8, #34d399);',
+            '   border-radius: 999px; transition: width 0.2s ease;',
             '}',
             '.sdn-dl-bar-bottom {',
             '   display: flex; align-items: center; justify-content: space-between; gap: 10px;',
-            '   font-size: 11.5px; color: #cbd5e1;',
+            '   font-size: 11.5px; color: rgba(241, 245, 249, 0.92);',
             '}',
             '.sdn-dl-bar-counter {',
-            '   font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 6px;',
+            '   font-weight: 600; color: #f8fafc; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);',
+            '   display: flex; align-items: center; gap: 6px;',
             '}',
             '.sdn-dl-bar-actions {',
             '   display: flex; align-items: center; gap: 6px;',
             '}',
             '.sdn-dl-btn-cancel {',
-            '   background: #ef4444; color: #ffffff; border: none; border-radius: 6px;',
-            '   padding: 3px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;',
-            '   box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35); transition: background 0.15s;',
+            '   background: rgba(239, 68, 68, 0.74); color: #ffffff; border: 1px solid rgba(254, 202, 202, 0.28);',
+            '   border-radius: 8px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;',
+            '   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);',
+            '   transition: background 0.16s ease, transform 0.12s ease;',
             '}',
-            '.sdn-dl-btn-cancel:hover { background: #dc2626; }'
+            '.sdn-dl-btn-cancel:hover { background: rgba(220, 38, 38, 0.92); }'
         ].join(' ');
         parent.appendChild(style);
     }
@@ -1167,7 +1177,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             var actionsEl = createEl('div', 'sdnBarActions', '');
             actionsEl.className = 'sdn-dl-bar-actions';
 
-            var openBtn = createEl('button', 'sdnBarOpenBtn', 'background:rgba(59,130,246,0.18); color:#93c5fd; border:1px solid rgba(96,165,250,0.35); border-radius:8px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;', '📂 فتح المجلد');
+            var openBtn = createEl('button', 'sdnBarOpenBtn', 'background:rgba(59,130,246,0.22); color:#dbeafe; border:1px solid rgba(147,197,253,0.32); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border-radius:8px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;', '📂 فتح المجلد');
             openBtn.onclick = function(e) {
                 e.stopPropagation();
                 sdnCall('open_folder', [window.__sdn_active_folder || null]);
@@ -1214,8 +1224,8 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         var bar = ensureBottomBar();
         if (bar) {
             bar.style.display = 'flex';
-            bar.style.borderColor = 'rgba(59, 130, 246, 0.52)';
-            bar.style.boxShadow = '0 14px 36px rgba(0, 0, 0, 0.72)';
+            bar.style.borderColor = 'rgba(255, 255, 255, 0.22)';
+            bar.style.boxShadow = '';
 
             var t = document.getElementById('sdn-toast');
             if (t) t.style.bottom = '118px';
@@ -1291,9 +1301,9 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             }
         }
         if (panel) {
-            panel.style.background = 'rgba(29, 78, 216, 0.96)';
-            panel.style.borderColor = '#60a5fa';
-            panel.style.boxShadow = '0 6px 20px rgba(37, 99, 235, 0.35)';
+            panel.style.background = 'rgba(37, 99, 235, 0.56)';
+            panel.style.borderColor = 'rgba(147, 197, 253, 0.55)';
+            panel.style.boxShadow = '0 6px 20px rgba(37, 99, 235, 0.28)';
         }
     };
 
