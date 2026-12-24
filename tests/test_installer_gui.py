@@ -516,5 +516,77 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertTrue(any("004" in v for v in seen_outtmpls.values()))
         self.assertTrue(len(progress_events) >= 2)
 
+    def test_v10106_complete_history_records_playlists_and_singles_and_group_delete(self):
+        import main
+
+        with patch.object(os.path, "expanduser", return_value=self.temp_dir.name):
+            api = main.DownloaderBridgeAPI.__new__(main.DownloaderBridgeAPI)
+            api._history_lock = main.threading.RLock()
+            api._window = None
+            api.save_dir = self.temp_dir.name
+
+            pl_dir = os.path.join(self.temp_dir.name, "Mix ATP 2026")
+            os.makedirs(pl_dir, exist_ok=True)
+            mp3_1 = os.path.join(pl_dir, "001 - Song A.mp3")
+            mp3_2 = os.path.join(pl_dir, "002 - Song B.mp3")
+            single_mp3 = os.path.join(self.temp_dir.name, "Single Hit.mp3")
+            for p in (mp3_1, mp3_2, single_mp3):
+                with open(p, "wb") as fh:
+                    fh.write(b"ID3" + b"0" * 512)
+
+            # 1. Pre-conversion .m4a path resolves cleanly to existing .mp3 on disk!
+            pre_conv_m4a = os.path.join(pl_dir, "001 - Song A.m4a")
+            ok1 = api._record_download_history_item(
+                pre_conv_m4a,
+                title="Song A",
+                quality="صوت MP3",
+                media_type="audio",
+                url="https://www.youtube.com/playlist?list=PL1",
+                is_playlist_item=True,
+                playlist_title="Mix ATP 2026",
+                playlist_dir=pl_dir,
+                output_ext="mp3",
+                notify=False,
+            )
+            ok2 = api._record_download_history_item(
+                mp3_2,
+                title="Song B",
+                quality="صوت MP3",
+                media_type="audio",
+                url="https://www.youtube.com/playlist?list=PL1",
+                is_playlist_item=True,
+                playlist_title="Mix ATP 2026",
+                playlist_dir=pl_dir,
+                output_ext="mp3",
+                notify=False,
+            )
+            ok3 = api._record_download_history_item(
+                single_mp3,
+                title="Single Hit",
+                quality="صوت MP3 (320kbps)",
+                media_type="audio",
+                url="https://www.youtube.com/watch?v=abc12345678",
+                is_playlist_item=False,
+                notify=False,
+            )
+            self.assertTrue(ok1 and ok2 and ok3)
+
+            hist = api.get_history()
+            self.assertEqual(len(hist), 3)
+            song_a_entry = next(h for h in hist if h["title"] == "Song A")
+            self.assertEqual(os.path.normpath(song_a_entry["filepath"]), os.path.normpath(mp3_1))
+            self.assertTrue(song_a_entry["file_exists"])
+            self.assertTrue(song_a_entry["is_playlist_item"])
+            self.assertEqual(song_a_entry["playlist_title"], "Mix ATP 2026")
+            self.assertTrue(song_a_entry["playlist_dir_exists"])
+
+            # 2. delete_history_group removes ONLY that playlist's tracks, leaving single downloads intact
+            del_res = api.delete_history_group(pl_dir)
+            self.assertTrue(del_res["success"])
+            self.assertEqual(del_res["removed"], 2)
+            remaining = api.get_history()
+            self.assertEqual(len(remaining), 1)
+            self.assertEqual(remaining[0]["title"], "Single Hit")
+
 if __name__ == '__main__':
     unittest.main()

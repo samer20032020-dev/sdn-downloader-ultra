@@ -2914,8 +2914,11 @@ class DownloaderBridgeAPI:
     def get_history(self):
         data = self._read_history_raw()
         for item in data:
-            if isinstance(item, dict) and item.get('filepath'):
-                item['file_exists'] = os.path.exists(item['filepath'])
+            if isinstance(item, dict):
+                if item.get('filepath'):
+                    item['file_exists'] = os.path.exists(item['filepath'])
+                if item.get('playlist_dir'):
+                    item['playlist_dir_exists'] = os.path.isdir(item['playlist_dir'])
         return data
 
     def get_history_file_states(self):
@@ -3041,6 +3044,115 @@ class DownloaderBridgeAPI:
                 except Exception as e:
                     _log.warning(f"Failed to delete history item: {e}")
         return {'success': False}
+
+    def delete_history_group(self, playlist_dir):
+        """Remove all history entries belonging to a specific playlist directory."""
+        if not playlist_dir:
+            return {'success': False, 'removed': 0}
+        norm_dir = os.path.normcase(os.path.normpath(str(playlist_dir)))
+        config_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
+        with self._history_lock:
+            history = self._read_history_raw()
+            kept = []
+            removed = 0
+            for item in history:
+                pdir = os.path.normcase(os.path.normpath(str(item.get('playlist_dir') or ''))) if item.get('playlist_dir') else ''
+                if pdir and pdir == norm_dir:
+                    removed += 1
+                else:
+                    kept.append(item)
+            if removed > 0:
+                try:
+                    self._atomic_write_json(config_path, kept)
+                    return {'success': True, 'removed': removed}
+                except Exception as e:
+                    _log.warning(f"Failed to delete history group: {e}")
+                    return {'success': False, 'removed': 0}
+        return {'success': False, 'removed': 0}
+
+    @staticmethod
+    def _resolve_downloaded_filepath(file_path, output_ext=''):
+        """Resolve the actual on-disk media file path (handles pre-FFmpeg .m4a -> .mp3 paths)."""
+        if not file_path:
+            return ''
+        raw_fp = os.path.normpath(str(file_path))
+        if os.path.isfile(raw_fp):
+            return raw_fp
+        stem, _ = os.path.splitext(raw_fp)
+        candidates = []
+        clean_ext = str(output_ext or '').strip().lstrip('.').lower()
+        if clean_ext:
+            candidates.append(f"{stem}.{clean_ext}")
+        for ext in ('mp3', 'm4a', 'mp4', 'mkv', 'webm', 'opus', 'flac', 'wav'):
+            c = f"{stem}.{ext}"
+            if c not in candidates:
+                candidates.append(c)
+        for cand in candidates:
+            if os.path.isfile(cand):
+                return cand
+        return raw_fp
+
+    def _notify_history_updated(self, force=False):
+        win = getattr(self, '_window', None)
+        if not win:
+            return
+        now = time.monotonic()
+        last_ts = getattr(self, '_last_hist_notify_ts', 0.0)
+        if not force and (now - last_ts) < 0.28:
+            return
+        self._last_hist_notify_ts = now
+        try:
+            win.evaluate_js("if (window.refreshHistoryUI) window.refreshHistoryUI();")
+        except Exception:
+            pass
+
+    def _record_download_history_item(
+        self,
+        filepath,
+        *,
+        title='',
+        quality='',
+        media_type='video',
+        url='',
+        is_playlist_item=False,
+        playlist_title='',
+        playlist_dir='',
+        output_ext='',
+        notify=True,
+    ):
+        """Record any completed single or playlist item into persistent history immediately."""
+        resolved_fp = self._resolve_downloaded_filepath(filepath, output_ext=output_ext)
+        if not resolved_fp:
+            return False
+        ext_lower = os.path.splitext(resolved_fp)[1].lower()
+        is_audio = (
+            str(media_type or '').lower() == 'audio'
+            or ext_lower in ('.mp3', '.m4a', '.aac', '.wav', '.flac', '.opus', '.ogg', '.wma')
+        )
+        clean_title = str(title or '').strip()
+        if not clean_title or clean_title.startswith(('http://', 'https://')):
+            clean_title = Path(resolved_fp).stem or 'وسائط محمّلة'
+        clean_quality = str(quality or '').strip() or ('صوت MP3' if is_audio else 'فيديو')
+        eff_pl_dir = ''
+        eff_pl_title = ''
+        if is_playlist_item:
+            eff_pl_dir = os.path.normpath(str(playlist_dir or os.path.dirname(resolved_fp)))
+            eff_pl_title = str(playlist_title or Path(eff_pl_dir).name or 'قائمة تشغيل').strip()
+        item = {
+            'title': clean_title,
+            'quality': clean_quality,
+            'type': 'audio' if is_audio else 'video',
+            'filepath': resolved_fp,
+            'url': str(url or ''),
+            'date': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
+            'is_playlist_item': bool(is_playlist_item),
+            'playlist_title': eff_pl_title,
+            'playlist_dir': eff_pl_dir,
+        }
+        ok = self.add_history(item)
+        if ok and notify:
+            self._notify_history_updated(force=False)
+        return ok
 
     # ================================================================
     # Window & File system utilities
@@ -4705,6 +4817,26 @@ class DownloaderBridgeAPI:
                 else:
                     self._notify_browser_toast(f"✅ تم تنزيل {c_num}", 'success')
 
+                # Record EVERY finished playlist or single item into history IMMEDIATELY
+                # (so even if stopped partway through a 50-item playlist, every downloaded track is in History!)
+                if file_path:
+                    try:
+                        pl_flag = bool(is_pl or option.get('is_playlist'))
+                        self._record_download_history_item(
+                            file_path,
+                            title=item_title or (option.get('media_title') if not pl_flag else ''),
+                            quality=option.get('label') or quality,
+                            media_type=option.get('type') or 'video',
+                            url=url,
+                            is_playlist_item=pl_flag,
+                            playlist_title=(option.get('playlist_title') or option.get('media_title') or title or 'قائمة تشغيل') if pl_flag else '',
+                            playlist_dir=active_folder if pl_flag else '',
+                            output_ext=option.get('ext') or ('mp3' if option.get('type') == 'audio' else 'mp4'),
+                            notify=True,
+                        )
+                    except Exception as ex_h:
+                        _log.debug(f"Quick DL live history record note: {ex_h}")
+
                 if playlist_session and p_idx is not None:
                     try:
                         idx = int(p_idx)
@@ -4850,16 +4982,23 @@ class DownloaderBridgeAPI:
                             file_item['playback_transcoded'] = bool(prepared.get('transcoded'))
                             file_item['playback_error'] = prepared.get('error', '')
 
+                pl_flag_done = bool(is_pl or option.get('is_playlist') or result.get('is_playlist'))
+                pl_dir_done = (result.get('playlist_dir') or active_folder) if pl_flag_done else ''
+                pl_title_done = (option.get('playlist_title') or option.get('media_title') or title or Path(pl_dir_done).name or 'قائمة تشغيل') if pl_flag_done else ''
                 for file_item in downloaded_files:
-                    h_item = {
-                        'title': file_item.get('title') or media_title,
-                        'quality': option.get('label') or quality,
-                        'type': media_type,
-                        'filepath': file_item.get('filepath') or '',
-                        'url': url,
-                        'date': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
-                    }
-                    self.add_history(h_item)
+                    self._record_download_history_item(
+                        file_item.get('filepath') or '',
+                        title=file_item.get('title') or ('' if pl_flag_done else media_title),
+                        quality=option.get('label') or quality,
+                        media_type=media_type,
+                        url=url,
+                        is_playlist_item=pl_flag_done,
+                        playlist_title=pl_title_done,
+                        playlist_dir=pl_dir_done,
+                        output_ext=option.get('ext') or ('mp3' if media_type == 'audio' else 'mp4'),
+                        notify=False,
+                    )
+                self._notify_history_updated(force=True)
 
                 if is_pl or option.get('is_playlist'):
                     self.discard_unfinished_playlist_session()
@@ -4907,6 +5046,7 @@ class DownloaderBridgeAPI:
 
             except Exception as e:
                 _log.error(f"Direct browser download failed: {e}")
+                self._notify_history_updated(force=True)
                 err_txt = str(e)
                 is_cancelled = ('إلغاء' in err_txt) or ('cancel' in err_txt.lower())
                 short_err = f"🛑 تم إلغاء التنزيل" if is_cancelled else f"❌ خطأ أثناء التنزيل: {err_txt[:70]}"
@@ -5082,6 +5222,25 @@ class DownloaderBridgeAPI:
 
             self._notify_browser_toast(item_toast, 'success')
 
+            # Record EVERY finished playlist/single item into history immediately
+            if file_path:
+                try:
+                    _pl_dir = option.get('playlist_dir') or os.path.dirname(os.path.normpath(str(file_path)))
+                    self._record_download_history_item(
+                        file_path,
+                        title=item_title or (option.get('media_title') if not is_playlist else ''),
+                        quality=option.get('label') or option.get('quality_tag') or '',
+                        media_type=option.get('type') or 'video',
+                        url=url,
+                        is_playlist_item=bool(is_playlist),
+                        playlist_title=(option.get('playlist_title') or option.get('media_title') or 'قائمة تشغيل') if is_playlist else '',
+                        playlist_dir=_pl_dir if is_playlist else '',
+                        output_ext=option.get('ext') or ('mp3' if option.get('type') == 'audio' else 'mp4'),
+                        notify=True,
+                    )
+                except Exception as ex_h:
+                    _log.debug(f"Async DL live history record note: {ex_h}")
+
             if playlist_session and p_idx is not None:
                 try:
                     idx = int(p_idx)
@@ -5239,17 +5398,25 @@ class DownloaderBridgeAPI:
                     file_item['playback_error'] = prepared.get('error', '')
                     file_item['is_audio'] = True
 
+            pl_flag_async = bool(is_playlist or result.get('is_playlist'))
+            pl_dir_async = (result.get('playlist_dir') or result.get('directory') or option.get('playlist_dir') or '') if pl_flag_async else ''
+            pl_title_async = (option.get('playlist_title') or option.get('media_title') or (Path(pl_dir_async).name if pl_dir_async else '') or 'قائمة تشغيل') if pl_flag_async else ''
             for file_item in downloaded_files:
                 filepath = file_item.get('filepath') or ''
                 is_audio_file = bool(file_item.get('is_audio')) or media_type == 'audio' or filepath.lower().endswith(('.mp3', '.m4a', '.wav', '.flac', '.opus'))
-                self.add_history({
-                    'title': file_item.get('title') or media_title,
-                    'quality': 'صوت MP3' if is_audio_file else quality_label,
-                    'type': 'audio' if is_audio_file else 'video',
-                    'filepath': filepath,
-                    'url': url,
-                    'date': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
-                })
+                self._record_download_history_item(
+                    filepath,
+                    title=file_item.get('title') or ('' if pl_flag_async else media_title),
+                    quality='صوت MP3' if is_audio_file else quality_label,
+                    media_type='audio' if is_audio_file else 'video',
+                    url=url,
+                    is_playlist_item=pl_flag_async,
+                    playlist_title=pl_title_async,
+                    playlist_dir=pl_dir_async,
+                    output_ext=option.get('ext') or ('mp3' if is_audio_file else 'mp4'),
+                    notify=False,
+                )
+            self._notify_history_updated(force=True)
             
             if self._active_queue_id:
                 resolved_q_title = (downloaded_files[0].get('title') if downloaded_files else None) or ''
@@ -5286,6 +5453,7 @@ class DownloaderBridgeAPI:
             except Exception:
                 error_message = str(e)
             _log.error(f"Download failed after {elapsed:.1f}s: {error_message}")
+            self._notify_history_updated(force=True)
             if self._active_queue_id:
                 with self._queue_lock:
                     for qx in self._queue_items:
