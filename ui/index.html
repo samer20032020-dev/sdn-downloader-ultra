@@ -155,40 +155,54 @@ html, body {
   pointer-events: none;
 }
 
-.sidebar-seam-handle {
-  position: fixed;
-  top: 50%;
-  right: 226px;
-  transform: translateY(-50%);
-  z-index: 90;
-  width: 18px;
+.workspace-top-bar {
   height: 44px;
-  border-radius: 999px;
-  border: 1px solid var(--card-border);
-  background: var(--sidebar-bg);
-  color: var(--muted);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.sidebar-menu-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-sub);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 0.65rem;
-  box-shadow: var(--shadow-soft);
-  transition: right 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.16s ease, color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  flex-shrink: 0;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
-.sidebar-seam-handle i {
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.sidebar-seam-handle:hover {
-  width: 22px;
-  color: var(--text-main);
+.sidebar-menu-btn:hover {
+  background: var(--surface-strong);
   border-color: var(--border-strong);
-  background: var(--card-bg-hover);
+  color: var(--text-main);
 }
-.app-viewport.sidebar-collapsed .sidebar-seam-handle { right: 6px; }
-.app-viewport.sidebar-collapsed .sidebar-seam-handle i { transform: rotate(180deg); }
+.sidebar-menu-btn:active {
+  transform: scale(0.95);
+}
+.app-viewport.sidebar-collapsed .sidebar-menu-btn {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary-bright);
+}
+body.light-theme .app-viewport.sidebar-collapsed .sidebar-menu-btn {
+  color: var(--primary);
+}
 
-@media (max-width: 900px) {
-  .sidebar-seam-handle { display: none !important; }
+.workspace-top-crumb {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebar-brand {
@@ -604,7 +618,7 @@ body.light-theme .sidebar-folder-ico { color: var(--primary); }
 .main-content {
   flex: 1;
   overflow-y: auto;
-  padding: 24px 28px 56px;
+  padding: 18px 28px 52px;
 }
 .main-content::-webkit-scrollbar { width: 6px; }
 .main-content::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
@@ -1684,9 +1698,9 @@ body.light-theme .row-icon { color: var(--primary); }
   grid-template-columns: 332px minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
-  height: calc(100vh - 122px);
-  min-height: 510px;
-  max-height: 690px;
+  height: calc(100vh - 156px);
+  min-height: 470px;
+  max-height: 670px;
 }
 .music-player-container {
   background: var(--card-bg);
@@ -2585,6 +2599,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 @media (max-width: 780px) {
   .app-viewport { flex-direction: column; padding: 8px; gap: 8px; }
   .azure-sidebar { display: none; }
+  .workspace-top-bar { display: none; }
   .compact-mobile-bar { display: flex; }
   .bottom-nav { display: flex; }
   .main-content { padding: 16px 14px 72px; }
@@ -2834,7 +2849,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.102</span>
+        <span id="updateHeaderTxt">v1.0.103</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
@@ -2847,13 +2862,16 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     </div>
   </aside>
 
-  <!-- SEAM TOGGLE PILL -->
-  <button class="sidebar-seam-handle" id="sidebarSeamToggle" type="button" onclick="toggleSidebarCollapse()" title="طيّ أو إظهار الشريط الجانبي (Ctrl+B)" aria-label="طيّ أو إظهار الشريط الجانبي">
-    <i class="fas fa-chevron-right"></i>
-  </button>
-
   <!-- MAIN WORKSPACE -->
   <div class="workspace-column">
+    <div class="workspace-top-bar">
+      <button class="sidebar-menu-btn" id="sidebarMenuBtn" type="button" onclick="toggleSidebarCollapse()" title="إظهار أو إخفاء القائمة الجانبية (Ctrl+B)" aria-label="إظهار أو إخفاء القائمة الجانبية" aria-expanded="true">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M2.75 4.75H15.25M2.75 9H15.25M2.75 13.25H15.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span class="workspace-top-crumb" id="workspaceTopCrumb">التنزيل السريع</span>
+    </div>
     <main class="main-content" id="mainScroll">
 
       <!-- TAB 1: HOME -->
@@ -3156,7 +3174,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.102</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.103</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -3966,6 +3984,8 @@ function switchTab(targetId) {
   };
   const pageHeadingEl = document.getElementById('pcPageHeading');
   if (pageHeadingEl) pageHeadingEl.innerText = headingMap[targetId] || 'SDN';
+  const topCrumbEl = document.getElementById('workspaceTopCrumb');
+  if (topCrumbEl) topCrumbEl.textContent = headingMap[targetId] || 'SDN';
 
   const homeView = document.getElementById('viewHome');
   if (homeView) homeView.style.display = targetId === 'viewHome' ? 'flex' : 'none';
@@ -6370,7 +6390,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.102';
+let CURRENT_VERSION = '1.0.103';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -7363,6 +7383,7 @@ window.onOrganizeFolderClick = onOrganizeFolderClick;
   }
   if (localStorage.getItem('sdn_sidebar_collapsed') === '1') {
     document.querySelector('.app-viewport')?.classList.add('sidebar-collapsed');
+    document.getElementById('sidebarMenuBtn')?.setAttribute('aria-expanded', 'false');
   }
 })();
 
@@ -7370,6 +7391,7 @@ function toggleSidebarCollapse() {
   const vp = document.querySelector('.app-viewport');
   if (!vp) return;
   const collapsed = vp.classList.toggle('sidebar-collapsed');
+  document.getElementById('sidebarMenuBtn')?.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   try { localStorage.setItem('sdn_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
 }
 window.toggleSidebarCollapse = toggleSidebarCollapse;
