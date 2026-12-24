@@ -58,7 +58,9 @@ def update_version_py(new_version: str) -> None:
         )
         if count == 1:
             if "CHROME_WEB_STORE_ID" not in updated:
-                updated = updated.rstrip() + '\n\n# Optional store listing IDs (leave empty to use local unpacked SDN extension wizard)\nCHROME_WEB_STORE_ID = ""\nEDGE_ADDONS_ID = ""\n'
+                updated = updated.rstrip() + '\n\n# Optional store listing IDs (leave empty to use local unpacked SDN extension wizard)\nCHROME_WEB_STORE_ID = ""\nEDGE_ADDONS_ID = ""\nFIREFOX_ADDON_URL = ""\n'
+            elif "FIREFOX_ADDON_URL" not in updated:
+                updated = updated.rstrip() + '\nFIREFOX_ADDON_URL = ""\n'
             path.write_text(updated, encoding="utf-8")
             print(f"  [✓] Updated version.py -> {new_version}")
             return
@@ -70,6 +72,7 @@ def update_version_py(new_version: str) -> None:
         '# Optional store listing IDs (leave empty to use local unpacked SDN extension wizard)\n'
         'CHROME_WEB_STORE_ID = ""\n'
         'EDGE_ADDONS_ID = ""\n'
+        'FIREFOX_ADDON_URL = ""\n'
     )
     path.write_text(text, encoding="utf-8")
     print(f"  [✓] Updated version.py -> {new_version}")

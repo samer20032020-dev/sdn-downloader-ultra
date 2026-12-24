@@ -4,12 +4,13 @@
 ---
 
 ## 1. الملفات الجاهزة داخل مجلد `dist/`
-1. **حزمة الإضافة للرفع المباشر:** `dist/SDN_Browser_Extension_Store.zip` (تحتوي على `manifest.json` في الجذر مباشرة مع الأيقونات وكل الملفات اللازمة دون أي ملفات زائدة).
-2. **صور المتجر الجاهزة:**
+1. **حزمة متجر Chrome / Microsoft Edge / Brave:** `dist/SDN_Browser_Extension_Store.zip` (تحتوي على `manifest.json` في الجذر مباشرة مع الأيقونات وكل الملفات اللازمة).
+2. **حزمة متجر Mozilla Firefox (AMO — مجاني 100%):** `dist/SDN_Firefox_Extension_AMO.zip` (تحتوي على `manifest.firefox.json` كـ `manifest.json` في الجذر مع `gecko.id` و`data_collection_permissions: none`).
+3. **صور المتجر الجاهزة:**
    - صورة العرض (`1280×800` PNG): `dist/store_kit/store_screenshot_1280x800.png`
    - صورة البلاطة المصغّرة (`440×280` PNG): `dist/store_kit/store_promo_440x280.png`
    - الأيقونة (`128×128` PNG): `extension/icons/icon128.png`
-3. **رابط سياسة الخصوصية المباشر (HTTPS جاهز):**
+4. **رابط سياسة الخصوصية المباشر (HTTPS جاهز):**
    ```text
    https://samer20032020-dev.github.io/sdn-downloader-ultra/privacy.html
    ```
@@ -20,24 +21,33 @@
 1. افتح لوحة مطوّري Edge: <https://partner.microsoft.com/en-us/dashboard/microsoftedge/overview>
 2. سجّل الدخول بحساب Microsoft (التسجيل **مجاني تماماً بدون رسوم**).
 3. اضغط **Create new extension** وارفع ملف `dist/SDN_Browser_Extension_Store.zip`.
-4. انسخ النصوص الجاهزة من القسم (4) بالأسفل والصقها في الحقول، ثم ارفع الصورة `store_screenshot_1280x800.png` ورابط الخصوصية أعلاه واضغط **Publish**.
+4. انسخ النصوص الجاهزة من القسم (5) بالأسفل والصقها في الحقول، ثم ارفع الصورة `store_screenshot_1280x800.png` ورابط الخصوصية أعلاه واضغط **Publish**.
 5. بمجرد الموافقة، انسخ معرّف الإضافة (`EDGE_ADDONS_ID`) من رابط صفحتها في المتجر.
 
 ---
 
-## 3. الخطوة الثانية (رسوم جوجل لمرة واحدة $5): Google Chrome Web Store
-> **مهم جداً:** هذه الخطوة هي التي تجعل **Google Chrome** يُظهر النافذة الأصلية تلقائياً: **`تمت إضافة "SDN Downloader Ultra" — [تفعيل الإضافة]`** لكل من يثبّت برنامجك على ويندوز!
+## 3. الخطوة الثانية (مجاناً 100%): Mozilla Firefox Add-ons (AMO)
+1. افتح لوحة مطوّري Firefox: <https://addons.mozilla.org/developers/addon/submit/distribution>
+2. سجّل بحساب Mozilla (**مجاني 100% بدون أي رسوم**).
+3. اختر **On this site** (للنشر في متجر Firefox) أو **On your own** (للتوقيع التلقائي الفوري خلال دقيقتين!) وارفع **`dist/SDN_Firefox_Extension_AMO.zip`**.
+4. أجب على سؤال Source Code بـ **No** (لا يوجد كود مضغوط/obfuscated — الكود مقروء 100%)، والصق النصوص من القسم (5) ورابط سياسة الخصوصية.
+5. بمجرد الموافقة، أرسل لنا رابط الإضافة في Firefox (`FIREFOX_ADDON_URL`) ليقوم مثبّت SDN بفتحها وتثبيتها تلقائياً لكل مستخدم Firefox بنقرة واحدة!
+
+---
+
+## 4. لاحقاً عند توفر $5: Google Chrome Web Store (ويُفعّل Brave تلقائياً معه!)
+> **معلومة مهمّة عن Brave:** متصفح **Brave** لا يملك متجراً منفصلاً، بل يعتمد مباشرةً على **Google Chrome Web Store**. لذلك بمجرد نشر الإضافة على Chrome Web Store ووضع معرّفها في `CHROME_WEB_STORE_ID`، يقوم مثبّت SDN تلقائياً بتسجيلها في **Google Chrome وBrave معاً** في Windows Registry ليظهر نفس الإشعار الأصلي (**«تفعيل الإضافة»**) في المتصفحين!
 
 1. افتح لوحة مطوّري Chrome Web Store: <https://chrome.google.com/webstore/devconsole>
 2. فعّل حساب المطوّر (رسوم Google لمرة واحدة فقط بقيمة `$5`).
 3. اضغط **New Item** وارفع ملف `dist/SDN_Browser_Extension_Store.zip`.
-4. املأ الحقول باستخدام النصوص الجاهزة في القسم (4) بالأسفل (مع الانتباه **لعدم ذكر تنزيل فيديوهات YouTube** في وصف المتجر لأن سياسة Chrome Web Store تمنع تلك العبارة!).
+4. املأ الحقول باستخدام النصوص الجاهزة في القسم (5) بالأسفل (مع الانتباه **لعدم ذكر تنزيل فيديوهات YouTube** في وصف المتجر لأن سياسة Chrome Web Store تمنع تلك العبارة!).
 5. ارفع `store_screenshot_1280x800.png` و`store_promo_440x280.png`، واضغط **Submit for review** (تأخذ المراجعة عادةً 1 إلى 3 أيام).
 6. بمجرد القبول، انسخ **Extension ID** (32 حرفاً، يظهر في أعلى الصفحة).
 
 ---
 
-## 4. النصوص والإجابات الجاهزة للنسخ واللصق (Chrome & Edge)
+## 5. النصوص والإجابات الجاهزة للنسخ واللصق (Edge & Firefox & Chrome)
 
 ### Title (الاسم)
 ```text

@@ -23,10 +23,11 @@ from concurrent.futures import ThreadPoolExecutor
 import webview
 from version import APP_VERSION
 try:
-    from version import CHROME_WEB_STORE_ID, EDGE_ADDONS_ID
+    from version import CHROME_WEB_STORE_ID, EDGE_ADDONS_ID, FIREFOX_ADDON_URL
 except Exception:
     CHROME_WEB_STORE_ID = ""
     EDGE_ADDONS_ID = ""
+    FIREFOX_ADDON_URL = ""
 
 try:
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
@@ -76,17 +77,44 @@ def find_installed_chromium_browser():
     return None, None, None
 
 
+def find_installed_firefox():
+    """Locate Mozilla Firefox executable on Windows if installed."""
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive, r"Software\Microsoft\Windows\CurrentVersion\App Paths\firefox.exe") as k:
+                val, _ = winreg.QueryValueEx(k, None)
+                clean_val = os.path.expandvars(str(val or "")).strip().strip('"')
+                if clean_val and os.path.isfile(clean_val):
+                    return clean_val
+        except OSError:
+            pass
+    for p in (
+        os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "Mozilla Firefox", "firefox.exe"),
+        os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), "Mozilla Firefox", "firefox.exe"),
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "Mozilla Firefox", "firefox.exe"),
+    ):
+        clean_p = os.path.expandvars(str(p or "")).strip().strip('"')
+        if clean_p and os.path.isfile(clean_p):
+            return clean_p
+    found = shutil.which("firefox.exe")
+    return found if (found and os.path.isfile(found)) else None
+
+
 def register_external_store_extensions():
-    """Register official Chrome Web Store / Edge Add-ons external extension keys when IDs are set."""
+    """Register official Chrome Web Store (Chrome & Brave) and Edge Add-ons external extension keys when IDs are set."""
     registered = []
     if CHROME_WEB_STORE_ID:
-        try:
-            key_path = rf"Software\Google\Chrome\Extensions\{CHROME_WEB_STORE_ID}"
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-                winreg.SetValueEx(key, "update_url", 0, winreg.REG_SZ, "https://clients2.google.com/service/update2/crx")
-            registered.append("chrome")
-        except Exception:
-            pass
+        crx_url = "https://clients2.google.com/service/update2/crx"
+        for label, key_path in (
+            ("chrome", rf"Software\Google\Chrome\Extensions\{CHROME_WEB_STORE_ID}"),
+            ("brave", rf"Software\BraveSoftware\Brave-Browser\Extensions\{CHROME_WEB_STORE_ID}"),
+        ):
+            try:
+                with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+                    winreg.SetValueEx(key, "update_url", 0, winreg.REG_SZ, crx_url)
+                registered.append(label)
+            except Exception:
+                pass
     if EDGE_ADDONS_ID:
         try:
             key_path = rf"Software\Microsoft\Edge\Extensions\{EDGE_ADDONS_ID}"
@@ -99,13 +127,31 @@ def register_external_store_extensions():
 
 
 def launch_browser_extension_prompt(install_dir, wait_for_sdn_server=True):
-    """Automatically open Chrome/Edge right after setup so the user can enable SDN's extension in 1 click."""
+    """Automatically open Chrome/Brave/Edge (and Firefox if AMO URL is configured) right after setup."""
     register_external_store_extensions()
+    launched_any = False
+
+    # If Firefox is installed and official AMO URL/XPI is configured, prompt 1-click install in Firefox
+    if FIREFOX_ADDON_URL:
+        ff_exe = find_installed_firefox()
+        if ff_exe:
+            try:
+                subprocess.Popen(
+                    [ff_exe, FIREFOX_ADDON_URL],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    close_fds=False,
+                )
+                launched_any = True
+            except Exception:
+                pass
+
     b_name, b_exe, b_ext_url = find_installed_chromium_browser()
     if not b_exe:
-        return False
+        return launched_any
 
-    if CHROME_WEB_STORE_ID and (b_name == "Google Chrome" or not EDGE_ADDONS_ID):
+    if CHROME_WEB_STORE_ID and (b_name in ("Google Chrome", "Brave", "Opera") or not EDGE_ADDONS_ID):
         urls = [f"https://chromewebstore.google.com/detail/{CHROME_WEB_STORE_ID}"]
     elif EDGE_ADDONS_ID and b_name == "Microsoft Edge":
         urls = [f"https://microsoftedge.microsoft.com/addons/detail/{EDGE_ADDONS_ID}"]
@@ -140,7 +186,7 @@ def launch_browser_extension_prompt(install_dir, wait_for_sdn_server=True):
         )
         return True
     except Exception:
-        return False
+        return launched_any
 
 
 def get_bundle_dir():

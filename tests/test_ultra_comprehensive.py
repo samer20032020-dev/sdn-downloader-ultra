@@ -1245,21 +1245,26 @@ class Test21_IntegrationChecks(unittest.TestCase):
 
     def test_youtube_browser_methods(self):
         import main
+        from unittest.mock import patch, MagicMock
         api = main.DownloaderBridgeAPI()
-        # Test quick_download_from_browser
-        res1 = api.quick_download_from_browser("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "best")
-        self.assertTrue(res1.get("success"))
+        fake_thread = MagicMock()
+        fake_thread.is_alive.return_value = False
+        with patch.object(api, "check_duplicate", return_value={"is_duplicate": False}), \
+             patch.object(main.threading, "Thread", return_value=fake_thread):
+            # Test quick_download_from_browser
+            res1 = api.quick_download_from_browser("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "best")
+            self.assertTrue(res1.get("success"))
 
-        # Test load_url_in_main
-        res2 = api.load_url_in_main("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-        self.assertTrue(res2.get("success"))
+            # Test load_url_in_main
+            res2 = api.load_url_in_main("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+            self.assertTrue(res2.get("success"))
 
-        # Test YouTubeBrowserBridge
-        bridge = main.YouTubeBrowserBridge(api)
-        res3 = bridge.download_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "mp3")
-        self.assertTrue(res3.get("success") or res3.get("busy"))
-        res4 = bridge.send_to_main("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-        self.assertTrue(res4.get("success"))
+            # Test YouTubeBrowserBridge
+            bridge = main.YouTubeBrowserBridge(api)
+            res3 = bridge.download_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "mp3")
+            self.assertTrue(res3.get("success") or res3.get("busy"))
+            res4 = bridge.send_to_main("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+            self.assertTrue(res4.get("success"))
 
     def test_mix_playlist_preserved_in_full_mode(self):
         url = "https://www.youtube.com/watch?v=ndCI8DIM86w&list=RDndCI8DIM86w"

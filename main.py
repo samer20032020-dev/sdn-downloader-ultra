@@ -5994,7 +5994,7 @@ class DownloaderBridgeAPI:
             if os.path.isfile(fallback_html):
                 setup_url = "file:///" + fallback_html.replace("\\", "/")
 
-        if chrome_store_id and (b_name == "Google Chrome" or not edge_store_id):
+        if chrome_store_id and (b_name in ("Google Chrome", "Brave", "Opera") or not edge_store_id):
             urls = [f"https://chromewebstore.google.com/detail/{chrome_store_id}"]
         elif edge_store_id and b_name == "Microsoft Edge":
             urls = [f"https://microsoftedge.microsoft.com/addons/detail/{edge_store_id}"]

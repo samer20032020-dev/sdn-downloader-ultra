@@ -629,5 +629,43 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertIn('class="studio-hero-deck"', html)
         self.assertIn('class="studio-library-panel"', html)
 
+    def test_v10109_firefox_amo_packager_and_brave_registry_support(self):
+        import zipfile
+        import installer_gui
+        from pack_extension_store import pack_firefox_extension_amo, STORE_FILES
+
+        # 1. Firefox AMO ZIP packs manifest.firefox.json as manifest.json with gecko ID & zero data_collection_permissions
+        ff_zip = os.path.join(self.temp_dir.name, "firefox_amo.zip")
+        pack_firefox_extension_amo(__import__("pathlib").Path(ff_zip))
+        with zipfile.ZipFile(ff_zip, "r") as zf:
+            self.assertIsNone(zf.testzip())
+            self.assertEqual(set(zf.namelist()), set(STORE_FILES))
+            mf = json.loads(zf.read("manifest.json").decode("utf-8"))
+            gecko = mf["browser_specific_settings"]["gecko"]
+            self.assertEqual(gecko["id"], "sdn-downloader@sdn.local")
+            self.assertEqual(gecko["data_collection_permissions"]["required"], ["none"])
+
+        # 2. register_external_store_extensions registers Chrome, Brave, AND Edge when IDs are populated
+        created_keys = []
+        class _FakeRegCtx:
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+
+        def _fake_create_key(hive, path):
+            created_keys.append(path)
+            return _FakeRegCtx()
+
+        with patch.object(installer_gui, "CHROME_WEB_STORE_ID", "a" * 32), \
+             patch.object(installer_gui, "EDGE_ADDONS_ID", "b" * 32), \
+             patch.object(installer_gui.winreg, "CreateKey", side_effect=_fake_create_key), \
+             patch.object(installer_gui.winreg, "SetValueEx"):
+            reg = installer_gui.register_external_store_extensions()
+            self.assertIn("chrome", reg)
+            self.assertIn("brave", reg)
+            self.assertIn("edge", reg)
+            self.assertTrue(any("BraveSoftware\\Brave-Browser\\Extensions" in k for k in created_keys))
+
 if __name__ == '__main__':
     unittest.main()
