@@ -1531,115 +1531,311 @@ body.light-theme .row-icon { color: var(--primary); }
 .adv-panel-body.open { display: flex; animation: fadeSlide 0.2s ease; }
 
 /* ==========================================================================
-   AUDIO STUDIO (#viewMusicPlayer) & MINI PLAYER
+   AUDIO STUDIO (#viewMusicPlayer) & MINI PLAYER — BESPOKE EDITORIAL DESIGN
    ========================================================================== */
-.music-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
-.eq-bar { width: 3px; height: 5px; border-radius: 999px; background: var(--primary); opacity: 0.45; }
+.music-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.music-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.music-header-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+}
+.eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 15px; }
+.eq-bar { width: 3px; height: 4px; border-radius: 999px; background: var(--primary); opacity: 0.35; transition: opacity 0.2s ease; }
 .eq-bars.playing .eq-bar { opacity: 1; }
 .eq-bars.playing .eq-bar:nth-child(1) { animation: eqBounce 0.55s ease-in-out infinite alternate; }
 .eq-bars.playing .eq-bar:nth-child(2) { animation: eqBounce 0.72s ease-in-out infinite alternate 0.14s; }
 .eq-bars.playing .eq-bar:nth-child(3) { animation: eqBounce 0.62s ease-in-out infinite alternate 0.28s; }
 .eq-bars.playing .eq-bar:nth-child(4) { animation: eqBounce 0.80s ease-in-out infinite alternate 0.10s; }
 
-.music-studio-split { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+/* Unified Full-Height Two-Column Studio Shell (Zero uneven dangling cards!) */
+.music-studio-split {
+  display: grid;
+  grid-template-columns: 332px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  height: calc(100vh - 122px);
+  min-height: 510px;
+  max-height: 690px;
+}
 .music-player-container {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius);
-  padding: 20px 18px;
+  border-radius: 18px;
+  padding: 22px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: var(--shadow-soft);
+  height: 100%;
+  overflow: hidden;
+}
+.now-playing-stage {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  box-shadow: var(--shadow-soft);
 }
 .vinyl-wrapper {
   position: relative;
-  width: 156px;
-  height: 156px;
-  border-radius: 16px;
+  width: 184px;
+  height: 184px;
+  border-radius: 18px;
   border: 1px solid var(--border-strong);
-  background: var(--surface-soft);
+  background: var(--input-bg);
   overflow: hidden;
-  transition: border-color 0.2s ease;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.22s ease, transform 0.22s ease;
 }
-.vinyl-wrapper.playing { border-color: var(--primary); }
+.vinyl-wrapper.playing {
+  border-color: var(--primary);
+  transform: scale(1.015);
+}
 .vinyl-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.player-controls-card { width: 100%; display: flex; flex-direction: column; gap: 11px; }
-.seek-bar { width: 100%; accent-color: var(--primary); cursor: pointer; }
+.now-playing-meta {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  padding: 0 4px;
+}
+.now-playing-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.38;
+  color: var(--text-main);
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.now-playing-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+.now-playing-fmt {
+  display: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--primary-bright);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.player-controls-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.seek-container { display: flex; flex-direction: column; gap: 5px; }
+.seek-bar {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
 .time-row {
   display: flex;
   justify-content: space-between;
   font-family: 'Outfit', sans-serif;
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
 }
-.ctrl-buttons-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ctrl-buttons-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
 .ctrl-btn {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-soft);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--text-sub);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-size: 0.88rem;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
-.ctrl-btn:hover, .ctrl-btn.active-mode { color: var(--primary-bright); border-color: var(--primary-border); background: var(--primary-soft); }
-body.light-theme .ctrl-btn:hover, body.light-theme .ctrl-btn.active-mode { color: var(--primary); }
+.ctrl-btn:hover { background: var(--surface-soft); color: var(--text-main); }
+.ctrl-btn.active-mode { color: var(--primary-bright); background: var(--primary-soft); border-color: var(--primary-border); }
+body.light-theme .ctrl-btn.active-mode { color: var(--primary); }
 .ctrl-btn.big-play {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
-  border: 1px solid rgba(96, 165, 250, 0.25);
+  border-radius: 999px;
   background: var(--primary);
   color: #ffffff;
   font-size: 1rem;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
 }
-.ctrl-btn.big-play:hover { background: var(--primary-deep); color: #ffffff; }
+.ctrl-btn.big-play:hover { background: var(--primary-deep); color: #ffffff; transform: scale(1.04); }
 
-.audio-mood-strip {
+.volume-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+.volume-inline-row input[type="range"] {
+  flex: 1;
+  height: 4px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* Compact Segmented Sound Studio Strip (Zero 2-row pill pile!) */
+.audio-dsp-footer {
   width: 100%;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 7px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
 }
+.audio-mood-strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+}
 .mood-pill {
-  border: 1px solid var(--card-border);
-  background: var(--surface-soft);
-  color: var(--text-sub);
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-size: 0.72rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 6px 4px;
+  font-size: 0.71rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
 }
-.mood-pill:hover { color: var(--text-main); border-color: var(--border-strong); }
-.mood-pill.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+.mood-pill:hover { color: var(--text-main); background: var(--surface-soft); }
+.mood-pill.active { background: var(--primary); color: #ffffff; }
+.sleep-timer-row {
+  width: 100%;
+  height: 31px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-sub);
+  font-size: 0.73rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sleep-timer-row:hover { border-color: var(--border-strong); color: var(--text-main); }
+.sleep-timer-row.active { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-bright); }
 
+/* Left Stage: Editorial Borderless Track Queue */
 .playlist-section {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius);
-  padding: 16px;
+  border-radius: 18px;
+  padding: 16px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 12px;
   box-shadow: var(--shadow-soft);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.playlist-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.playlist-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pl-ghost-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-sub);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.pl-ghost-btn:hover { background: var(--surface-strong); border-color: var(--border-strong); color: var(--text-main); }
+.pl-ghost-btn.primary {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary-bright);
+}
+body.light-theme .pl-ghost-btn.primary { color: var(--primary-deep); }
+.pl-ghost-btn.primary:hover { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.pl-ghost-btn.danger:hover {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
 }
 .playlist-count-tag {
   font-family: 'Outfit', sans-serif;
@@ -1647,24 +1843,197 @@ body.light-theme .ctrl-btn:hover, body.light-theme .ctrl-btn.active-mode { color
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--surface-soft);
   border: 1px solid var(--border-subtle);
   color: var(--text-sub);
 }
-.playlist-track-row {
+
+.playlist-search-wrap {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 11px;
+}
+.playlist-search-ico {
+  position: absolute;
+  right: 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+.playlist-search-inp {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 12px;
   border-radius: 10px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.playlist-search-inp:focus { border-color: var(--primary); }
+
+/* Custom Ultra-Thin Scrollbar (Replaces clunky default Windows scrollbar!) */
+.audio-queue-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding-left: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+.audio-queue-scroll::-webkit-scrollbar { width: 5px; }
+.audio-queue-scroll::-webkit-scrollbar-track { background: transparent; }
+.audio-queue-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+.audio-queue-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.45);
+}
+
+/* Borderless Editorial Track Rows (Apple Music / Tidal / Linear style) */
+.playlist-track-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.playlist-track-row:hover {
+  background: var(--surface-soft);
+}
+.playlist-track-row.playing {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+.playlist-track-row.playing::before {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.track-idx-cell {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: 'Outfit', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.track-idx-hover { display: none; color: var(--primary-bright); font-size: 0.76rem; }
+.playlist-track-row:hover .track-idx-num { display: none; }
+.playlist-track-row:hover .track-idx-hover { display: inline-block; }
+.playlist-track-row.playing .track-idx-num,
+.playlist-track-row.playing .track-idx-hover { display: none; }
+
+.track-copy-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.track-title-txt {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.playlist-track-row.playing .track-title-txt { color: var(--primary-bright); font-weight: 800; }
+body.light-theme .playlist-track-row.playing .track-title-txt { color: var(--primary-deep); }
+.track-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.track-fmt-pill {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface-strong);
+  color: var(--text-sub);
+  flex-shrink: 0;
+}
+.track-del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.playlist-track-row:hover .track-del-btn,
+.playlist-track-row:focus-within .track-del-btn { opacity: 1; }
+.track-del-btn:hover {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.audio-empty-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 18px;
+}
+.audio-empty-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
   background: var(--surface-soft);
   border: 1px solid var(--border-subtle);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
 }
-.playlist-track-row:hover { border-color: var(--border-strong); background: var(--card-bg-hover); }
-.playlist-track-row.playing { background: var(--primary-soft); border-color: var(--primary-border); }
+.audio-empty-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
 
 .modal-input-field {
   width: 100%;
@@ -2097,7 +2466,8 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 }
 
 @media (max-width: 900px) {
-  .music-studio-split { grid-template-columns: 1fr; }
+  .music-studio-split { grid-template-columns: 1fr; height: auto; min-height: 0; max-height: none; }
+  .playlist-section { max-height: 440px; }
 }
 @media (max-width: 780px) {
   .app-viewport { flex-direction: column; padding: 8px; gap: 8px; }
@@ -2342,7 +2712,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.99</span>
+        <span id="updateHeaderTxt">v1.0.100</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
@@ -2664,7 +3034,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.99</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.100</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -2769,31 +3139,37 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
         </div>
       </div>
 
-      <!-- TAB 4: AUDIO STUDIO -->
+      <!-- TAB 4: AUDIO STUDIO (Bespoke Editorial Studio Shell) -->
       <div id="playerPage" style="display:contents;">
         <div id="viewMusicPlayer" class="music-panel">
           <div class="music-header">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <i class="fas fa-headphones" style="color:var(--primary-bright); font-size:1.15rem;"></i>
-              <h3 style="font-size:1.18rem; font-weight:900;">المشغّل الصوتي</h3>
+            <div class="music-header-title">
+              <span class="music-header-ico"><i class="fas fa-headphones"></i></span>
+              <div>
+                <h3 style="font-size:1.12rem; font-weight:900; line-height:1.2;">المشغّل الصوتي</h3>
+                <span style="font-size:0.73rem; color:var(--muted); font-weight:600;">استماع هادئ مع مؤثرات صوتية مدمجة</span>
+              </div>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">
               <div class="eq-bars" id="larkEqBars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
-              <button type="button" id="musicFolderBadge" class="header-pill-btn" style="height:32px; font-size:0.74rem;" onclick="openDownloadFolder('')"><i class="fas fa-folder-open"></i><span>المجلد</span></button>
+              <button type="button" id="musicFolderBadge" class="pl-ghost-btn" onclick="openDownloadFolder('')"><i class="fas fa-folder-open"></i><span>المجلد</span></button>
             </div>
           </div>
 
           <div class="music-studio-split">
+            <!-- RIGHT DECK: NOW PLAYING -->
             <div class="music-player-container">
-              <div class="vinyl-wrapper" id="vinylDisc">
-                <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23121927'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%233B82F6' stroke-opacity='0.22' stroke-width='2'/%3E%3Ccircle cx='90' cy='90' r='32' fill='%233B82F6' fill-opacity='0.14'/%3E%3Cpath d='M98 66v34.5a11 11 0 1 1-6-9.8V74l-18 4.5v26a11 11 0 1 1-6-9.8V69l30-7.5z' fill='%2360A5FA'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
-              </div>
+              <div class="now-playing-stage">
+                <div class="vinyl-wrapper" id="vinylDisc">
+                  <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%230D131F'/%3E%3Ccircle cx='100' cy='100' r='64' fill='none' stroke='%233B82F6' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Ccircle cx='100' cy='100' r='40' fill='%233B82F6' fill-opacity='0.11'/%3E%3Cpath d='M110 72v39a12.5 12.5 0 1 1-6.5-11V81l-21 5.2v29.5a12.5 12.5 0 1 1-6.5-11V75l34-8.5z' fill='%2360A5FA'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
+                </div>
 
-              <div style="display:flex; flex-direction:column; align-items:center; gap:4px; max-width:94%; text-align:center;">
-                <div id="playerTrackTitle" style="font-size:0.96rem; font-weight:800; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">اختر مقطعاً صوتياً للاستماع</div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <div id="playerArtistTitle" style="font-size:0.78rem; font-weight:700; color:var(--primary-bright);">SDN Audio</div>
-                  <div id="playerFormatBadge" style="display:none; font-family:'Outfit',sans-serif; font-size:0.66rem; font-weight:800; color:var(--green); background:var(--green-soft); border:1px solid var(--green-border); border-radius:6px; padding:1px 7px;">MP3</div>
+                <div class="now-playing-meta">
+                  <div id="playerTrackTitle" class="now-playing-title">اختر مقطعاً صوتياً للاستماع</div>
+                  <div class="now-playing-sub">
+                    <span id="playerArtistTitle">SDN Audio</span>
+                    <span id="playerFormatBadge" class="now-playing-fmt">MP3</span>
+                  </div>
                 </div>
               </div>
 
@@ -2802,6 +3178,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                   <input type="range" id="playerSeeker" class="seek-bar" value="0" min="0" max="100" step="0.1">
                   <div class="time-row"><span id="playerCurTime">00:00</span><span id="playerTotalTime">00:00</span></div>
                 </div>
+
                 <div class="ctrl-buttons-row">
                   <button class="ctrl-btn" id="shuffleBtn" type="button" onclick="toggleShuffleMode()" title="تشغيل عشوائي"><i class="fas fa-shuffle" id="shuffleIcon"></i></button>
                   <button class="ctrl-btn" type="button" onclick="playPrevTrack()" title="السابق"><i class="fas fa-backward-step"></i></button>
@@ -2809,44 +3186,57 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                   <button class="ctrl-btn" type="button" onclick="playNextTrack()" title="التالي"><i class="fas fa-forward-step"></i></button>
                   <button class="ctrl-btn" id="repeatBtn" type="button" onclick="toggleRepeatMode()" title="تكرار"><i class="fas fa-repeat" id="repeatIcon"></i></button>
                 </div>
-                <div style="display:flex; align-items:center; gap:10px; padding:0 4px;">
-                  <button type="button" onclick="toggleMute()" id="muteBtn" style="background:none; border:none; cursor:pointer; color:var(--muted); font-size:0.88rem; padding:4px;"><i class="fas fa-volume-high" id="muteIcon"></i></button>
-                  <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="1" style="flex:1; height:4px; accent-color:var(--primary); cursor:pointer;" oninput="onVolumeChange(this.value)">
-                  <span id="volumePct" style="font-family:'Outfit',sans-serif; font-variant-numeric:tabular-nums; font-size:0.73rem; color:var(--muted); min-width:34px; text-align:center;">100%</span>
+
+                <div class="volume-inline-row">
+                  <button type="button" onclick="toggleMute()" id="muteBtn" style="background:none; border:none; cursor:pointer; color:var(--muted); font-size:0.84rem; padding:2px;"><i class="fas fa-volume-high" id="muteIcon"></i></button>
+                  <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="1" oninput="onVolumeChange(this.value)">
+                  <span id="volumePct" style="font-family:'Outfit',sans-serif; font-variant-numeric:tabular-nums; font-size:0.72rem; color:var(--muted); min-width:34px; text-align:center;">100%</span>
                 </div>
               </div>
 
-              <div class="audio-mood-strip">
-                <button type="button" class="mood-pill active" data-mood="normal" onclick="setAudioMood('normal')">عادي</button>
-                <button type="button" class="mood-pill" data-mood="8d" onclick="setAudioMood('8d')"><i class="fas fa-headphones"></i> 8D</button>
-                <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')"><i class="fas fa-water"></i> Slowed</button>
-                <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')"><i class="fas fa-wave-square"></i> Bass</button>
-                <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')"><i class="fas fa-microphone"></i> نقاء</button>
-                <button type="button" class="mood-pill" id="sleepTimerBtn" onclick="cycleSleepTimer()"><i class="fas fa-moon"></i> <span>مؤقت النوم</span></button>
+              <div class="audio-dsp-footer">
+                <div class="audio-mood-strip" role="group" aria-label="المؤثرات الصوتية">
+                  <button type="button" class="mood-pill active" data-mood="normal" onclick="setAudioMood('normal')">عادي</button>
+                  <button type="button" class="mood-pill" data-mood="8d" onclick="setAudioMood('8d')">8D</button>
+                  <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')">Slowed</button>
+                  <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')">Bass</button>
+                  <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')">نقاء</button>
+                </div>
+                <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()">
+                  <i class="fas fa-moon"></i>
+                  <span>مؤقت النوم: إيقاف</span>
+                </button>
               </div>
             </div>
 
+            <!-- LEFT DECK: EDITORIAL TRACK QUEUE -->
             <div class="playlist-section">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <div class="playlist-toolbar">
                 <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="font-size:0.93rem; font-weight:800;">قائمة الصوتيات</span>
+                  <span style="font-size:0.94rem; font-weight:800;">قائمة الصوتيات</span>
                   <span id="playlistCount" class="playlist-count-tag">0</span>
                 </div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button id="scanMusicBtn" type="button" class="settings-action-btn primary-glow-btn" onclick="onScanMusicFolder()"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i> تحديث</button>
-                  <button type="button" class="settings-action-btn emerald-btn" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i> إضافة</button>
-                  <button type="button" class="settings-action-btn yt-logout-btn" onclick="onClearAllMusic()"><i class="fas fa-trash-alt"></i> مسح</button>
+                <div class="playlist-toolbar-actions">
+                  <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة</span></button>
+                  <button id="scanMusicBtn" type="button" class="pl-ghost-btn" onclick="onScanMusicFolder()" title="مسح مجلد التنزيلات وإظهار كل الملفات"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i><span>تحديث</span></button>
+                  <button type="button" class="pl-ghost-btn danger" onclick="onClearAllMusic()" title="مسح القائمة (دون حذف الملفات)"><i class="fas fa-trash-alt"></i><span>مسح</span></button>
                 </div>
               </div>
-              <div style="position:relative;">
-                <i class="fas fa-magnifying-glass" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:0.8rem; pointer-events:none;"></i>
-                <input type="text" id="musicSearchInp" placeholder="ابحث في الصوتيات..." oninput="onMusicSearch(this.value)" class="modal-input-field" style="padding-right:34px;">
+
+              <div class="playlist-search-wrap">
+                <i class="fas fa-magnifying-glass playlist-search-ico"></i>
+                <input type="text" id="musicSearchInp" placeholder="ابحث باسم المقطع أو المجلد..." oninput="onMusicSearch(this.value)" class="playlist-search-inp">
               </div>
-              <div id="audioPlaylist" style="display:flex; flex-direction:column; gap:6px; max-height:380px; overflow-y:auto;">
-                <div id="emptyMusicPlaylist" style="text-align:center; color:var(--muted); padding:36px 18px; font-weight:700; font-size:0.85rem;">
-                  <i class="fas fa-compact-disc" style="font-size:2rem; margin-bottom:10px; display:block; opacity:0.28;"></i>
-                  <div style="font-size:0.9rem; font-weight:800; margin-bottom:4px; color:var(--text-sub);">لا توجد صوتيات بعد</div>
-                  <span style="font-size:0.78rem; font-weight:500;">اضغط «تحديث» لمسح مجلد التنزيلات أو «إضافة»</span>
+
+              <div id="audioPlaylist" class="audio-queue-scroll">
+                <div id="emptyMusicPlaylist" class="audio-empty-stage">
+                  <div class="audio-empty-ico"><i class="fas fa-music"></i></div>
+                  <div style="font-size:0.92rem; font-weight:800; color:var(--text-main);">قائمة الصوتيات فارغة</div>
+                  <span style="font-size:0.78rem; color:var(--muted); max-width:290px; line-height:1.55;">لن تعود الملفات الممسوحة تلقائياً. يمكنك إضافة ملفاتك الخاصة أو مسح مجلد التنزيلات متى شئت.</span>
+                  <div class="audio-empty-actions">
+                    <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة ملفات صوتية</span></button>
+                    <button type="button" class="pl-ghost-btn" onclick="onScanMusicFolder()"><i class="fas fa-arrows-rotate"></i><span>مسح مجلد التنزيلات</span></button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -3564,19 +3954,8 @@ function initLarkPlayer() {
   renderPlaylistUI();
 
   setTimeout(() => {
-    scanMusicLibrary().then(res => {
-      if (res && res.tracks && res.tracks.length > 0) {
-        gPlaylist = res.tracks;
-        renderPlaylistUI();
-        const badge = document.getElementById('musicFolderBadge');
-        if (badge && res.folder) {
-          const folderName = res.folder.split(/[\\/]/).pop() || res.folder;
-          badge.innerHTML = `<i class="fas fa-folder-open"></i><span>${escapeHtml(folderName)}</span>`;
-          badge.title = res.folder;
-        }
-      }
-    }).catch(() => {});
-  }, 1100);
+    refreshAudioPlaylist();
+  }, 900);
 }
 
 function formatTime(secs) {
@@ -3771,41 +4150,110 @@ function closeMiniPlayer() {
   document.getElementById('larkMiniPlayer')?.classList.remove('active');
 }
 
+/* ── Persistent Audio Clear / Hidden-Tracks Guard (Prevents deleted tracks from coming back!) ── */
+const AUDIO_CLEARED_KEY = 'sdn_audio_cleared_all';
+const AUDIO_HIDDEN_KEY  = 'sdn_audio_hidden_paths';
+
+function normAudioKey(trackOrPath) {
+  const raw = typeof trackOrPath === 'string'
+    ? trackOrPath
+    : (trackOrPath?.filepath || trackOrPath?.playable_url || trackOrPath?.url || '');
+  return String(raw).replace(/\\/g, '/').trim().toLowerCase();
+}
+
+function getHiddenAudioSet() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(AUDIO_HIDDEN_KEY) || '[]');
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function saveHiddenAudioSet(setObj) {
+  try {
+    const trimmed = Array.from(setObj).slice(-2000);
+    localStorage.setItem(AUDIO_HIDDEN_KEY, JSON.stringify(trimmed));
+  } catch (_) {}
+}
+
+function isAudioPlaylistCleared() {
+  try { return localStorage.getItem(AUDIO_CLEARED_KEY) === '1'; } catch (_) { return false; }
+}
+
+function setAudioPlaylistCleared(val) {
+  try { localStorage.setItem(AUDIO_CLEARED_KEY, val ? '1' : '0'); } catch (_) {}
+}
+
 function saveHistoryAudioTrack(item) {
   if (item) addTracksToPlaylist([item]);
 }
 
 function refreshAudioPlaylist() {
-  scanMusicLibrary().then(res => {
-    gPlaylist = (res && res.tracks) ? res.tracks : [];
+  if (isAudioPlaylistCleared()) {
+    // Respect user's explicit clear — keep only tracks explicitly added/downloaded after clearing!
     renderPlaylistUI();
-  }).catch(() => { gPlaylist = []; renderPlaylistUI(); });
+    return;
+  }
+  const hiddenSet = getHiddenAudioSet();
+  scanMusicLibrary().then(res => {
+    const scanned = (res && res.tracks) ? res.tracks : [];
+    const visibleScanned = scanned.filter(t => !hiddenSet.has(normAudioKey(t)));
+    const scannedKeys = new Set(visibleScanned.map(normAudioKey));
+    const manualOnly = gPlaylist.filter(t => {
+      const k = normAudioKey(t);
+      return k && t.uploader === 'مضافة يدوياً' && !scannedKeys.has(k) && !hiddenSet.has(k);
+    });
+    const prevPlayingKey = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex])
+      ? normAudioKey(gPlaylist[gCurrentTrackIndex])
+      : '';
+    gPlaylist = [...visibleScanned, ...manualOnly];
+    if (prevPlayingKey) {
+      gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
+    }
+    const badge = document.getElementById('musicFolderBadge');
+    if (badge && res?.folder) {
+      const folderName = res.folder.split(/[\\/]/).pop() || res.folder;
+      badge.innerHTML = `<i class="fas fa-folder-open"></i><span>${escapeHtml(folderName)}</span>`;
+      badge.title = res.folder;
+    }
+    renderPlaylistUI();
+  }).catch(() => { renderPlaylistUI(); });
 }
 
 function addTracksToPlaylist(tracks) {
   if (!tracks || !tracks.length) return;
-  const trackKey = track => track.filepath || track.playable_url || track.url || '';
-  const existing = new Set(gPlaylist.map(trackKey));
+  const hiddenSet = getHiddenAudioSet();
+  let hiddenChanged = false;
+  const existing = new Set(gPlaylist.map(normAudioKey));
   tracks.forEach(t => {
-    const key = trackKey(t);
+    const key = normAudioKey(t);
+    if (key && hiddenSet.has(key)) {
+      hiddenSet.delete(key);
+      hiddenChanged = true;
+    }
     if (key && !existing.has(key)) {
       gPlaylist.push(t);
       existing.add(key);
     }
   });
+  if (hiddenChanged) saveHiddenAudioSet(hiddenSet);
   renderPlaylistUI();
 }
 
 function onScanMusicFolder() {
   if (window.pywebview?.api?.scan_music_folder || window.androidInterface?.listAudioFiles) {
+    // Explicit manual rescan resets the cleared/hidden state so user can intentionally re-import folder
+    setAudioPlaylistCleared(false);
+    saveHiddenAudioSet(new Set());
     const icon = document.getElementById('scanMusicIcon');
     if (icon) icon.className = 'fas fa-spinner fa-spin';
     toast('جاري مسح مجلد التنزيلات...', 'info');
     scanMusicLibrary().then(res => {
       if (icon) icon.className = 'fas fa-arrows-rotate';
       if (res && res.tracks) {
-        const scanUrls = new Set(res.tracks.map(t => t.url));
-        const manualOnly = gPlaylist.filter(t => t.uploader === 'مضافة يدوياً' && !scanUrls.has(t.url));
+        const scanKeys = new Set(res.tracks.map(normAudioKey));
+        const manualOnly = gPlaylist.filter(t => t.uploader === 'مضافة يدوياً' && !scanKeys.has(normAudioKey(t)));
         gPlaylist = [...res.tracks, ...manualOnly];
         renderPlaylistUI();
         const badge = document.getElementById('musicFolderBadge');
@@ -3848,6 +4296,13 @@ let gDeleteDialogReturnFocus = null;
 
 function removePlaylistTrackAtIndex(idx) {
   if (idx < 0 || idx >= gPlaylist.length) return false;
+  const removed = gPlaylist[idx];
+  const rKey = normAudioKey(removed);
+  if (rKey) {
+    const hiddenSet = getHiddenAudioSet();
+    hiddenSet.add(rKey);
+    saveHiddenAudioSet(hiddenSet);
+  }
   if (gCurrentTrackIndex === idx) {
     gAudio.pause();
     gAudio.removeAttribute('src');
@@ -3940,6 +4395,14 @@ function deleteTrackFromDevice(filepath) {
 }
 
 function clearPlaylistNow() {
+  const hiddenSet = getHiddenAudioSet();
+  gPlaylist.forEach(t => {
+    const k = normAudioKey(t);
+    if (k) hiddenSet.add(k);
+  });
+  saveHiddenAudioSet(hiddenSet);
+  setAudioPlaylistCleared(true);
+
   gAudio.pause();
   gAudio.removeAttribute('src');
   gAudio.load();
@@ -3952,7 +4415,7 @@ function clearPlaylistNow() {
   document.getElementById('playerFormatBadge').style.display = 'none';
   document.getElementById('larkMiniPlayer').classList.remove('active');
   renderPlaylistUI();
-  toast('تم مسح قائمة الصوتيات بالكامل', 'info');
+  toast('تم مسح قائمة الصوتيات نهائياً (لن تعود تلقائياً إلا إذا ضغطت تحديث)', 'info');
 }
 
 function confirmDeleteDialog(action) {
@@ -4030,7 +4493,7 @@ function renderPlaylistUI() {
 
   if (gPlaylist.length === 0) {
     container.innerHTML = '';
-    if (emptyEl) { emptyEl.style.display = 'block'; container.appendChild(emptyEl); }
+    if (emptyEl) { emptyEl.style.display = 'flex'; container.appendChild(emptyEl); }
     return;
   }
 
@@ -4038,7 +4501,7 @@ function renderPlaylistUI() {
   container.innerHTML = '';
 
   if (filtered.length === 0) {
-    container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-weight:700; font-size:0.84rem;">
+    container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:32px; font-weight:700; font-size:0.84rem;">
       <i class="fas fa-magnifying-glass" style="font-size:1.35rem; margin-bottom:8px; display:block; opacity:0.35;"></i>
       لا توجد نتائج مطابقة للبحث</div>`;
     return;
@@ -4049,34 +4512,28 @@ function renderPlaylistUI() {
     const isPlaying = idx === gCurrentTrackIndex;
     const fp = track.filepath || '';
     const ext = (track.filepath || track.url || '').split('.').pop().toUpperCase().substring(0, 4);
+    const numStr = String(idx + 1).padStart(2, '0');
     const item = document.createElement('div');
     item.className = `playlist-item playlist-track-row${isPlaying ? ' playing' : ''}`;
     item.setAttribute('data-idx', idx);
+    item.onclick = () => playTrackAtIndex(idx);
     item.innerHTML = `
-      <div onclick="playTrackAtIndex(${idx})" style="display:flex; align-items:center; gap:10px; flex:1; overflow:hidden; min-width:0;">
-        <div style="width:34px; height:34px; border-radius:8px;
-          background:${isPlaying ? 'var(--primary-soft)' : 'var(--card-bg)'};
-          border:1px solid ${isPlaying ? 'var(--primary-border)' : 'var(--border-subtle)'};
-          display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-          ${isPlaying
-            ? '<i class="fas fa-volume-high" style="color:var(--primary-bright); font-size:0.84rem; animation:pulse 1.2s infinite;"></i>'
-            : `<span style="font-family:'Outfit',sans-serif; font-size:0.72rem; font-weight:700; color:var(--muted);">${idx + 1}</span>`
-          }
-        </div>
-        <div style="display:flex; flex-direction:column; overflow:hidden; flex:1; min-width:0;">
-          <span style="font-size:0.84rem; font-weight:800; color:${isPlaying ? 'var(--primary-bright)' : 'var(--text-main)'};
-             white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(track.title || 'مقطع صوتي')}</span>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-size:0.71rem; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(track.uploader || 'SDN Audio')}</span>
-            ${ext && /^[A-Z0-9]+$/.test(ext) ? `<span style="font-family:'Outfit',sans-serif; font-size:0.62rem; font-weight:700; color:var(--green); background:var(--green-soft); border-radius:4px; padding:1px 5px; flex-shrink:0;">${escapeHtml(ext)}</span>` : ''}
-          </div>
+      <div class="track-idx-cell">
+        ${isPlaying
+          ? '<i class="fas fa-volume-high" style="color:var(--primary-bright); font-size:0.82rem; animation:pulse 1.2s infinite;"></i>'
+          : `<span class="track-idx-num">${numStr}</span><i class="fas fa-play track-idx-hover"></i>`
+        }
+      </div>
+      <div class="track-copy-cell">
+        <span class="track-title-txt">${escapeHtml(track.title || 'مقطع صوتي')}</span>
+        <div class="track-sub-row">
+          <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(track.uploader || 'SDN Audio')}</span>
+          ${ext && /^[A-Z0-9]+$/.test(ext) ? `<span class="track-fmt-pill">${escapeHtml(ext)}</span>` : ''}
         </div>
       </div>
-      <div style="display:flex; gap:4px; flex-shrink:0;">
-        <button type="button" class="open-folder-btn delete-item-btn delete-track-btn" title="حذف">
-          <i class="fas fa-trash-alt" style="font-size:0.72rem;"></i>
-        </button>
-      </div>
+      <button type="button" class="track-del-btn delete-track-btn" title="إزالة أو حذف المقطع" aria-label="حذف المقطع">
+        <i class="fas fa-trash-alt" style="font-size:0.74rem;"></i>
+      </button>
     `;
     item.querySelector('.delete-track-btn')?.addEventListener('click', event => {
       event.stopPropagation();
@@ -5790,7 +6247,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.99';
+let CURRENT_VERSION = '1.0.100';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
