@@ -752,5 +752,11 @@ class TestInstallerGUI(unittest.TestCase):
         ):
             self.assertIn(token, html_src, f"ui/installer.html missing {token}")
 
+    def test_v10117_installer_spec_requests_uac_admin(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        spec_src = open(os.path.join(root, "installer_gui.spec"), encoding="utf-8").read()
+        self.assertIn("uac_admin=True", spec_src)
+        self.assertIn("runtime_tmpdir=None", spec_src)
+
 if __name__ == '__main__':
     unittest.main()
