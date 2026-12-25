@@ -137,6 +137,60 @@ class SilentUpdateTests(unittest.TestCase):
             self.assertIn(f"/DIR={target.parent.resolve()}", command)
             self.assertEqual(popen.call_args.kwargs["creationflags"], subprocess.CREATE_NO_WINDOW)
 
+    def test_installer_fallback_elevates_with_shellexecute_on_winerror_740(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / main.WINDOWS_PORTABLE_ASSET
+            setup = Path(directory) / main.WINDOWS_INSTALLER_ASSET
+            target.write_bytes(b"MZtarget")
+            setup.write_bytes(b"MZsetup")
+
+            err = OSError(13, "The requested operation requires elevation")
+            err.winerror = 740
+            shell_exec = mock.MagicMock(return_value=42)
+
+            with (
+                mock.patch.object(main.sys, "frozen", True, create=True),
+                mock.patch.object(main.sys, "platform", "win32"),
+                mock.patch.object(main.sys, "executable", str(target)),
+                mock.patch("main.subprocess.Popen", side_effect=err),
+                mock.patch.object(main.ctypes.windll.shell32, "ShellExecuteW", shell_exec),
+            ):
+                self.api._launch_silent_installer(setup)
+
+            shell_exec.assert_called_once()
+            args = shell_exec.call_args.args
+            self.assertEqual(args[0], None)
+            self.assertEqual(args[1], "runas")
+            self.assertEqual(args[2], str(setup))
+            self.assertIn("/VERYSILENT", args[3])
+            self.assertIn("/SUPPRESSMSGBOXES", args[3])
+            self.assertIn(f"/DIR={target.parent.resolve()}", args[3])
+            self.assertEqual(args[4], str(target.parent.resolve()))
+            self.assertEqual(args[5], 0)
+
+    def test_installer_fallback_reports_clean_arabic_error_when_uac_cancelled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / main.WINDOWS_PORTABLE_ASSET
+            setup = Path(directory) / main.WINDOWS_INSTALLER_ASSET
+            target.write_bytes(b"MZtarget")
+            setup.write_bytes(b"MZsetup")
+
+            err = OSError(13, "The requested operation requires elevation")
+            err.winerror = 740
+            shell_exec = mock.MagicMock(return_value=5)
+
+            with (
+                mock.patch.object(main.sys, "frozen", True, create=True),
+                mock.patch.object(main.sys, "platform", "win32"),
+                mock.patch.object(main.sys, "executable", str(target)),
+                mock.patch("main.subprocess.Popen", side_effect=err),
+                mock.patch.object(main.ctypes.windll.shell32, "ShellExecuteW", shell_exec),
+            ):
+                with self.assertRaises(RuntimeError) as ctx:
+                    self.api._launch_silent_installer(setup)
+
+            self.assertIn("صلاحيات المسؤول", str(ctx.exception))
+
     def test_restart_dispatches_verified_portable_update_then_exits(self):
         with tempfile.TemporaryDirectory() as directory:
             update = Path(directory) / "SDN_Update_Portable.exe"

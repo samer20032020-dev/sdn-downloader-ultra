@@ -6056,16 +6056,33 @@ class DownloaderBridgeAPI:
             f'/DIR={target_dir}',
             f'/LOG={installer_log}',
         ]
-        subprocess.Popen(
-            command,
-            cwd=str(target_dir),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            close_fds=True,
-            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0,
-        )
-        _log.info(f"Silent installer launched for directory: {target_dir}")
+        try:
+            subprocess.Popen(
+                command,
+                cwd=str(target_dir),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0,
+            )
+            _log.info(f"Silent installer launched for directory: {target_dir}")
+        except OSError as exc:
+            if sys.platform == 'win32' and getattr(exc, 'winerror', None) == 740:
+                params = subprocess.list2cmdline(command[1:])
+                ret = ctypes.windll.shell32.ShellExecuteW(
+                    None, 'runas', str(update_path), params, str(target_dir), 0
+                )
+                rc = int(ret or 0)
+                if rc <= 32:
+                    if rc in (5, 1223):
+                        raise RuntimeError(
+                            'تم إلغاء طلب صلاحيات المسؤول — اضغط إعادة التشغيل ووافق على نافذة الصلاحيات لإكمال التحديث.'
+                        )
+                    raise RuntimeError(f'تعذر تشغيل المثبّت بصلاحيات المسؤول (كود {rc})')
+                _log.info(f"Silent installer launched with UAC elevation for directory: {target_dir}")
+                return
+            raise
 
     def _launch_hotpatch_relaunch(self, update_path):
         global _single_instance_mutex

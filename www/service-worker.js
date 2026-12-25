@@ -4,7 +4,7 @@
   Caches core mobile web shell & font/icon assets for fast offline startup.
 ==============================================================================*/
 
-const CACHE_NAME = 'sdn-mobile-v1.0.119';
+const CACHE_NAME = 'sdn-mobile-v1.0.120';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
