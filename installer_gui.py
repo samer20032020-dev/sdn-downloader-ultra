@@ -391,9 +391,24 @@ class InstallerAPI:
             "app_version": APP_VERSION
         }
 
+    def minimize_window(self):
+        try:
+            if self._window:
+                self._window.minimize()
+        except Exception:
+            pass
+
     def close_window(self):
-        if self._window:
-            self._window.destroy()
+        try:
+            if self._window:
+                self._window.destroy()
+        except Exception:
+            pass
+        # Guarantee clean exit even if WinForms/WebView2 event loop lingers
+        def _force_exit():
+            time.sleep(0.35)
+            os._exit(0)
+        threading.Thread(target=_force_exit, daemon=True).start()
 
     def start_install(self, target_dir, create_desktop, auto_launch=False, install_ext=True):
         if getattr(self, '_installing', False):
@@ -957,15 +972,27 @@ def main():
     window = webview.create_window(
         title=window_title,
         url=html_file,
-        width=540,
-        height=495,
+        width=580,
+        height=550,
         resizable=False,
         frameless=True,
-        easy_drag=True,
-        background_color='#0e1525',
+        easy_drag=False,
+        background_color='#0A0E17',
         js_api=api
     )
     api.set_window(window)
+
+    def _on_loaded():
+        try:
+            info_json = json.dumps(api.get_install_info(), ensure_ascii=False)
+            window.evaluate_js(f"window.applyInstallInfo && window.applyInstallInfo({info_json});")
+        except Exception:
+            pass
+
+    try:
+        window.events.loaded += _on_loaded
+    except Exception:
+        pass
     webview.start(debug=False)
 
 

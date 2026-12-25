@@ -677,5 +677,17 @@ class TestInstallerGUI(unittest.TestCase):
             self.assertNotEqual(pos_wv, -1, f"{fname} must import webview")
             self.assertLess(pos_env, pos_wv, f"{fname} must set COMPLUS_LoadFromRemoteSources before import webview")
 
+    def test_v10114_installer_frameless_drag_and_close_controls(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        gui_src = open(os.path.join(root, "installer_gui.py"), encoding="utf-8").read()
+        html_src = open(os.path.join(root, "ui", "installer.html"), encoding="utf-8").read()
+        # easy_drag must be False so clicks on X / Minimize / Browse are never swallowed
+        self.assertIn("easy_drag=False", gui_src)
+        self.assertIn("def minimize_window", gui_src)
+        self.assertIn("window.events.loaded", gui_src)
+        self.assertIn("pywebview-drag-region", html_src)
+        self.assertIn("window.applyInstallInfo = applyInstallInfo", html_src)
+        self.assertIn("fetchInstallInfoFromBridge", html_src)
+
 if __name__ == '__main__':
     unittest.main()
