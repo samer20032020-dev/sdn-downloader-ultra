@@ -667,5 +667,15 @@ class TestInstallerGUI(unittest.TestCase):
             self.assertIn("edge", reg)
             self.assertTrue(any("BraveSoftware\\Brave-Browser\\Extensions" in k for k in created_keys))
 
+    def test_v10113_complus_remote_sources_set_before_webview(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for fname in ("installer_gui.py", "main.py"):
+            src = open(os.path.join(root, fname), encoding="utf-8").read()
+            pos_env = src.find('COMPLUS_LoadFromRemoteSources')
+            pos_wv = src.find('import webview')
+            self.assertNotEqual(pos_env, -1, f"{fname} must set COMPLUS_LoadFromRemoteSources")
+            self.assertNotEqual(pos_wv, -1, f"{fname} must import webview")
+            self.assertLess(pos_env, pos_wv, f"{fname} must set COMPLUS_LoadFromRemoteSources before import webview")
+
 if __name__ == '__main__':
     unittest.main()

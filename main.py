@@ -2,6 +2,10 @@ import sys
 import os
 import multiprocessing
 
+# Allow .NET Framework (pythonnet / pywebview) to load Python.Runtime.dll even on
+# systems where Internet Settings ZoneMap marks file:// as Zone 3 or from remote/OneDrive paths.
+os.environ.setdefault("COMPLUS_LoadFromRemoteSources", "1")
+
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 if hasattr(sys.stderr, 'reconfigure'):

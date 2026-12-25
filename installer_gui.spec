@@ -33,7 +33,7 @@ if os.path.exists('THIRD_PARTY_NOTICES.md'):
 binaries = []
 hiddenimports = ['webview', 'version']
 
-for pkg in ('pywebview',):
+for pkg in ('pywebview', 'pythonnet', 'clr_loader'):
     try:
         tmp_ret = collect_all(pkg)
         datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
