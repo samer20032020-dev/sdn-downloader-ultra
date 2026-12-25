@@ -709,5 +709,48 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertIn("def minimize_window", gui_src)
         self.assertIn("def close_window", gui_src)
 
+    def test_v10116_uac_elevation_error_recovery_and_animated_installer(self):
+        import installer_gui
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        gui_src = open(os.path.join(root, "installer_gui.py"), encoding="utf-8").read()
+        html_src = open(os.path.join(root, "ui", "installer.html"), encoding="utf-8").read()
+
+        # 1. Backend helpers and interactive CLI flag support
+        self.assertTrue(callable(installer_gui.is_user_admin))
+        self.assertTrue(callable(installer_gui._ensure_dir_writable))
+        self.assertTrue(hasattr(installer_gui.InstallerAPI, "relaunch_as_admin"))
+        self.assertTrue(hasattr(installer_gui.InstallerAPI, "_show_error"))
+        self.assertIn("--autostart", gui_src)
+        self.assertIn("--dir=", gui_src)
+
+        # 2. Mocked UAC relaunch_as_admin passes runas + --dir + --autostart
+        api = installer_gui.InstallerAPI()
+        with patch.object(installer_gui.ctypes.windll.shell32, "ShellExecuteW", return_value=42) as mock_se, \
+             patch.object(api, "close_window") as mock_close:
+            res = api.relaunch_as_admin(r"C:\Program Files\SDN Downloader Ultra", True, False, True)
+            self.assertEqual(res, {"ok": True})
+            mock_close.assert_called_once()
+            args = mock_se.call_args[0]
+            self.assertEqual(args[1], "runas")
+            self.assertIn('--dir="C:\\Program Files\\SDN Downloader Ultra"', args[3])
+            self.assertIn("--autostart", args[3])
+            self.assertIn("--launch=0", args[3])
+
+        # 3. Animated UI & Error Recovery panel markers
+        for token in (
+            "window.showInstallError",
+            'id="errorBox"',
+            'id="adminRetryBtn"',
+            'id="changeDirBtn"',
+            'id="retryInstallBtn"',
+            'id="mile1"',
+            'id="mile2"',
+            'id="mile3"',
+            "@keyframes emblemFloat",
+            "@keyframes ctaSheen",
+            "@keyframes barShimmer",
+        ):
+            self.assertIn(token, html_src, f"ui/installer.html missing {token}")
+
 if __name__ == '__main__':
     unittest.main()

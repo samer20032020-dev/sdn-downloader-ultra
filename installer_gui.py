@@ -220,6 +220,25 @@ def get_bundle_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def is_user_admin():
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def _ensure_dir_writable(path):
+    """Create destination folder and verify write access before copying binaries."""
+    os.makedirs(path, exist_ok=True)
+    probe = os.path.join(path, f".sdn_write_probe_{os.getpid()}.tmp")
+    with open(probe, "wb") as f:
+        f.write(b"1")
+    try:
+        os.remove(probe)
+    except Exception:
+        pass
+
+
 def get_default_install_dir():
     local_app_data = os.environ.get('LOCALAPPDATA', os.path.expanduser('~\\AppData\\Local'))
     return os.path.join(local_app_data, 'Programs', 'SDN Downloader Ultra')
@@ -375,6 +394,8 @@ class InstallerAPI:
             self.existing_version = None
         self.exe_path = None
         self._auto_launch = False
+        self._autostart_pending = False
+        self._autostart_opts = (True, True, True)
 
     def set_window(self, window):
         self._window = window
@@ -384,7 +405,10 @@ class InstallerAPI:
             "install_dir": self.install_dir,
             "is_update": self.is_update,
             "existing_version": self.existing_version or "",
-            "app_version": APP_VERSION
+            "app_version": APP_VERSION,
+            "is_admin": is_user_admin(),
+            "autostart": bool(self._autostart_pending),
+            "autostart_opts": list(self._autostart_opts),
         }
 
     def get_default_dir(self):
@@ -469,6 +493,53 @@ class InstallerAPI:
             except Exception:
                 pass
 
+    def _show_error(self, title, details, is_permission=False, target_path=""):
+        if self._window:
+            try:
+                t_js = json.dumps(str(title), ensure_ascii=False)
+                d_js = json.dumps(str(details), ensure_ascii=False)
+                p_js = json.dumps(str(target_path or ""), ensure_ascii=False)
+                perm_js = "true" if is_permission else "false"
+                adm_js = "true" if is_user_admin() else "false"
+                js = (
+                    f"if (window.showInstallError) "
+                    f"{{ window.showInstallError({t_js}, {d_js}, {perm_js}, {p_js}, {adm_js}); }} "
+                    f"else if (window.updateInstallProgress) "
+                    f"{{ window.updateInstallProgress(0, {d_js}, false, 0, 0); }}"
+                )
+                self._window.evaluate_js(js)
+                return
+            except Exception:
+                pass
+        self._update_progress(0, f"{title}: {details}", is_done=False, step=0, elapsed=0.0)
+
+    def relaunch_as_admin(self, target_dir="", create_desktop=True, auto_launch=True, install_ext=True):
+        """Relaunch the installer elevated via Windows UAC (runas) keeping user choices."""
+        chosen = (target_dir or self.install_dir or get_default_install_dir()).strip()
+        flags = (
+            f'--dir="{chosen}" --autostart '
+            f'--desktop={1 if create_desktop else 0} '
+            f'--launch={1 if auto_launch else 0} '
+            f'--ext={1 if install_ext else 0}'
+        )
+        if getattr(sys, 'frozen', False):
+            exe = sys.executable
+            params = flags
+            work_dir = os.path.dirname(sys.executable)
+        else:
+            exe = sys.executable
+            script_path = os.path.abspath(__file__)
+            params = f'"{script_path}" {flags}'
+            work_dir = os.path.dirname(script_path)
+        try:
+            ret = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, work_dir, 1)
+            if int(ret) > 32:
+                self.close_window()
+                return {"ok": True}
+            return {"ok": False, "error": "تم إلغاء طلب صلاحيات المسؤول — يمكنك اختيار مجلد آخر."}
+        except Exception as exc:
+            return {"ok": False, "error": f"تعذّر تشغيل التثبيت كمسؤول: {exc}"}
+
     def _terminate_running_sdn(self):
         """Fast process termination: zero delay when SDN is not running."""
         CREATE_NO_WINDOW = 0x08000000
@@ -495,7 +566,7 @@ class InstallerAPI:
             self._update_progress(12, init_msg, step=1, elapsed=time.perf_counter() - started_at)
 
             self._terminate_running_sdn()
-            os.makedirs(self.install_dir, exist_ok=True)
+            _ensure_dir_writable(self.install_dir)
 
             copy_msg = 'جاري تحديث ملفات البرنامج بسرعة فائقة...' if self.is_update else 'جاري نسخ ملفات البرنامج بسرعة فائقة...'
             self._update_progress(32, copy_msg, step=2, elapsed=time.perf_counter() - started_at)
@@ -780,8 +851,30 @@ class InstallerAPI:
 
         except Exception as e:
             self._installing = False
-            self._update_progress(0, f'حدث خطأ أثناء التثبيت: {str(e)}', is_done=False, step=0, elapsed=time.perf_counter() - started_at)
-            raise
+            err_str = str(e)
+            is_perm = (
+                isinstance(e, PermissionError)
+                or getattr(e, 'winerror', None) == 5
+                or 'WinError 5' in err_str
+                or 'Access is denied' in err_str
+            )
+            if is_perm:
+                self._show_error(
+                    'مطلوب صلاحيات المسؤول للكتابة في هذا المجلد',
+                    'رفض نظام Windows إنشاء أو نسخ الملفات داخل المجلد المحدد (WinError 5). اضغط «تشغيل كمسؤول» لإكمال التثبيت تلقائياً، أو اختر مجلداً آخر.',
+                    is_permission=True,
+                    target_path=self.install_dir,
+                )
+            else:
+                self._show_error(
+                    'تعذّر إكمال التثبيت',
+                    err_str,
+                    is_permission=False,
+                    target_path=self.install_dir,
+                )
+            if not self._window:
+                raise
+            return
 
     def _create_uninstaller_script(self, target_exe):
         install_folder = os.path.dirname(target_exe)
@@ -986,6 +1079,30 @@ def main():
             sys.exit(1)
 
     api = InstallerAPI()
+
+    # Parse interactive CLI flags (e.g., when relaunched elevated via UAC)
+    opt_desktop = True
+    opt_launch = True
+    opt_ext = True
+    for arg in sys.argv[1:]:
+        low = arg.lower()
+        if arg.upper().startswith('/DIR=') or low.startswith('--dir='):
+            cli_dir = arg.split('=', 1)[1].strip('\"\'')
+            if cli_dir:
+                api.install_dir = cli_dir
+                is_inst, ver = check_dir_is_installation(cli_dir)
+                api.is_update = is_inst
+                api.existing_version = ver
+        elif low == '--autostart':
+            api._autostart_pending = True
+        elif low.startswith('--desktop='):
+            opt_desktop = low.split('=', 1)[1] not in ('0', 'false', 'no')
+        elif low.startswith('--launch='):
+            opt_launch = low.split('=', 1)[1] not in ('0', 'false', 'no')
+        elif low.startswith('--ext='):
+            opt_ext = low.split('=', 1)[1] not in ('0', 'false', 'no')
+    api._autostart_opts = (opt_desktop, opt_launch, opt_ext)
+
     bundle_dir = get_bundle_dir()
     html_file = os.path.join(bundle_dir, 'ui', 'installer.html')
 
@@ -998,17 +1115,20 @@ def main():
         resizable=False,
         frameless=True,
         easy_drag=False,
-        background_color='#0A0E17',
+        background_color='#090D16',
         js_api=api
     )
     api.set_window(window)
 
     def _on_loaded():
-        try:
-            info_json = json.dumps(api.get_install_info(), ensure_ascii=False)
-            window.evaluate_js(f"window.applyInstallInfo && window.applyInstallInfo({info_json});")
-        except Exception:
-            pass
+        def _push_info():
+            try:
+                time.sleep(0.15)
+                info_json = json.dumps(api.get_install_info(), ensure_ascii=False)
+                window.evaluate_js(f"window.applyInstallInfo && window.applyInstallInfo({info_json});")
+            except Exception:
+                pass
+        threading.Thread(target=_push_info, daemon=True).start()
 
     try:
         window.events.loaded += _on_loaded
