@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SDN Downloader Ultra — Smart Capture",
-  "version": "1.0.118",
+  "version": "1.0.119",
   "description": "اربط متصفحك بتطبيق SDN Downloader Ultra على جهازك لإرسال روابط الوسائط والملفات وإدارتها بنقرة واحدة.",
   "browser_specific_settings": {
     "gecko": {

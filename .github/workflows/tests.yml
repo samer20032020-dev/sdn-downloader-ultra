@@ -33,7 +33,7 @@ jobs:
           node-version: '20'
 
       - name: Compile Python sources
-        run: python -m py_compile main.py downloader.py app_logger.py installer_gui.py uninstaller.py sync_ui.py version.py bump_version.py build_and_upload_apk.py git_push.py check_refs.py
+        run: python -m py_compile main.py downloader.py app_logger.py bundle_updater.py pack_update_bundle.py installer_gui.py uninstaller.py sync_ui.py version.py bump_version.py build_and_upload_apk.py git_push.py check_refs.py
 
       - name: Parse UI JavaScript
         run: node tests/check_ui.js

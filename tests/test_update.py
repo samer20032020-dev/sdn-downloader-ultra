@@ -1,11 +1,15 @@
+import gzip
+import hashlib
 import json
 import os
+import struct
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import bundle_updater
 import main
 
 
@@ -169,6 +173,269 @@ class SilentUpdateTests(unittest.TestCase):
             self.assertFalse(result["success"])
             self.assertIn("بصمة", result["error"])
             launcher.assert_not_called()
+
+
+class HotpatchBundleTests(unittest.TestCase):
+    def setUp(self):
+        self.api = object.__new__(main.DownloaderBridgeAPI)
+        self.api.latest_update_info = None
+        self.api._update_download_active = False
+        self.api._update_restart_started = False
+        self.api.pending_update_path = None
+        self.api.pending_update_kind = None
+        self.api.pending_update_sha256 = None
+        self.api.pending_update_size = None
+        self.api._window = None
+
+    def _create_sample_tree(self, root: Path, version: str = "99.1.0") -> Path:
+        (root / "ui").mkdir(parents=True, exist_ok=True)
+        (root / "extension" / "icons").mkdir(parents=True, exist_ok=True)
+        (root / "locales").mkdir(parents=True, exist_ok=True)
+        (root / "ui" / "index.html").write_text(f"<html><body>SDN v{version}</body></html>", encoding="utf-8")
+        (root / "version.py").write_text(f'APP_VERSION = "{version}"\n', encoding="utf-8")
+        (root / "extension" / "manifest.json").write_text('{"manifest_version": 3}', encoding="utf-8")
+        (root / "extension" / "icons" / "icon16.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32)
+        (root / "locales" / "ar.json").write_text('{"ok": true}', encoding="utf-8")
+        return root
+
+    def test_pack_and_verify_spkg_roundtrip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            src = self._create_sample_tree(tmp / "src", version="99.1.0")
+            out_spkg = tmp / "sdn-update.spkg"
+
+            summary = bundle_updater.pack_directory_to_spkg(
+                source_root=src,
+                output_path=out_spkg,
+                version="99.1.0",
+                include_paths=["ui/index.html", "version.py", "extension", "locales"],
+                min_core_version="1.0.119",
+            )
+            self.assertTrue(out_spkg.is_file())
+            self.assertEqual(summary["version"], "99.1.0")
+            self.assertEqual(summary["file_count"], 5)
+            raw_gz = out_spkg.read_bytes()
+            self.assertTrue(raw_gz.startswith(b"\x1f\x8b"))
+            self.assertLess(summary["compressed_bytes"], 10 * 1024)
+
+            manifest, items = bundle_updater.parse_and_verify_spkg(
+                out_spkg, expected_version="99.1.0", bundled_version="1.0.119"
+            )
+            self.assertEqual(manifest["format"], "SPKG1")
+            item_map = dict(items)
+            self.assertIn("ui/index.html", item_map)
+            self.assertIn(b"SDN v99.1.0", item_map["ui/index.html"])
+            self.assertIn("extension/manifest.json", item_map)
+            self.assertIn("locales/ar.json", item_map)
+
+    def test_spkg_rejects_path_traversal(self):
+        for bad_path in ("../escape.py", "/abs/path.py", r"ui\index.html", "C:evil.py", "ui/../../evil.py"):
+            with self.assertRaises(bundle_updater.BundleVerificationError):
+                bundle_updater.safe_relative_path(bad_path)
+
+        # Also test a hand-crafted malicious SPKG1 archive with traversal in manifest
+        with tempfile.TemporaryDirectory() as directory:
+            bad_spkg = Path(directory) / "evil.spkg"
+            payload = b"pwn"
+            manifest = {
+                "format": "SPKG1",
+                "version": "99.1.0",
+                "min_core_version": "1.0.119",
+                "files": [
+                    {"path": "../escape.py", "size": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
+                ],
+            }
+            meta_bytes = json.dumps(manifest).encode("utf-8")
+            raw = bundle_updater.SPKG_MAGIC + struct.pack(">I", len(meta_bytes)) + meta_bytes + payload
+            bad_spkg.write_bytes(gzip.compress(raw))
+
+            with self.assertRaises(bundle_updater.BundleVerificationError):
+                bundle_updater.parse_and_verify_spkg(bad_spkg)
+
+    def test_spkg_rejects_corrupted_file_sha256(self):
+        with tempfile.TemporaryDirectory() as directory:
+            spkg = Path(directory) / "corrupt.spkg"
+            html_bytes = b"<html>good</html>"
+            manifest = {
+                "format": "SPKG1",
+                "version": "99.1.0",
+                "min_core_version": "1.0.119",
+                "files": [
+                    {"path": "ui/index.html", "size": len(html_bytes), "sha256": "0" * 64}
+                ],
+            }
+            meta_bytes = json.dumps(manifest).encode("utf-8")
+            raw = bundle_updater.SPKG_MAGIC + struct.pack(">I", len(meta_bytes)) + meta_bytes + html_bytes
+            spkg.write_bytes(gzip.compress(raw))
+
+            with self.assertRaises(bundle_updater.BundleVerificationError):
+                bundle_updater.parse_and_verify_spkg(spkg)
+
+    def test_spkg_rejects_min_core_version_mismatch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            spkg = Path(directory) / "future_core.spkg"
+            gz_bytes, _ = bundle_updater.pack_spkg_bytes(
+                version="2.0.0",
+                file_map={"ui/index.html": b"<html>v2</html>"},
+                min_core_version="2.0.0",
+            )
+            spkg.write_bytes(gz_bytes)
+
+            with self.assertRaises(bundle_updater.HotpatchRequiresFullUpdateError):
+                bundle_updater.parse_and_verify_spkg(spkg, bundled_version="1.0.119")
+
+    def test_stage_commit_activate_and_rollback_on_repeated_crash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            base_dir = tmp / "sdn_appdata"
+            spkg = tmp / "sdn-update.spkg"
+            gz_bytes, _ = bundle_updater.pack_spkg_bytes(
+                version="99.2.0",
+                file_map={"ui/index.html": b"<html>v99.2.0</html>", "version.py": b'APP_VERSION = "99.2.0"\n'},
+                min_core_version="1.0.119",
+            )
+            spkg.write_bytes(gz_bytes)
+
+            bundle_updater.stage_spkg_bundle(spkg, expected_version="99.2.0", bundled_version="1.0.119", base_dir=base_dir)
+            committed = bundle_updater.commit_staged_bundle(base_dir=base_dir)
+            self.assertEqual(committed["version"], "99.2.0")
+
+            # Healthy boot clears boot marker
+            active = bundle_updater.activate_live_update("1.0.119", base_dir=base_dir, inject_sys_path=False)
+            self.assertIsNotNone(active)
+            self.assertEqual(active["version"], "99.2.0")
+            bundle_updater.mark_live_update_healthy(base_dir=base_dir)
+            self.assertFalse(bundle_updater.get_live_update_paths(base_dir)["boot_marker"].exists())
+
+            # Simulate MAX_BOOT_FAILURES crashed boots without mark_live_update_healthy()
+            for _ in range(bundle_updater.MAX_BOOT_FAILURES):
+                res = bundle_updater.activate_live_update("1.0.119", base_dir=base_dir, inject_sys_path=False)
+                self.assertIsNotNone(res)
+
+            # Next boot auto-rolls back and removes live-update
+            rolled_back = bundle_updater.activate_live_update("1.0.119", base_dir=base_dir, inject_sys_path=False)
+            self.assertIsNone(rolled_back)
+            self.assertFalse(bundle_updater.get_live_update_paths(base_dir)["live_dir"].exists())
+
+    def test_activate_cleans_up_stale_live_update_when_bundled_is_newer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            base_dir = tmp / "sdn_appdata"
+            spkg = tmp / "sdn-update.spkg"
+            gz_bytes, _ = bundle_updater.pack_spkg_bytes(
+                version="1.0.120",
+                file_map={"ui/index.html": b"<html>v1.0.120</html>"},
+                min_core_version="1.0.119",
+            )
+            spkg.write_bytes(gz_bytes)
+
+            bundle_updater.stage_spkg_bundle(spkg, expected_version="1.0.120", base_dir=base_dir)
+            bundle_updater.commit_staged_bundle(base_dir=base_dir)
+            live_dir = bundle_updater.get_live_update_paths(base_dir)["live_dir"]
+            self.assertTrue(live_dir.is_dir())
+
+            # Newer full EXE installed (v1.0.125) -> stale live-update removed and ignored
+            res = bundle_updater.activate_live_update("1.0.125", base_dir=base_dir, inject_sys_path=False)
+            self.assertIsNone(res)
+            self.assertFalse(live_dir.exists())
+
+    def test_check_app_update_prefers_hotpatch_when_spkg_present(self):
+        payload = {
+            "tag_name": "v99.5.0",
+            "html_url": "https://github.com/example/release",
+            "assets": [
+                {
+                    "name": main.WINDOWS_HOTPATCH_ASSET,
+                    "browser_download_url": "https://github.com/example/sdn-update.spkg",
+                    "digest": "sha256:" + ("c" * 64),
+                    "size": 165000,
+                },
+                {
+                    "name": main.WINDOWS_INSTALLER_ASSET,
+                    "browser_download_url": "https://github.com/example/setup.exe",
+                    "digest": "sha256:" + ("a" * 64),
+                    "size": 70000000,
+                },
+                {
+                    "name": main.WINDOWS_PORTABLE_ASSET,
+                    "browser_download_url": "https://github.com/example/portable.exe",
+                    "digest": "sha256:" + ("b" * 64),
+                    "size": 52000000,
+                },
+            ],
+        }
+        with mock.patch("urllib.request.urlopen", return_value=FakeReleaseResponse(payload)):
+            result = self.api.check_app_update()
+
+        self.assertTrue(result["has_update"])
+        self.assertEqual(result["update_kind"], "hotpatch")
+        self.assertEqual(result["download_url"], "https://github.com/example/sdn-update.spkg")
+        self.assertEqual(result["hotpatch_sha256"], "c" * 64)
+        self.assertEqual(result["portable_url"], "https://github.com/example/portable.exe")
+        self.assertEqual(result["installer_url"], "https://github.com/example/setup.exe")
+
+    def test_select_update_package_prefers_hotpatch_over_portable_and_installer(self):
+        update_info = {
+            "hotpatch_url": "https://github.com/example/sdn-update.spkg",
+            "hotpatch_sha256": "3" * 64,
+            "hotpatch_size": 150000,
+            "portable_url": "https://github.com/example/portable.exe",
+            "portable_sha256": "1" * 64,
+            "portable_size": 52000000,
+            "installer_url": "https://github.com/example/setup.exe",
+            "installer_sha256": "2" * 64,
+            "installer_size": 70000000,
+        }
+        with mock.patch.object(self.api, "_can_apply_hotpatch", return_value=True):
+            chosen = self.api._select_update_package(update_info)
+        self.assertEqual(chosen["kind"], "hotpatch")
+
+        with (
+            mock.patch.object(self.api, "_can_apply_hotpatch", return_value=False),
+            mock.patch.object(self.api, "_is_installed_instance", return_value=False),
+            mock.patch.object(self.api, "_can_replace_current_executable", return_value=True),
+        ):
+            fallback = self.api._select_update_package(update_info)
+        self.assertEqual(fallback["kind"], "portable")
+
+    def test_restart_commits_hotpatch_and_relaunches_without_powershell(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            base_dir = tmp / "sdn_appdata"
+            spkg = tmp / "SDN_Update_Hotpatch.spkg"
+            gz_bytes, _ = bundle_updater.pack_spkg_bytes(
+                version="99.9.0",
+                file_map={"ui/index.html": b"<html>v99.9.0</html>"},
+                min_core_version="1.0.119",
+            )
+            spkg.write_bytes(gz_bytes)
+            bundle_updater.stage_spkg_bundle(spkg, expected_version="99.9.0", base_dir=base_dir)
+
+            self.api.pending_update_path = str(spkg)
+            self.api.pending_update_kind = "hotpatch"
+            self.api.pending_update_sha256 = hashlib.sha256(gz_bytes).hexdigest()
+            self.api.pending_update_size = len(gz_bytes)
+
+            orig_commit = bundle_updater.commit_staged_bundle
+            with (
+                mock.patch.object(
+                    bundle_updater,
+                    "commit_staged_bundle",
+                    side_effect=lambda **kw: orig_commit(base_dir=base_dir, fallback_spkg_path=kw.get("fallback_spkg_path")),
+                ),
+                mock.patch("main.subprocess.Popen") as popen,
+                mock.patch("main.time.sleep"),
+                mock.patch("main.os._exit") as exit_process,
+            ):
+                result = self.api.restart_and_apply_update(str(spkg))
+
+            self.assertTrue(result["success"])
+            popen.assert_called_once()
+            cmd = popen.call_args.args[0]
+            self.assertIn("--sdn-restarting", cmd)
+            self.assertFalse(any("powershell" in str(part).lower() for part in cmd))
+            exit_process.assert_called_once_with(0)
+            self.assertTrue((bundle_updater.get_live_update_paths(base_dir)["live_dir"] / "ui" / "index.html").is_file())
 
 
 if __name__ == "__main__":

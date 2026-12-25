@@ -27,11 +27,38 @@ import shutil
 import socket
 import tempfile
 import itertools
+import importlib
 from pathlib import Path
 from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
 
-from version import APP_VERSION as CURRENT_APP_VERSION, GITHUB_REPO
+import version as _version_module
+from version import APP_VERSION as BUNDLED_APP_VERSION, GITHUB_REPO
 
+try:
+    import bundle_updater
+except Exception:
+    bundle_updater = None
+
+CURRENT_APP_VERSION = BUNDLED_APP_VERSION
+ACTIVE_LIVE_UPDATE_DIR = None
+if bundle_updater is not None and (
+    getattr(sys, 'frozen', False) or os.environ.get('SDN_ENABLE_LIVE_UPDATE') == '1'
+):
+    try:
+        _live_info = bundle_updater.activate_live_update(BUNDLED_APP_VERSION)
+        if _live_info:
+            ACTIVE_LIVE_UPDATE_DIR = Path(_live_info['dir'])
+            CURRENT_APP_VERSION = _live_info['version']
+            if (ACTIVE_LIVE_UPDATE_DIR / 'version.py').is_file():
+                try:
+                    importlib.reload(_version_module)
+                except Exception:
+                    pass
+    except Exception:
+        ACTIVE_LIVE_UPDATE_DIR = None
+        CURRENT_APP_VERSION = BUNDLED_APP_VERSION
+
+WINDOWS_HOTPATCH_ASSET = "sdn-update.spkg"
 WINDOWS_PORTABLE_ASSET = "SDN_Downloader_Standalone.exe"
 WINDOWS_INSTALLER_ASSET = "SDN_Downloader_Setup.exe"
 TRUSTED_UPDATE_HOSTS = {
@@ -2939,6 +2966,8 @@ class DownloaderBridgeAPI:
             yt_dlp_version = 'unknown'
         return {
             'version': CURRENT_APP_VERSION,
+            'bundled_version': BUNDLED_APP_VERSION,
+            'hotpatched': bool(ACTIVE_LIVE_UPDATE_DIR),
             'repo': GITHUB_REPO,
             'yt_dlp_version': yt_dlp_version,
             'save_dir': self.save_dir,
@@ -5603,22 +5632,37 @@ class DownloaderBridgeAPI:
             return {'has_update': False, 'current_version': CURRENT_APP_VERSION, 'error': 'offline_or_rate_limited'}
 
         if _version_key(tag_name) > _version_key(CURRENT_APP_VERSION):
+            hotpatch = _release_asset_details(assets, WINDOWS_HOTPATCH_ASSET) if assets else None
             portable = _release_asset_details(assets, WINDOWS_PORTABLE_ASSET) if assets else None
             installer = _release_asset_details(assets, WINDOWS_INSTALLER_ASSET) if assets else None
 
+            hotpatch_url = hotpatch.get('url') if hotpatch else None
             portable_url = (portable.get('url') if portable else None) or f"https://github.com/{GITHUB_REPO}/releases/download/v{tag_name}/{WINDOWS_PORTABLE_ASSET}"
             installer_url = (installer.get('url') if installer else None) or f"https://github.com/{GITHUB_REPO}/releases/download/v{tag_name}/{WINDOWS_INSTALLER_ASSET}"
 
-            preferred_url = portable_url if portable_url else (installer_url or release_html_url)
+            if hotpatch and hotpatch_url and hotpatch.get('sha256'):
+                preferred_url = hotpatch_url
+                preferred_sha256 = hotpatch.get('sha256')
+                preferred_size = hotpatch.get('size')
+                update_kind = 'hotpatch'
+            else:
+                preferred_url = portable_url if portable_url else (installer_url or release_html_url)
+                preferred_sha256 = portable.get('sha256') if portable else (installer.get('sha256') if installer else None)
+                preferred_size = portable.get('size') if portable else (installer.get('size') if installer else None)
+                update_kind = 'portable' if portable else 'installer'
+
             return {
                 'has_update': True,
                 'latest_version': tag_name,
                 'current_version': CURRENT_APP_VERSION,
                 'download_url': preferred_url,
                 'html_url': release_html_url,
-                'sha256': portable.get('sha256') if portable else (installer.get('sha256') if installer else None),
-                'size': portable.get('size') if portable else (installer.get('size') if installer else None),
-                'update_kind': 'portable' if portable else 'installer',
+                'sha256': preferred_sha256,
+                'size': preferred_size,
+                'update_kind': update_kind,
+                'hotpatch_url': hotpatch_url,
+                'hotpatch_sha256': hotpatch.get('sha256') if hotpatch else None,
+                'hotpatch_size': hotpatch.get('size') if hotpatch else None,
                 'portable_url': portable_url,
                 'portable_sha256': portable.get('sha256') if portable else None,
                 'portable_size': portable.get('size') if portable else None,
@@ -5673,8 +5717,12 @@ class DownloaderBridgeAPI:
             return True
         return False
 
-    def _select_update_package(self, update_info):
-        """Prefer silent installer for installed app directories, and zero-window portable replacement for standalone exes."""
+    def _can_apply_hotpatch(self):
+        """Return True if the fast partial hot-patch directory is writable."""
+        return bool(bundle_updater is not None and bundle_updater.can_write_live_update_dir())
+
+    def _select_full_update_package(self, update_info):
+        """Select a full Windows EXE package (installer or portable) as fallback."""
         is_installed = self._is_installed_instance()
         if is_installed and update_info.get('installer_url'):
             return {
@@ -5699,6 +5747,37 @@ class DownloaderBridgeAPI:
             }
         return None
 
+    def _select_update_package(self, update_info):
+        """Prefer fast ~160 KB SPKG1 hot-patch when available, else silent installer or portable exe."""
+        if (
+            update_info.get('hotpatch_url')
+            and update_info.get('hotpatch_sha256')
+            and self._can_apply_hotpatch()
+        ):
+            return {
+                'kind': 'hotpatch',
+                'url': update_info.get('hotpatch_url'),
+                'sha256': update_info.get('hotpatch_sha256'),
+                'size': update_info.get('hotpatch_size'),
+            }
+        return self._select_full_update_package(update_info)
+
+    def _is_trusted_update_url(self, target_url, package_kind):
+        try:
+            parsed = urllib.parse.urlsplit(str(target_url))
+            final_host = (parsed.hostname or '').lower()
+            expected_suffix = '.spkg' if package_kind == 'hotpatch' else '.exe'
+            return (
+                parsed.scheme == 'https'
+                and (
+                    final_host in TRUSTED_UPDATE_HOSTS
+                    or final_host.endswith('.githubusercontent.com')
+                )
+                and str(target_url).lower().endswith(expected_suffix)
+            )
+        except Exception:
+            return False
+
     def apply_app_update(self, download_url=None):
         _log.info(f"apply_app_update requested with url: {download_url}")
         if getattr(self, '_update_download_active', False):
@@ -5717,28 +5796,10 @@ class DownloaderBridgeAPI:
         if not package or not package.get('url'):
             return {'success': False, 'error': 'لا توجد حزمة تحديث مناسبة لـ Windows'}
 
-        target_url = str(package['url'])
-        expected_sha256 = package.get('sha256')
-        expected_size = int(package.get('size') or 0)
-        package_kind = package['kind']
+        if not self._is_trusted_update_url(package['url'], package['kind']):
+            return {'success': False, 'error': 'تم رفض رابط تحديث غير موثوق'}
 
-        try:
-            parsed = urllib.parse.urlsplit(target_url)
-            final_host = (parsed.hostname or '').lower()
-            is_trusted = (
-                parsed.scheme == 'https'
-                and (
-                    final_host in TRUSTED_UPDATE_HOSTS
-                    or final_host.endswith('.githubusercontent.com')
-                )
-                and target_url.lower().endswith('.exe')
-            )
-            if not is_trusted:
-                return {'success': False, 'error': 'تم رفض رابط تحديث غير موثوق'}
-        except Exception:
-            return {'success': False, 'error': 'رابط التحديث غير صالح'}
-
-        if not expected_sha256:
+        if not package.get('sha256'):
             return {'success': False, 'error': 'تعذر التحقق من بصمة التحديث الآمنة'}
 
         self._update_download_active = True
@@ -5747,18 +5808,26 @@ class DownloaderBridgeAPI:
         self.pending_update_sha256 = None
         self.pending_update_size = None
 
-        def _do_update():
-            try:
-                import urllib.request
+        def _download_and_verify_package(pkg):
+            import urllib.request
 
-                temp_dir = tempfile.gettempdir()
-                package_label = 'Portable' if package_kind == 'portable' else 'Setup'
+            pkg_kind = pkg['kind']
+            pkg_url = str(pkg['url'])
+            pkg_sha256 = str(pkg['sha256'])
+            pkg_size = int(pkg.get('size') or 0)
+
+            temp_dir = tempfile.gettempdir()
+            if pkg_kind == 'hotpatch':
+                update_filename = f"SDN_Update_Hotpatch_{int(time.time())}.spkg"
+            else:
+                package_label = 'Portable' if pkg_kind == 'portable' else 'Setup'
                 update_filename = f"SDN_Update_{package_label}_{int(time.time())}.exe"
-                update_path = os.path.join(temp_dir, update_filename)
+            update_path = os.path.join(temp_dir, update_filename)
 
-                _log.info(f"Downloading update from: {target_url}")
+            try:
+                _log.info(f"Downloading {pkg_kind} update from: {pkg_url}")
                 req = urllib.request.Request(
-                    target_url,
+                    pkg_url,
                     headers={'User-Agent': f'SDN-Downloader-App/{CURRENT_APP_VERSION}'},
                 )
                 digest = hashlib.sha256()
@@ -5771,9 +5840,9 @@ class DownloaderBridgeAPI:
                     ):
                         raise RuntimeError('تم رفض مصدر تحديث غير موثوق.')
 
-                    total_size = int(resp.headers.get('content-length', 0) or 0)
+                    total_size = int(resp.headers.get('content-length', 0) or 0) or pkg_size
                     downloaded = 0
-                    chunk_size = 512 * 1024
+                    chunk_size = 64 * 1024 if pkg_kind == 'hotpatch' else 512 * 1024
                     while True:
                         chunk = resp.read(chunk_size)
                         if not chunk:
@@ -5788,44 +5857,93 @@ class DownloaderBridgeAPI:
                                 'pct': pct,
                                 'downloaded': downloaded,
                                 'total': total_size,
+                                'update_kind': pkg_kind,
                             }
                             self._window.evaluate_js(
                                 f'if (typeof onUpdateProgress === "function") '
                                 f'onUpdateProgress({json.dumps(payload)});'
                             )
 
-                if os.path.getsize(update_path) < 1024 * 1024:
-                    raise RuntimeError('ملف التحديث أصغر من الحجم المتوقع.')
-                if expected_size and downloaded != expected_size:
-                    raise RuntimeError('حجم ملف التحديث لا يطابق الإصدار المنشور.')
-                with open(update_path, 'rb') as update_file:
-                    if update_file.read(2) != b'MZ':
-                        raise RuntimeError('ملف التحديث ليس ملف Windows صالحًا.')
-                if digest.hexdigest().lower() != str(expected_sha256).lower():
-                    raise RuntimeError('فشل التحقق من بصمة ملف التحديث.')
+                file_size = os.path.getsize(update_path)
+                if pkg_kind == 'hotpatch':
+                    if file_size < 64:
+                        raise RuntimeError('حزمة التحديث السريع أصغر من الحجم المتوقع.')
+                    if pkg_size and downloaded != pkg_size:
+                        raise RuntimeError('حجم حزمة التحديث لا يطابق الإصدار المنشور.')
+                    with open(update_path, 'rb') as update_file:
+                        if update_file.read(2) != b'\x1f\x8b':
+                            raise RuntimeError('حزمة التحديث السريع تالفة أو غير صالحة.')
+                    if digest.hexdigest().lower() != pkg_sha256.lower():
+                        raise RuntimeError('فشل التحقق من بصمة حزمة التحديث.')
+                    if bundle_updater is None:
+                        raise RuntimeError('وحدة التحديث السريع غير متوفرة.')
+                    bundle_updater.stage_spkg_bundle(
+                        update_path,
+                        expected_version=update_info.get('latest_version'),
+                        bundled_version=BUNDLED_APP_VERSION,
+                    )
+                else:
+                    if file_size < 1024 * 1024:
+                        raise RuntimeError('ملف التحديث أصغر من الحجم المتوقع.')
+                    if pkg_size and downloaded != pkg_size:
+                        raise RuntimeError('حجم ملف التحديث لا يطابق الإصدار المنشور.')
+                    with open(update_path, 'rb') as update_file:
+                        if update_file.read(2) != b'MZ':
+                            raise RuntimeError('ملف التحديث ليس ملف Windows صالحًا.')
+                    if digest.hexdigest().lower() != pkg_sha256.lower():
+                        raise RuntimeError('فشل التحقق من بصمة ملف التحديث.')
+
+                return update_path, pkg_kind, pkg_sha256.lower(), downloaded
+            except Exception:
+                try:
+                    if os.path.exists(update_path):
+                        os.remove(update_path)
+                except Exception:
+                    pass
+                raise
+
+        def _do_update():
+            try:
+                try:
+                    update_path, final_kind, final_sha, downloaded = _download_and_verify_package(package)
+                except Exception as exc:
+                    if (
+                        package['kind'] == 'hotpatch'
+                        and bundle_updater is not None
+                        and isinstance(exc, bundle_updater.HotpatchRequiresFullUpdateError)
+                    ):
+                        _log.info(f"Hot-patch requires full core update ({exc}); falling back to full EXE package")
+                        fallback_pkg = self._select_full_update_package(update_info)
+                        if (
+                            fallback_pkg
+                            and fallback_pkg.get('url')
+                            and fallback_pkg.get('sha256')
+                            and self._is_trusted_update_url(fallback_pkg['url'], fallback_pkg['kind'])
+                        ):
+                            update_path, final_kind, final_sha, downloaded = _download_and_verify_package(fallback_pkg)
+                        else:
+                            raise
+                    else:
+                        raise
 
                 self.pending_update_path = update_path
-                self.pending_update_kind = package_kind
-                self.pending_update_sha256 = expected_sha256.lower()
+                self.pending_update_kind = final_kind
+                self.pending_update_sha256 = final_sha
                 self.pending_update_size = downloaded
-                _log.info(f"Verified {package_kind} update ready: {update_path}")
+                _log.info(f"Verified {final_kind} update ready: {update_path}")
                 clean_path = update_path.replace('\\', '/')
                 if self._window:
                     payload = {
                         'status': 'complete',
                         'update_path': clean_path,
                         'setup_path': clean_path,
-                        'update_kind': package_kind,
+                        'update_kind': final_kind,
+                        'bundle_size': downloaded,
                     }
                     self._window.evaluate_js(f'if (typeof onUpdateProgress === "function") onUpdateProgress({json.dumps(payload)});')
 
             except Exception as e:
                 _log.error(f"Update download failed: {e}")
-                try:
-                    if 'update_path' in locals() and os.path.exists(update_path):
-                        os.remove(update_path)
-                except Exception:
-                    pass
                 if self._window:
                     payload = {'status': 'error', 'error': f'فشل التنزيل التلقائي: {str(e)}'}
                     self._window.evaluate_js(f'if (typeof onUpdateProgress === "function") onUpdateProgress({json.dumps(payload)});')
@@ -5833,7 +5951,7 @@ class DownloaderBridgeAPI:
                 self._update_download_active = False
 
         threading.Thread(target=_do_update, daemon=True, name="UpdateDownloader").start()
-        return {'success': True, 'update_kind': package_kind}
+        return {'success': True, 'update_kind': package['kind']}
 
     def _resolve_pending_update(self, update_path=None):
         pending = getattr(self, 'pending_update_path', None)
@@ -5847,7 +5965,11 @@ class DownloaderBridgeAPI:
             if os.path.normcase(str(requested_path)) != os.path.normcase(str(pending_path)):
                 raise RuntimeError('تم رفض مسار تحديث غير متوقع')
 
-        if pending_path.stat().st_size < 1024 * 1024:
+        update_kind = getattr(self, 'pending_update_kind', None)
+        min_bytes = 64 if update_kind == 'hotpatch' else (1024 * 1024)
+        expected_magic = b'\x1f\x8b' if update_kind == 'hotpatch' else b'MZ'
+
+        if pending_path.stat().st_size < min_bytes:
             raise RuntimeError('ملف التحديث غير مكتمل')
         expected_size = int(getattr(self, 'pending_update_size', 0) or 0)
         if expected_size and pending_path.stat().st_size != expected_size:
@@ -5856,7 +5978,7 @@ class DownloaderBridgeAPI:
         digest = hashlib.sha256()
         with pending_path.open('rb') as update_file:
             first_chunk = update_file.read(1024 * 1024)
-            if not first_chunk.startswith(b'MZ'):
+            if not first_chunk.startswith(expected_magic):
                 raise RuntimeError('ملف التحديث غير صالح')
             digest.update(first_chunk)
             while True:
@@ -5945,6 +6067,42 @@ class DownloaderBridgeAPI:
         )
         _log.info(f"Silent installer launched for directory: {target_dir}")
 
+    def _launch_hotpatch_relaunch(self, update_path):
+        global _single_instance_mutex
+        if bundle_updater is None:
+            raise RuntimeError('وحدة التحديث السريع غير متوفرة')
+
+        manifest = bundle_updater.commit_staged_bundle(
+            fallback_spkg_path=update_path,
+            bundled_version=BUNDLED_APP_VERSION,
+        )
+        try:
+            Path(update_path).unlink(missing_ok=True)
+        except OSError:
+            pass
+
+        if sys.platform == 'win32' and _single_instance_mutex:
+            try:
+                ctypes.windll.kernel32.CloseHandle(_single_instance_mutex)
+            except Exception:
+                pass
+            _single_instance_mutex = None
+
+        if getattr(sys, 'frozen', False):
+            cmd = [sys.executable, '--sdn-restarting']
+        else:
+            cmd = [sys.executable, str(Path(__file__).resolve()), '--sdn-restarting']
+
+        subprocess.Popen(
+            cmd,
+            cwd=str(self._current_application_path().parent),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+        )
+        _log.info(f"Hot-patch v{manifest.get('version')} committed; relaunching SDN")
+
     def restart_and_apply_update(self, update_path=None):
         if getattr(self, '_update_restart_started', False):
             return {'success': True, 'status': 'already_started'}
@@ -5952,7 +6110,19 @@ class DownloaderBridgeAPI:
         try:
             verified_path = self._resolve_pending_update(update_path)
             update_kind = getattr(self, 'pending_update_kind', None)
-            if update_kind == 'portable':
+            if update_kind == 'hotpatch':
+                self._update_restart_started = True
+                _log.info("Closing SDN to apply instant hot-patch update")
+                try:
+                    if self._window:
+                        self._window.destroy()
+                except Exception:
+                    pass
+                self._launch_hotpatch_relaunch(verified_path)
+                time.sleep(0.15)
+                os._exit(0)
+                return {'success': True}
+            elif update_kind == 'portable':
                 self._launch_portable_updater(verified_path)
             elif update_kind == 'installer':
                 self._launch_silent_installer(verified_path)
@@ -5981,6 +6151,8 @@ class DownloaderBridgeAPI:
     def get_extension_folder(self):
         """Return a persistent, ready-to-load path for the SDN browser extension."""
         candidates = []
+        if ACTIVE_LIVE_UPDATE_DIR is not None:
+            candidates.append(str(ACTIVE_LIVE_UPDATE_DIR / 'extension'))
         if getattr(sys, 'frozen', False):
             exe_dir = os.path.dirname(os.path.abspath(sys.executable))
             candidates.append(os.path.join(exe_dir, 'extension'))
@@ -6254,20 +6426,34 @@ def _ensure_single_instance() -> bool:
     if sys.platform != 'win32':
         return True
     try:
+        is_restarting = '--sdn-restarting' in sys.argv
+        if is_restarting:
+            time.sleep(0.35)
         kernel32 = ctypes.windll.kernel32
         kernel32.CreateMutexW.restype = ctypes.c_void_p
-        handle = kernel32.CreateMutexW(None, False, "SDN_Downloader_Ultra_SingleInstance")
-        if not handle:
-            return True
-        if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
-            user32 = ctypes.windll.user32
-            hwnd = user32.FindWindowW(None, "SDN")
-            if hwnd:
-                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-                user32.SetForegroundWindow(hwnd)
-            _log.info("Another SDN instance is already running; focusing it and exiting")
-            return False
-        _single_instance_mutex = handle
+        max_attempts = 20 if is_restarting else 1
+        handle = None
+        for attempt in range(max_attempts):
+            handle = kernel32.CreateMutexW(None, False, "SDN_Downloader_Ultra_SingleInstance")
+            if not handle:
+                return True
+            if kernel32.GetLastError() != 183:  # Not ERROR_ALREADY_EXISTS
+                _single_instance_mutex = handle
+                return True
+            if attempt + 1 < max_attempts:
+                try:
+                    kernel32.CloseHandle(handle)
+                except Exception:
+                    pass
+                time.sleep(0.15)
+            else:
+                user32 = ctypes.windll.user32
+                hwnd = user32.FindWindowW(None, "SDN")
+                if hwnd:
+                    user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                    user32.SetForegroundWindow(hwnd)
+                _log.info("Another SDN instance is already running; focusing it and exiting")
+                return False
         return True
     except Exception as e:
         _log.debug(f"Single instance check skipped: {e}")
@@ -6283,7 +6469,14 @@ def main():
     api = DownloaderBridgeAPI()
     
     base_dir = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
-    html_file = os.path.join(base_dir, 'ui', 'index.html')
+    html_file = None
+    if ACTIVE_LIVE_UPDATE_DIR is not None:
+        live_html = ACTIVE_LIVE_UPDATE_DIR / 'ui' / 'index.html'
+        if live_html.is_file():
+            html_file = str(live_html)
+            _log.info(f"Using hot-patched UI v{CURRENT_APP_VERSION}: {html_file}")
+    if not html_file:
+        html_file = os.path.join(base_dir, 'ui', 'index.html')
     
     if not os.path.exists(html_file):
         # Fallback: look in www/ for Capacitor
@@ -6306,6 +6499,8 @@ def main():
         js_api=api
     )
     api.set_window(window)
+    if ACTIVE_LIVE_UPDATE_DIR is not None and bundle_updater is not None:
+        bundle_updater.mark_live_update_healthy()
 
     def on_main_closing():
         if getattr(api, '_youtube_browser_win', None) is not None:
