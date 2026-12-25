@@ -758,5 +758,28 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertIn("uac_admin=True", spec_src)
         self.assertIn("runtime_tmpdir=None", spec_src)
 
+    def test_v10118_clean_youtube_mix_playlist_title(self):
+        import main
+        noisy = (
+            "ميكس Sherine – Mathasbnesh (Laylat El Domo' Concert) | شيرين – متحاسبنيش (حفل ليلة الدموع)"
+            "التالي: Siilawy - Nassaba (Official Music Video) | سيلاوي - نصابة"
+            "ميكس Sherine – Mathasbneshالميكسات عبارة عن قوائم تشغيل تنشئها لك منصة YouTube. 1 / NaN"
+        )
+        cleaned = main._clean_playlist_title(noisy)
+        self.assertLessEqual(len(cleaned), 49)
+        self.assertTrue(cleaned.startswith("ميكس Sherine"))
+        for bad in ("التالي", "الميكسات عبارة عن", "NaN", "Siilawy"):
+            self.assertNotIn(bad, cleaned)
+
+        folder_name = main._clean_playlist_title(noisy, max_len=42, for_folder=True)
+        self.assertLessEqual(len(folder_name), 42)
+        self.assertNotIn("…", folder_name)
+        for ch in '<>:"/\\|?*':
+            self.assertNotIn(ch, folder_name)
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        ui_src = open(os.path.join(root, "ui", "index.html"), encoding="utf-8").read()
+        self.assertIn("cleanPlaylistDisplayTitle", ui_src)
+
 if __name__ == '__main__':
     unittest.main()

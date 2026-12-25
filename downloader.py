@@ -2497,8 +2497,21 @@ class MediaDownloader:
             target_save_dir = option.get("playlist_dir")
             if not target_save_dir:
                 raw_pl = str(option.get("playlist_title") or option.get("media_title") or "").strip()
+                raw_pl = re.split(
+                    r'(?:التالي\s*:|Next\s*:|Up\s+next\s*:|الميكسات\s+عبارة\s+عن|Mixes\s+are\s+playlists)',
+                    raw_pl,
+                    maxsplit=1,
+                    flags=re.IGNORECASE,
+                )[0].strip()
+                raw_pl = re.sub(r'\b\d+\s*/\s*(?:NaN|\d+)\b', '', raw_pl, flags=re.IGNORECASE).strip()
                 clean_pl = re.sub(r'[<>:"/\\|?*\n\r\t]', '', raw_pl).strip().strip('.')
-                clean_pl = re.sub(r'\s+', ' ', clean_pl)[:80].strip()
+                clean_pl = re.sub(r'\s+', ' ', clean_pl).strip()
+                if len(clean_pl) > 42:
+                    cut = clean_pl[:42].strip()
+                    last_sp = cut.rfind(' ')
+                    if last_sp > 23:
+                        cut = cut[:last_sp].strip()
+                    clean_pl = cut.rstrip('-|–—•:،,([. ').strip()
                 if not clean_pl or clean_pl.lower() in ("none", "playlist", "قائمة تشغيل", "فيديو", "صوت"):
                     clean_pl = "قائمة تشغيل"
                 target_save_dir = os.path.join(save_dir, clean_pl)

@@ -3330,7 +3330,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     <div class="sidebar-footer">
       <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
         <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.117</span>
+        <span id="updateHeaderTxt">v1.0.118</span>
       </button>
 
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
@@ -3691,7 +3691,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.117</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.118</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -6719,6 +6719,24 @@ function setHistoryFilter(filterKey) {
 }
 window.setHistoryFilter = setHistoryFilter;
 
+function cleanPlaylistDisplayTitle(raw, maxLen = 46) {
+  let s = String(raw || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return 'قائمة تشغيل';
+  s = s.split(/(?:التالي\s*:|Next\s*:|Up\s+next\s*:|الميكسات\s+عبارة\s+عن|Mixes\s+are\s+playlists)/i)[0].trim();
+  s = s.replace(/\b\d+\s*\/\s*(?:NaN|\d+)\b/gi, '').replace(/\s*[-•|]\s*YouTube\.?\s*$/i, '').trim();
+  const mixRepeat = s.match(/^((?:ميكس|Mix)\s+.+?)\s*(?:ميكس|Mix)\s+/i);
+  if (mixRepeat && mixRepeat[1]) s = mixRepeat[1].trim();
+  s = s.replace(/\s+/g, ' ').trim();
+  if (!s) return 'قائمة تشغيل';
+  if (s.length > maxLen) {
+    let cut = s.slice(0, maxLen).trim();
+    const lastSp = cut.lastIndexOf(' ');
+    if (lastSp > Math.floor(maxLen * 0.55)) cut = cut.slice(0, lastSp).trim();
+    s = cut.replace(/[\-|–—•:،,(\[]+$/, '').trim() + '…';
+  }
+  return s || 'قائمة تشغيل';
+}
+
 function buildHistoryFeed(items) {
   const feed = [];
   const plMap = new Map();
@@ -6735,7 +6753,7 @@ function buildHistoryFeed(items) {
           kind: 'playlist',
           key,
           playlist_dir: item.playlist_dir,
-          playlist_title: item.playlist_title || item.playlist_dir.split(/[\\/]/).pop() || 'قائمة تشغيل',
+          playlist_title: cleanPlaylistDisplayTitle(item.playlist_title || item.playlist_dir.split(/[\\/]/).pop() || 'قائمة تشغيل'),
           type: item.type === 'audio' ? 'audio' : 'video',
           quality: item.quality || '',
           date: item.date || '',
@@ -6777,7 +6795,10 @@ function createPlaylistGroupCard(group, forceExpand = false) {
   const titleRow = document.createElement('span');
   titleRow.className = 'item-title';
   const titleTxt = document.createElement('span');
-  titleTxt.textContent = group.playlist_title || 'قائمة تشغيل';
+  const displayPlTitle = cleanPlaylistDisplayTitle(group.playlist_title || 'قائمة تشغيل');
+  titleTxt.textContent = displayPlTitle;
+  titleTxt.title = displayPlTitle;
+  titleTxt.style.cssText = 'display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;';
   const cntBadge = document.createElement('span');
   cntBadge.className = 'history-pl-badge';
   cntBadge.textContent = `${group.tracks.length} مقطع`;
@@ -7139,7 +7160,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.117';
+let CURRENT_VERSION = '1.0.118';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

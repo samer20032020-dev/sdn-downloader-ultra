@@ -46,6 +46,42 @@ TRUSTED_UPDATE_HOSTS = {
 _NATIVE_IPC_SECRET = secrets.token_urlsafe(32)
 
 
+def _clean_playlist_title(raw_title, max_len=48, for_folder=False):
+    """Strip YouTube Mix/Playlist DOM boilerplate and shorten cleanly."""
+    s = re.sub(r'[\r\n\t]+', ' ', str(raw_title or ''))
+    s = re.sub(r'\s+', ' ', s).strip()
+    if not s:
+        return 'قائمة تشغيل'
+    # Cut everything from YouTube Mix header junk onward
+    s = re.split(
+        r'(?:التالي\s*:|Next\s*:|Up\s+next\s*:|الميكسات\s+عبارة\s+عن|Mixes\s+are\s+playlists)',
+        s,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0].strip()
+    s = re.sub(r'\b\d+\s*/\s*(?:NaN|\d+)\b', '', s, flags=re.IGNORECASE)
+    s = re.sub(r'\s*[-•|]\s*YouTube\.?\s*$', '', s, flags=re.IGNORECASE).strip()
+    # Cut duplicate repeated "ميكس ..." or "Mix ..." segment
+    dup_m = re.match(r'^((?:ميكس|Mix)\s+.+?)\s*(?:ميكس|Mix)\s+', s, flags=re.IGNORECASE)
+    if dup_m and dup_m.group(1):
+        s = dup_m.group(1).strip()
+    if for_folder:
+        s = re.sub(r'[<>:"/\\|?*\n\r\t]', '', s).strip().strip('.')
+    s = re.sub(r'\s+', ' ', s).strip()
+    if not s or s.lower() in ('none', 'playlist', 'قائمة تشغيل', 'فيديو', 'صوت'):
+        return 'قائمة تشغيل'
+    if len(s) > max_len:
+        cut = s[:max_len].strip()
+        last_sp = cut.rfind(' ')
+        if last_sp > int(max_len * 0.55):
+            cut = cut[:last_sp].strip()
+        cut = cut.rstrip('-|–—•:،,([. ').strip()
+        s = cut if for_folder else (cut + '…')
+    if for_folder:
+        s = s.strip().strip('.')
+    return s or 'قائمة تشغيل'
+
+
 _QUEUE_SEQ = itertools.count(1)
 
 
@@ -771,9 +807,17 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
     }
 
     function getPlaylistTitle() {
-        var el = document.querySelector('ytd-playlist-panel-renderer #title, #header-description h3, .ytd-playlist-panel-renderer #header-description, ytd-playlist-header-renderer h1, #playlist-header #title');
+        var el = document.querySelector('ytd-playlist-panel-renderer h3.title a, ytd-playlist-panel-renderer #header-description h3 a, ytd-playlist-panel-renderer h3.title yt-formatted-string, ytd-playlist-header-renderer h1 yt-formatted-string, ytd-playlist-header-renderer h1');
         if (el && el.textContent) {
-            var t = el.textContent.trim();
+            var t = el.textContent.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+            t = t.split(/(?:التالي\s*:|Next\s*:|Up\s+next\s*:|الميكسات\s+عبارة\s+عن|Mixes\s+are\s+playlists)/i)[0].trim();
+            t = t.replace(/\b\d+\s*\/\s*(?:NaN|\d+)\b/gi, '').replace(/\s*[-•|]\s*YouTube\.?\s*$/i, '').trim();
+            if (t.length > 48) {
+                var cut = t.slice(0, 48).trim();
+                var sp = cut.lastIndexOf(' ');
+                if (sp > 26) cut = cut.slice(0, sp).trim();
+                t = cut.replace(/[\-|–—•:،,(\[]+$/, '').trim() + '…';
+            }
             if (t && t.length > 1) return t;
         }
         return '';
@@ -2923,6 +2967,8 @@ class DownloaderBridgeAPI:
                     item['file_exists'] = os.path.exists(item['filepath'])
                 if item.get('playlist_dir'):
                     item['playlist_dir_exists'] = os.path.isdir(item['playlist_dir'])
+                if item.get('playlist_title'):
+                    item['playlist_title'] = _clean_playlist_title(item['playlist_title'], max_len=48)
         return data
 
     def get_history_file_states(self):
@@ -3141,7 +3187,7 @@ class DownloaderBridgeAPI:
         eff_pl_title = ''
         if is_playlist_item:
             eff_pl_dir = os.path.normpath(str(playlist_dir or os.path.dirname(resolved_fp)))
-            eff_pl_title = str(playlist_title or Path(eff_pl_dir).name or 'قائمة تشغيل').strip()
+            eff_pl_title = _clean_playlist_title(playlist_title or Path(eff_pl_dir).name or 'قائمة تشغيل', max_len=48)
         item = {
             'title': clean_title,
             'quality': clean_quality,
@@ -4713,15 +4759,13 @@ class DownloaderBridgeAPI:
 
             option['is_playlist'] = True
             option['playlist_mode'] = 'all'
-            option['playlist_title'] = title or 'قائمة تشغيل'
-            option['media_title'] = title or 'قائمة تشغيل'
+            clean_display_pl = _clean_playlist_title(title or 'قائمة تشغيل', max_len=48)
+            option['playlist_title'] = clean_display_pl
+            option['media_title'] = clean_display_pl
 
             # Pre-create the dedicated folder on disk right away so the user immediately sees it!
             raw_pl = str(title or option.get('media_title') or 'قائمة تشغيل').strip()
-            clean_pl = re.sub(r'[<>:"/\\|?*\n\r\t]', '', raw_pl).strip().strip('.')
-            clean_pl = re.sub(r'\s+', ' ', clean_pl)[:80].strip()
-            if not clean_pl or clean_pl.lower() in ("none", "playlist", "قائمة تشغيل", "فيديو", "صوت"):
-                clean_pl = "قائمة تشغيل"
+            clean_pl = _clean_playlist_title(raw_pl, max_len=42, for_folder=True)
             target_pl_folder = os.path.join(self.save_dir, clean_pl)
             try:
                 os.makedirs(target_pl_folder, exist_ok=True)
