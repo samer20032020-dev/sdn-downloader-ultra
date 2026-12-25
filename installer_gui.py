@@ -25,6 +25,27 @@ import json
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 import webview
+import webview.util
+try:
+    _orig_interop_dll_path = webview.util.interop_dll_path
+    def _safe_interop_dll_path(dll_name: str) -> str:
+        try:
+            return _orig_interop_dll_path(dll_name)
+        except Exception:
+            if hasattr(sys, '_MEIPASS'):
+                base = sys._MEIPASS
+                candidate = os.path.join(base, dll_name)
+                if os.path.exists(candidate):
+                    return candidate
+                candidate_runtime = os.path.join(base, 'webview', 'lib', 'runtimes', dll_name, 'native')
+                if os.path.exists(candidate_runtime):
+                    return candidate_runtime
+            if dll_name in ('win-arm64', 'win-x64', 'win-x86'):
+                return sys._MEIPASS if hasattr(sys, '_MEIPASS') else '.'
+            raise
+    webview.util.interop_dll_path = _safe_interop_dll_path
+except Exception:
+    pass
 from version import APP_VERSION
 try:
     from version import CHROME_WEB_STORE_ID, EDGE_ADDONS_ID, FIREFOX_ADDON_URL
@@ -972,8 +993,8 @@ def main():
     window = webview.create_window(
         title=window_title,
         url=html_file,
-        width=580,
-        height=550,
+        width=680,
+        height=490,
         resizable=False,
         frameless=True,
         easy_drag=False,

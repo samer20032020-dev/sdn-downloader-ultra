@@ -19,7 +19,7 @@ hiddenimports = [
     'yt_dlp.utils', 'yt_dlp.extractor', 'yt_dlp.postprocessor',
 ]
 
-for pkg in ('pywebview', 'pythonnet', 'clr_loader', 'yt_dlp'):
+for pkg in ('webview', 'pythonnet', 'clr_loader', 'yt_dlp'):
     try:
         tmp_ret = collect_all(pkg)
         datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]

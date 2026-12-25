@@ -689,5 +689,25 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertIn("window.applyInstallInfo = applyInstallInfo", html_src)
         self.assertIn("fetchInstallInfoFromBridge", html_src)
 
+    def test_v10115_specs_collect_webview_and_installer_2col_layout(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for spec_name in ("installer_gui.spec", "build_onefile.spec"):
+            spec_src = open(os.path.join(root, spec_name), encoding="utf-8").read()
+            self.assertIn("'webview'", spec_src, f"{spec_name} must collect_all('webview')")
+            self.assertNotIn("'pywebview'", spec_src, f"{spec_name} must not pass invalid package name 'pywebview'")
+        html_src = open(os.path.join(root, "ui", "installer.html"), encoding="utf-8").read()
+        self.assertIn('class="drag-strip pywebview-drag-region"', html_src)
+        self.assertIn('class="win-controls"', html_src)
+        self.assertIn('id="closeBtn"', html_src)
+        self.assertIn('id="minBtn"', html_src)
+        self.assertIn('class="brand-rail"', html_src)
+        self.assertIn('class="stage"', html_src)
+        gui_src = open(os.path.join(root, "installer_gui.py"), encoding="utf-8").read()
+        self.assertIn("width=680", gui_src)
+        self.assertIn("height=490", gui_src)
+        self.assertIn("easy_drag=False", gui_src)
+        self.assertIn("def minimize_window", gui_src)
+        self.assertIn("def close_window", gui_src)
+
 if __name__ == '__main__':
     unittest.main()
