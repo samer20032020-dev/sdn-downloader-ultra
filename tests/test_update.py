@@ -470,14 +470,24 @@ class HotpatchBundleTests(unittest.TestCase):
             self.api.pending_update_sha256 = hashlib.sha256(gz_bytes).hexdigest()
             self.api.pending_update_size = len(gz_bytes)
 
+            call_order = []
+            mock_window = mock.MagicMock()
+            mock_window.destroy.side_effect = lambda: call_order.append("destroy")
+            self.api._window = mock_window
+
+            def _fake_popen(*args, **kwargs):
+                call_order.append("popen")
+                return mock.MagicMock()
+
             orig_commit = bundle_updater.commit_staged_bundle
             with (
+                mock.patch.dict(os.environ, {"_MEIPASS2": r"C:\old\_MEI123"}, clear=False),
                 mock.patch.object(
                     bundle_updater,
                     "commit_staged_bundle",
                     side_effect=lambda **kw: orig_commit(base_dir=base_dir, fallback_spkg_path=kw.get("fallback_spkg_path")),
                 ),
-                mock.patch("main.subprocess.Popen") as popen,
+                mock.patch("main.subprocess.Popen", side_effect=_fake_popen) as popen,
                 mock.patch("main.time.sleep"),
                 mock.patch("main.os._exit") as exit_process,
             ):
@@ -485,8 +495,12 @@ class HotpatchBundleTests(unittest.TestCase):
 
             self.assertTrue(result["success"])
             popen.assert_called_once()
+            self.assertEqual(call_order, ["popen", "destroy"])
             cmd = popen.call_args.args[0]
+            env = popen.call_args.kwargs.get("env") or {}
             self.assertIn("--sdn-restarting", cmd)
+            self.assertEqual(env.get("PYINSTALLER_RESET_ENVIRONMENT"), "1")
+            self.assertNotIn("_MEIPASS2", env)
             self.assertFalse(any("powershell" in str(part).lower() for part in cmd))
             exit_process.assert_called_once_with(0)
             self.assertTrue((bundle_updater.get_live_update_paths(base_dir)["live_dir"] / "ui" / "index.html").is_file())

@@ -6110,13 +6110,26 @@ class DownloaderBridgeAPI:
         else:
             cmd = [sys.executable, str(Path(__file__).resolve()), '--sdn-restarting']
 
+        clean_env = os.environ.copy()
+        clean_env.pop('_MEIPASS2', None)
+        clean_env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+
+        creationflags = 0
+        if sys.platform == 'win32':
+            creationflags = (
+                getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+                | getattr(subprocess, 'DETACHED_PROCESS', 0)
+            )
+
         subprocess.Popen(
             cmd,
             cwd=str(self._current_application_path().parent),
+            env=clean_env,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             close_fds=True,
+            creationflags=creationflags,
         )
         _log.info(f"Hot-patch v{manifest.get('version')} committed; relaunching SDN")
 
@@ -6128,17 +6141,7 @@ class DownloaderBridgeAPI:
             verified_path = self._resolve_pending_update(update_path)
             update_kind = getattr(self, 'pending_update_kind', None)
             if update_kind == 'hotpatch':
-                self._update_restart_started = True
-                _log.info("Closing SDN to apply instant hot-patch update")
-                try:
-                    if self._window:
-                        self._window.destroy()
-                except Exception:
-                    pass
                 self._launch_hotpatch_relaunch(verified_path)
-                time.sleep(0.15)
-                os._exit(0)
-                return {'success': True}
             elif update_kind == 'portable':
                 self._launch_portable_updater(verified_path)
             elif update_kind == 'installer':
@@ -6148,7 +6151,7 @@ class DownloaderBridgeAPI:
 
             self._update_restart_started = True
             _log.info(f"Closing SDN to apply {update_kind} update in the background")
-            time.sleep(0.35)
+            time.sleep(0.25 if update_kind == 'hotpatch' else 0.35)
             try:
                 if self._window:
                     self._window.destroy()
@@ -6445,7 +6448,7 @@ def _ensure_single_instance() -> bool:
     try:
         is_restarting = '--sdn-restarting' in sys.argv
         if is_restarting:
-            time.sleep(0.35)
+            time.sleep(0.65)
         kernel32 = ctypes.windll.kernel32
         kernel32.CreateMutexW.restype = ctypes.c_void_p
         max_attempts = 20 if is_restarting else 1
