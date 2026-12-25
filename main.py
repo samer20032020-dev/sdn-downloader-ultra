@@ -6512,7 +6512,7 @@ def main():
         height=730,
         min_size=(640, 560),
         resizable=True,
-        background_color='#0e1525',
+        background_color='#060910',
         js_api=api
     )
     api.set_window(window)

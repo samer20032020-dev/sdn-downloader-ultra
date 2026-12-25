@@ -12,30 +12,31 @@
 
 <style>
 /* ==========================================================================
-   SDN DOWNLOADER ULTRA — PRECISION DESKTOP DESIGN SYSTEM
-   Refined Deep Slate (Dark) & Crisp Porcelain (Light)
+   SDN DOWNLOADER ULTRA — HORIZON BENTO STUDIO DESIGN SYSTEM
+   Obsidian Cobalt (Dark) & Arctic Porcelain (Light) — Human-Crafted
    ========================================================================== */
 :root {
   color-scheme: dark;
-  --bg: #0B101B;
-  --bg-2: #0F1624;
-  --sidebar-bg: #101726;
-  --card-bg: #121927;
-  --card-bg-hover: #182235;
-  --surface-soft: #161F31;
-  --surface-strong: #1C273D;
-  --input-bg: #0D1320;
-  --modal-bg: #131B2B;
-  --card-border: rgba(148, 163, 184, 0.13);
-  --border-subtle: rgba(148, 163, 184, 0.08);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --primary: #3B82F6;
+  --bg: #060910;
+  --bg-2: #0B101A;
+  --sidebar-bg: #0D1320;
+  --card-bg: #111827;
+  --card-bg-hover: #172136;
+  --surface-soft: #151E30;
+  --surface-strong: #1C2840;
+  --input-bg: #080C15;
+  --modal-bg: #111827;
+  --card-border: rgba(148, 163, 184, 0.12);
+  --border-subtle: rgba(148, 163, 184, 0.075);
+  --border-strong: rgba(148, 163, 184, 0.22);
+  --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --primary: #2F7CF6;
   --primary-bright: #60A5FA;
-  --primary-deep: #2563EB;
-  --primary-soft: rgba(59, 130, 246, 0.12);
+  --primary-deep: #1D4ED8;
+  --primary-soft: rgba(47, 124, 246, 0.13);
   --primary-border: rgba(59, 130, 246, 0.34);
   --primary-ring: rgba(59, 130, 246, 0.28);
-  --accent: #0EA5E9;
+  --accent: #38BDF8;
   --green: #10B981;
   --green-soft: rgba(16, 185, 129, 0.12);
   --green-border: rgba(16, 185, 129, 0.30);
@@ -45,49 +46,50 @@
   --red: #EF4444;
   --red-soft: rgba(239, 68, 68, 0.12);
   --red-border: rgba(239, 68, 68, 0.30);
-  --text-main: #F1F5F9;
+  --text-main: #F3F6FC;
   --text-sub: #94A3B8;
   --muted: #64748B;
-  --radius: 16px;
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.32), 0 8px 24px rgba(0, 0, 0, 0.22);
-  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.42), 0 20px 44px rgba(0, 0, 0, 0.36);
+  --radius: 18px;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.42), 0 10px 28px rgba(0, 0, 0, 0.26);
+  --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.48), 0 24px 54px rgba(0, 0, 0, 0.42);
 }
 
 body.light-theme {
   color-scheme: light;
-  --bg: #F6F8FB;
-  --bg-2: #EEF2F7;
+  --bg: #EDF2F9;
+  --bg-2: #F7FAFF;
   --sidebar-bg: #FFFFFF;
   --card-bg: #FFFFFF;
   --card-bg-hover: #F8FAFC;
-  --surface-soft: #F1F5F9;
+  --surface-soft: #F1F5FA;
   --surface-strong: #E2E8F0;
-  --input-bg: #F8FAFC;
+  --input-bg: #F5F8FD;
   --modal-bg: #FFFFFF;
-  --card-border: rgba(15, 23, 42, 0.09);
-  --border-subtle: rgba(15, 23, 42, 0.06);
-  --border-strong: rgba(15, 23, 42, 0.18);
+  --card-border: rgba(15, 23, 42, 0.085);
+  --border-subtle: rgba(15, 23, 42, 0.055);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --primary: #2563EB;
   --primary-bright: #3B82F6;
   --primary-deep: #1D4ED8;
   --primary-soft: rgba(37, 99, 235, 0.09);
-  --primary-border: rgba(37, 99, 235, 0.28);
-  --primary-ring: rgba(37, 99, 235, 0.20);
+  --primary-border: rgba(37, 99, 235, 0.26);
+  --primary-ring: rgba(37, 99, 235, 0.18);
   --accent: #0284C7;
   --green: #059669;
   --green-soft: rgba(5, 150, 105, 0.09);
-  --green-border: rgba(5, 150, 105, 0.26);
+  --green-border: rgba(5, 150, 105, 0.25);
   --amber: #D97706;
   --amber-soft: rgba(217, 119, 6, 0.09);
-  --amber-border: rgba(217, 119, 6, 0.26);
+  --amber-border: rgba(217, 119, 6, 0.25);
   --red: #DC2626;
   --red-soft: rgba(220, 38, 38, 0.08);
-  --red-border: rgba(220, 38, 38, 0.25);
+  --red-border: rgba(220, 38, 38, 0.24);
   --text-main: #0F172A;
   --text-sub: #475569;
   --muted: #64748B;
-  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 4px 12px rgba(15, 23, 42, 0.08), 0 20px 44px rgba(15, 23, 42, 0.09);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 6px 16px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.09);
 }
 
 *, *::before, *::after {
@@ -156,13 +158,160 @@ html, body {
 }
 
 .workspace-top-bar {
-  height: 44px;
-  padding: 0 16px;
+  height: 56px;
+  padding: 0 18px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  background: rgba(13, 19, 32, 0.78);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: 12;
+}
+body.light-theme .workspace-top-bar {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.topbar-right-grp {
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.app-viewport:not(.sidebar-collapsed) .topbar-brand-mini {
+  display: none;
+}
+
+.topbar-brand-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 12px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+.topbar-brand-mini-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #4B91FF 0%, var(--primary) 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+}
+.topbar-brand-mini-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--text-main);
+}
+.topbar-brand-sep {
+  width: 1px;
+  height: 13px;
+  background: var(--border-strong);
+}
+
+/* Segmented Floating Top Navigation Dock */
+.top-segmented-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+body.light-theme .top-segmented-nav {
+  background: var(--surface-soft);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.top-seg-btn {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.top-seg-btn i { font-size: 0.78rem; opacity: 0.85; }
+.top-seg-btn:hover { color: var(--text-main); background: rgba(148, 163, 184, 0.08); }
+.top-seg-btn.active {
+  background: var(--card-bg);
+  border-color: var(--primary-border);
+  color: var(--primary-bright);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), var(--rim-highlight);
+}
+body.light-theme .top-seg-btn.active {
+  background: #FFFFFF;
+  color: var(--primary-deep);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+.top-seg-btn.active i { opacity: 1; color: var(--primary-bright); }
+body.light-theme .top-seg-btn.active i { color: var(--primary); }
+.top-seg-count {
+  font-family: 'Outfit', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.67rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-bright);
+}
+body.light-theme .top-seg-count { color: var(--primary-deep); }
+
+.topbar-left-grp {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topbar-folder-chip {
+  height: 32px;
+  max-width: 136px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-sub);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.topbar-folder-chip i { color: var(--primary-bright); font-size: 0.74rem; flex-shrink: 0; }
+body.light-theme .topbar-folder-chip i { color: var(--primary); }
+.topbar-folder-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+.topbar-folder-chip:hover { color: var(--text-main); border-color: var(--border-strong); background: var(--surface-strong); }
+
+.topbar-update-pill {
+  width: auto !important;
+  height: 32px;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  font-size: 0.74rem !important;
+  white-space: nowrap;
 }
 
 .sidebar-menu-btn {
@@ -197,9 +346,9 @@ body.light-theme .app-viewport.sidebar-collapsed .sidebar-menu-btn {
 }
 
 .workspace-top-crumb {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-sub);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -602,7 +751,7 @@ body.light-theme .sidebar-folder-ico { color: var(--primary); }
 .header-pill-btn:hover { color: var(--text-main); border-color: var(--border-strong); background: var(--surface-strong); }
 
 /* ==========================================================================
-   MAIN FLUID WORKSPACE CANVAS
+   MAIN FLUID WORKSPACE CANVAS — HORIZON STUDIO GRID
    ========================================================================== */
 .workspace-column {
   flex: 1;
@@ -610,21 +759,27 @@ body.light-theme .sidebar-folder-ico { color: var(--primary); }
   display: flex;
   flex-direction: column;
   border-radius: var(--radius);
-  background: var(--bg-2);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-2);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-soft);
   overflow: hidden;
+}
+body.light-theme .workspace-column {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
 }
 
 .main-content {
   flex: 1;
   overflow-y: auto;
-  padding: 18px 28px 52px;
+  padding: 22px 28px 54px;
 }
 .main-content::-webkit-scrollbar { width: 6px; }
 .main-content::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
 .home-stage {
-  max-width: 820px;
+  max-width: 1100px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -632,52 +787,76 @@ body.light-theme .sidebar-folder-ico { color: var(--primary); }
 }
 
 .home-stage .stage-top-strip {
-  animation: stageReveal 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stageReveal 0.40s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .home-stage .azure-command-card {
-  animation: stageReveal 0.50s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  animation: stageReveal 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
 }
-.home-stage .soft-panel-box {
-  animation: stageReveal 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+.home-stage .home-bento-grid {
+  animation: stageReveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.10s both;
 }
 
 .stage-top-strip {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 14px;
-  padding: 2px 2px 0;
+  gap: 16px;
+  padding: 2px 4px 0;
   flex-wrap: wrap;
 }
 .stage-greeting-group h1 {
-  font-size: 1.42rem;
+  font-size: 1.62rem;
   font-weight: 900;
-  letter-spacing: -0.35px;
-  line-height: 1.25;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
 }
 .stage-greeting-group p {
-  font-size: 0.83rem;
+  font-size: 0.85rem;
   color: var(--text-sub);
-  margin-top: 3px;
+  margin-top: 4px;
 }
+
+.hero-spec-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hero-spec-tag {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-sub);
+  font-family: 'Outfit', 'Tajawal', sans-serif;
+  font-size: 0.71rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: var(--rim-highlight);
+}
+.hero-spec-tag i { color: var(--primary-bright); font-size: 0.68rem; }
+body.light-theme .hero-spec-tag i { color: var(--primary); }
 
 .hero-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-subtle);
   color: var(--text-sub);
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 700;
   flex-shrink: 0;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  white-space: nowrap;
 }
 body.light-theme .hero-status-pill {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--surface-soft);
 }
 .hero-live-dot {
   position: relative;
@@ -698,65 +877,82 @@ body.light-theme .hero-status-pill {
 }
 
 /* ==========================================================================
-   COMMAND INPUT CARD — PRECISION MOTION & SURFACE CRAFT
+   SPOTLIGHT COMMAND CARD — RAYCAST-GRADE INPUT CRAFT
    ========================================================================== */
 .azure-command-card {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius);
-  padding: 18px 18px 14px;
-  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 20px 20px 16px;
+  background: linear-gradient(180deg, rgba(47, 124, 246, 0.065) 0%, var(--card-bg) 52%);
   border: 1px solid var(--card-border);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-soft), var(--rim-highlight);
   display: flex;
   flex-direction: column;
-  gap: 13px;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 14px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+body.light-theme .azure-command-card {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.035) 0%, #FFFFFF 55%);
 }
 .azure-command-card::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 12%;
-  right: 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.45), transparent);
-  opacity: 0.55;
+  left: 10%;
+  right: 10%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.55), transparent);
+  opacity: 0.65;
   transition: opacity 0.3s ease, left 0.35s cubic-bezier(0.22, 1, 0.36, 1), right 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 .azure-command-card:focus-within {
   border-color: var(--primary-border);
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(59, 130, 246, 0.14);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(59, 130, 246, 0.16), var(--rim-highlight);
 }
 body.light-theme .azure-command-card:focus-within {
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08), 0 0 0 1px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.09), 0 0 0 1px rgba(37, 99, 235, 0.14);
 }
 .azure-command-card:focus-within::before {
   opacity: 1;
-  left: 4%;
-  right: 4%;
+  left: 3%;
+  right: 3%;
 }
 
 .master-input-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px;
-  border-radius: 12px;
+  padding: 7px 9px 7px 7px;
+  border-radius: 14px;
   background: var(--input-bg);
   border: 1px solid var(--border-strong);
   transition: border-color 0.22s ease, box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease;
 }
 .master-input-bar:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-ring);
+  box-shadow: 0 0 0 3.5px var(--primary-ring);
 }
 
+.cmd-input-prefix {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  flex-shrink: 0;
+}
+body.light-theme .cmd-input-prefix { color: var(--primary); }
+
 .master-paste-btn {
-  height: 40px;
+  height: 44px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--surface-soft);
   color: var(--text-main);
@@ -781,17 +977,17 @@ body.light-theme .azure-command-card:focus-within {
   outline: none;
   background: transparent;
   color: var(--text-main);
-  font-size: 0.93rem;
+  font-size: 0.96rem;
   font-weight: 600;
-  padding: 9px 6px;
+  padding: 10px 6px;
 }
 .master-input-field input::placeholder { color: var(--muted); transition: opacity 0.2s ease; }
 .master-input-field input:focus::placeholder { opacity: 0.55; }
 
 .master-clear-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -806,13 +1002,13 @@ body.light-theme .azure-command-card:focus-within {
 .master-fetch-btn {
   position: relative;
   overflow: hidden;
-  height: 40px;
-  padding: 0 22px;
-  border-radius: 9px;
-  border: 1px solid rgba(96, 165, 250, 0.30);
-  background: linear-gradient(180deg, #4B8EF8 0%, var(--primary) 100%);
+  height: 44px;
+  padding: 0 26px;
+  border-radius: 11px;
+  border: 1px solid rgba(96, 165, 250, 0.36);
+  background: linear-gradient(180deg, #4B91FF 0%, var(--primary) 100%);
   color: #ffffff;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -1431,18 +1627,166 @@ body.light-theme .prog-pct-readout { color: var(--primary); }
 .btn-prog-cancel:hover { background: rgba(239, 68, 68, 0.22); }
 
 /* ==========================================================================
-   RECENT PANEL & HISTORY ITEMS
+   HOME BENTO GRID (RECENT DOWNLOADS + STUDIO QUICK LAUNCHPAD)
    ========================================================================== */
+.home-bento-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
 .soft-panel-box {
   border-radius: var(--radius);
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   padding: 18px;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-soft), var(--rim-highlight);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
 }
+.soft-panel-box .recent-cards-list {
+  flex: 1;
+}
+.soft-panel-box .clean-empty-box {
+  flex: 1;
+  min-height: 260px;
+}
+
+.bento-launchpad-card {
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  padding: 18px;
+  box-shadow: var(--shadow-soft), var(--rim-highlight);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.bento-tiles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.bento-tool-tile {
+  position: relative;
+  text-align: right;
+  padding: 13px 13px 12px;
+  border-radius: 13px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+body.light-theme .bento-tool-tile { background: var(--surface-soft); }
+.bento-tool-tile:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+body.light-theme .bento-tool-tile:hover {
+  background: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+.bento-tool-tile:active { transform: translateY(0) scale(0.98); }
+
+.bento-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bento-tile-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  border: 1px solid transparent;
+}
+.bento-tool-tile[data-accent="red"] .bento-tile-ico {
+  background: var(--red-soft); border-color: var(--red-border); color: #F87171;
+}
+.bento-tool-tile[data-accent="blue"] .bento-tile-ico {
+  background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-bright);
+}
+.bento-tool-tile[data-accent="green"] .bento-tile-ico {
+  background: var(--green-soft); border-color: var(--green-border); color: #34D399;
+}
+.bento-tool-tile[data-accent="amber"] .bento-tile-ico {
+  background: var(--amber-soft); border-color: var(--amber-border); color: #FBBF24;
+}
+body.light-theme .bento-tool-tile[data-accent="red"] .bento-tile-ico { color: var(--red); }
+body.light-theme .bento-tool-tile[data-accent="blue"] .bento-tile-ico { color: var(--primary); }
+body.light-theme .bento-tool-tile[data-accent="green"] .bento-tile-ico { color: var(--green); }
+body.light-theme .bento-tool-tile[data-accent="amber"] .bento-tile-ico { color: var(--amber); }
+
+.bento-tile-arrow {
+  font-size: 0.65rem;
+  color: var(--muted);
+  opacity: 0.55;
+  transition: transform 0.18s ease, opacity 0.18s ease, color 0.18s ease;
+}
+.bento-tool-tile:hover .bento-tile-arrow {
+  opacity: 1;
+  color: var(--primary-bright);
+  transform: translateX(-2px);
+}
+.bento-tile-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+.bento-tile-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.bento-audio-banner {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(47, 124, 246, 0.14) 0%, rgba(56, 189, 248, 0.06) 100%);
+  border: 1px solid var(--primary-border);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: right;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+}
+.bento-audio-banner:hover {
+  border-color: var(--primary);
+  transform: translateY(-1.5px);
+  background: linear-gradient(135deg, rgba(47, 124, 246, 0.20) 0%, rgba(56, 189, 248, 0.10) 100%);
+}
+.bento-audio-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+.bento-audio-copy { flex: 1; min-width: 0; }
+.bento-audio-copy strong { display: block; font-size: 0.84rem; font-weight: 800; color: var(--text-main); }
+.bento-audio-copy span { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-sub); margin-top: 2px; }
 
 .section-hdr { display: flex; justify-content: space-between; align-items: center; }
 .section-hdr h3 { font-size: 0.96rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
@@ -3034,10 +3378,16 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
   color: var(--primary-bright);
 }
 
+@media (max-width: 1020px) {
+  .workspace-top-bar { grid-template-columns: auto 1fr auto; padding: 0 12px; }
+  .topbar-folder-chip { display: none; }
+  .home-bento-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 900px) {
   .studio-hero-main { grid-template-columns: 1fr; gap: 14px; }
   .studio-side-controls { flex-direction: row; align-items: center; justify-content: space-between; }
   .studio-library-panel { height: auto; min-height: 260px; max-height: 460px; }
+  .top-segmented-nav { display: none; }
 }
 @media (max-width: 780px) {
   .app-viewport { flex-direction: column; padding: 8px; gap: 8px; }
@@ -3328,11 +3678,6 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     </div>
 
     <div class="sidebar-footer">
-      <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn" title="تحديث البرنامج" style="display:none;">
-        <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-        <span id="updateHeaderTxt">v1.0.120</span>
-      </button>
-
       <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
         <div class="sidebar-folder-ico"><i class="fas fa-folder-open"></i></div>
         <div class="sidebar-folder-txt">
@@ -3345,14 +3690,48 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 
   <!-- MAIN WORKSPACE -->
   <div class="workspace-column">
-    <div class="workspace-top-bar">
-      <button class="sidebar-menu-btn" id="sidebarMenuBtn" type="button" onclick="toggleSidebarCollapse()" title="إظهار أو إخفاء القائمة الجانبية (Ctrl+B)" aria-label="إظهار أو إخفاء القائمة الجانبية" aria-expanded="true">
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <path d="M2.75 4.75H15.25M2.75 9H15.25M2.75 13.25H15.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </button>
-      <span class="workspace-top-crumb" id="workspaceTopCrumb">التنزيل السريع</span>
-    </div>
+    <header class="workspace-top-bar">
+      <div class="topbar-right-grp">
+        <button class="sidebar-menu-btn" id="sidebarMenuBtn" type="button" onclick="toggleSidebarCollapse()" title="إظهار أو إخفاء القائمة الجانبية (Ctrl+B)" aria-label="إظهار أو إخفاء القائمة الجانبية" aria-expanded="true">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.75 4.75H15.25M2.75 9H15.25M2.75 13.25H15.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="topbar-brand-mini">
+          <span class="topbar-brand-mini-ico" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="topbar-brand-mini-name">SDN</span>
+          <span class="topbar-brand-sep" aria-hidden="true"></span>
+          <span class="workspace-top-crumb" id="workspaceTopCrumb">التنزيل السريع</span>
+        </div>
+      </div>
+
+      <nav class="top-segmented-nav" aria-label="التبديل السريع بين الصفحات">
+        <button class="nav-tab top-seg-btn active" type="button" data-target="viewHome"><i class="fas fa-cloud-arrow-down"></i><span>التنزيل</span></button>
+        <button class="nav-tab top-seg-btn" type="button" data-target="viewMusicPlayer"><i class="fas fa-headphones"></i><span>الصوتيات</span></button>
+        <button class="nav-tab top-seg-btn" type="button" data-target="viewHistory"><i class="fas fa-clock-rotate-left"></i><span>السجل</span><span class="top-seg-count" id="topDlCounterBadge" style="display:none;"><span id="topDlCounterNum">0</span></span></button>
+        <button class="nav-tab top-seg-btn" type="button" data-target="viewSettings"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
+      </nav>
+
+      <div class="topbar-left-grp">
+        <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
+          <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
+          <span id="updateHeaderTxt">v1.0.121</span>
+        </button>
+        <div class="hero-status-pill" title="محرك التحميل جاهز لاستقبال الروابط">
+          <span class="hero-live-dot" aria-hidden="true"></span>
+          <span>المحرك جاهز</span>
+        </div>
+        <button type="button" class="topbar-folder-chip" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
+          <i class="fas fa-folder-open"></i>
+          <span id="topSavePathLeaf">Downloads</span>
+        </button>
+        <button class="sidebar-theme-icon-btn" type="button" onclick="quickToggleTheme()" title="تبديل المظهر الفاتح / الداكن" aria-label="تبديل المظهر">
+          <i class="fas fa-sun theme-sync-ico"></i>
+        </button>
+      </div>
+    </header>
     <main class="main-content" id="mainScroll">
 
       <!-- TAB 1: HOME -->
@@ -3364,22 +3743,24 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
               <h1 id="azureGreeting">مركز التحميل</h1>
               <p>ألصق رابط فيديو أو قائمة تشغيل أو ملف روابط للتحميل بأعلى دقة متاحة</p>
             </div>
-            <div class="hero-status-pill" title="محرك التحميل جاهز لاستقبال الروابط">
-              <span class="hero-live-dot" aria-hidden="true"></span>
-              <span>المحرك جاهز</span>
+            <div class="hero-spec-strip" aria-hidden="true">
+              <span class="hero-spec-tag"><i class="fas fa-film"></i> 4K / 8K</span>
+              <span class="hero-spec-tag"><i class="fas fa-music"></i> MP3 320k</span>
+              <span class="hero-spec-tag"><i class="fas fa-list-ul"></i> قوائم تشغيل</span>
             </div>
           </div>
 
-          <!-- Command Input Card -->
+          <!-- Spotlight Command Input Card -->
           <section class="azure-command-card">
             <div class="master-input-bar">
+              <span class="cmd-input-prefix" aria-hidden="true"><i class="fas fa-link"></i></span>
+              <div class="master-input-field">
+                <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط الفيديو أو الصوت أو قائمة التشغيل هنا..." autocomplete="off" spellcheck="false">
+              </div>
+              <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
               <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة">
                 <i class="fas fa-clipboard"></i><span>لصق</span>
               </button>
-              <div class="master-input-field">
-                <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط الفيديو أو الصوت أو قائمة التشغيل هنا" autocomplete="off" spellcheck="false">
-              </div>
-              <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
               <button id="fetchBtn" class="master-fetch-btn" type="button">
                 <i class="fas fa-arrow-down"></i><span id="fetchTxt">تنزيل</span>
               </button>
@@ -3508,34 +3889,94 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             </div>
           </div>
 
-          <!-- RECENT DOWNLOADS PANEL -->
-          <section class="soft-panel-box">
-            <div class="section-hdr">
-              <h3><i class="fas fa-clock-rotate-left" style="color:var(--primary-bright);"></i> التحميلات الأخيرة</h3>
-              <span class="link-all" id="viewAllBtn">عرض الكل <i class="fas fa-chevron-left" style="font-size:0.68rem;"></i></span>
-            </div>
-            <div class="recent-cards-list" id="recentList">
-              <div class="clean-empty-box" id="emptyRecent" onclick="document.getElementById('urlInp')?.focus()">
-                <div class="clean-empty-orbit-stage" aria-hidden="true">
-                  <span class="clean-empty-ring r1"></span>
-                  <span class="clean-empty-ring r2"></span>
-                  <div class="clean-empty-icon">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                      <path d="M12 4.5V15.5M12 15.5L7.75 11.25M12 15.5L16.25 11.25M5 19.5H19" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
+          <!-- ASYMMETRIC 2-COLUMN BENTO GRID: RECENT DOWNLOADS + QUICK LAUNCHPAD -->
+          <div class="home-bento-grid">
+            <!-- RECENT DOWNLOADS PANEL -->
+            <section class="soft-panel-box">
+              <div class="section-hdr">
+                <h3><i class="fas fa-clock-rotate-left" style="color:var(--primary-bright);"></i> التحميلات الأخيرة</h3>
+                <span class="link-all" id="viewAllBtn">عرض الكل <i class="fas fa-chevron-left" style="font-size:0.68rem;"></i></span>
+              </div>
+              <div class="recent-cards-list" id="recentList">
+                <div class="clean-empty-box" id="emptyRecent" onclick="document.getElementById('urlInp')?.focus()">
+                  <div class="clean-empty-orbit-stage" aria-hidden="true">
+                    <span class="clean-empty-ring r1"></span>
+                    <span class="clean-empty-ring r2"></span>
+                    <div class="clean-empty-icon">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 4.5V15.5M12 15.5L7.75 11.25M12 15.5L16.25 11.25M5 19.5H19" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <strong class="clean-empty-title">جاهز لاستقبال أول رابط</strong>
+                  <p class="clean-empty-desc">ألصق رابطاً بالأعلى أو اسحب ملف روابط إلى هنا للبدء فوراً</p>
+                  <div class="clean-empty-shortcut" aria-hidden="true">
+                    <kbd class="sdn-kbd" dir="ltr">Ctrl</kbd>
+                    <span>+</span>
+                    <kbd class="sdn-kbd" dir="ltr">V</kbd>
+                    <span>من أي مكان</span>
                   </div>
                 </div>
-                <strong class="clean-empty-title">جاهز لاستقبال أول رابط</strong>
-                <p class="clean-empty-desc">ألصق رابطاً بالأعلى أو اسحب ملف روابط إلى هنا للبدء فوراً</p>
-                <div class="clean-empty-shortcut" aria-hidden="true">
-                  <kbd class="sdn-kbd" dir="ltr">Ctrl</kbd>
-                  <span>+</span>
-                  <kbd class="sdn-kbd" dir="ltr">V</kbd>
-                  <span>من أي مكان</span>
-                </div>
               </div>
-            </div>
-          </section>
+            </section>
+
+            <!-- QUICK STUDIO LAUNCHPAD -->
+            <aside class="bento-launchpad-card" aria-label="الوصول السريع">
+              <div class="section-hdr">
+                <h3><i class="fas fa-compass" style="color:var(--primary-bright);"></i> الوصول السريع</h3>
+              </div>
+              <div class="bento-tiles-grid">
+                <button type="button" class="bento-tool-tile" data-accent="red" onclick="openYouTubeBrowser()">
+                  <div class="bento-tile-head">
+                    <span class="bento-tile-ico"><i class="fab fa-youtube"></i></span>
+                    <i class="fas fa-chevron-left bento-tile-arrow"></i>
+                  </div>
+                  <div>
+                    <div class="bento-tile-title">متصفح YouTube</div>
+                    <div class="bento-tile-sub">تصفّح وحمّل مباشرة بدون إعلانات</div>
+                  </div>
+                </button>
+                <button type="button" class="bento-tool-tile" data-accent="blue" onclick="openExtensionGuideModal()">
+                  <div class="bento-tile-head">
+                    <span class="bento-tile-ico"><i class="fab fa-chrome"></i></span>
+                    <i class="fas fa-chevron-left bento-tile-arrow"></i>
+                  </div>
+                  <div>
+                    <div class="bento-tile-title">إضافة المتصفح</div>
+                    <div class="bento-tile-sub">التقاط فوري للروابط من <span dir="ltr">Chrome / Edge</span></div>
+                  </div>
+                </button>
+                <button type="button" class="bento-tool-tile" data-accent="green" onclick="openPcBatchModal()">
+                  <div class="bento-tile-head">
+                    <span class="bento-tile-ico"><i class="fas fa-layer-group"></i></span>
+                    <i class="fas fa-chevron-left bento-tile-arrow"></i>
+                  </div>
+                  <div>
+                    <div class="bento-tile-title">دفعة روابط (.txt)</div>
+                    <div class="bento-tile-sub">تحميل عشرات الروابط بضغطة واحدة</div>
+                  </div>
+                </button>
+                <button type="button" class="bento-tool-tile" data-accent="amber" onclick="openPcQueueModal()">
+                  <div class="bento-tile-head">
+                    <span class="bento-tile-ico"><i class="fas fa-clock"></i></span>
+                    <i class="fas fa-chevron-left bento-tile-arrow"></i>
+                  </div>
+                  <div>
+                    <div class="bento-tile-title">الطابور والجدولة</div>
+                    <div class="bento-tile-sub">إدارة المهام وتحديد وقت التحميل</div>
+                  </div>
+                </button>
+              </div>
+              <button type="button" class="bento-audio-banner" onclick="switchTab('viewMusicPlayer')">
+                <span class="bento-audio-ico"><i class="fas fa-headphones"></i></span>
+                <span class="bento-audio-copy">
+                  <strong>المشغّل الصوتي المدمج</strong>
+                  <span>استمع لمقاطعك مع مؤثرات <span dir="ltr">8D • Slowed • Bass</span></span>
+                </span>
+                <i class="fas fa-chevron-left" style="font-size:0.7rem; color:var(--primary-bright);"></i>
+              </button>
+            </aside>
+          </div>
 
         </div>
       </div>
@@ -3691,7 +4132,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.120</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.121</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4531,13 +4972,18 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
 function updateSavePathDisplays(path) {
   if (!path) return;
   const desktopTxt = document.getElementById('desktopSavePathTxt');
+  const topLeafTxt = document.getElementById('topSavePathLeaf');
   const settingsTxt = document.getElementById('savePathTxt');
   const modalTxt = document.getElementById('currentFolderTxt');
 
+  const cleanLeaf = String(path || 'Downloads').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || path;
   if (desktopTxt) {
-    const cleanLeaf = String(path || 'Downloads').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || path;
     desktopTxt.innerText = cleanLeaf;
     desktopTxt.title = path;
+  }
+  if (topLeafTxt) {
+    topLeafTxt.innerText = cleanLeaf;
+    topLeafTxt.title = path;
   }
   if (settingsTxt) settingsTxt.innerText = path;
   if (modalTxt) modalTxt.innerText = path;
@@ -5221,6 +5667,9 @@ function applyTheme(light) {
   if (themeBadge) themeBadge.innerText = light ? 'فاتح' : 'داكن';
   if (themeIcon) themeIcon.className = light ? 'fas fa-sun' : 'fas fa-moon';
   if (topThemeIcon) topThemeIcon.className = light ? 'fas fa-moon' : 'fas fa-sun';
+  document.querySelectorAll('.theme-sync-ico').forEach(ico => {
+    ico.className = (light ? 'fas fa-moon' : 'fas fa-sun') + ' theme-sync-ico';
+  });
   const sideThemeLbl = document.getElementById('sideThemeLabel');
   if (sideThemeLbl) sideThemeLbl.innerText = light ? 'الوضع الداكن' : 'الوضع الفاتح';
 }
@@ -7135,6 +7584,12 @@ function syncHistoryCountBadge(count, animate = false) {
   try { localStorage.setItem('totalDlCount', String(safeCount)); } catch (_) {}
   const badge = document.getElementById('dlCounterBadge');
   const num = document.getElementById('dlCounterNum');
+  const topBadge = document.getElementById('topDlCounterBadge');
+  const topNum = document.getElementById('topDlCounterNum');
+  if (topBadge && topNum) {
+    topNum.innerText = String(safeCount);
+    topBadge.style.display = safeCount > 0 ? 'inline-flex' : 'none';
+  }
   if (!badge || !num) return;
   num.innerText = String(safeCount);
   badge.style.display = safeCount > 0 ? 'inline-flex' : 'none';
@@ -7160,7 +7615,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.120';
+let CURRENT_VERSION = '1.0.121';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -8180,12 +8635,20 @@ window.onOrganizeFolderClick = onOrganizeFolderClick;
 /* ── Sidebar State & Extension Guide ── */
 (function initDesktopShellState() {
   const savedP = localStorage.getItem('customSavePath');
+  const leaf = savedP ? (String(savedP).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || savedP) : '';
   const dEl = document.getElementById('desktopSavePathTxt');
   if (savedP && dEl) {
-    dEl.innerText = String(savedP).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || savedP;
+    dEl.innerText = leaf;
     dEl.title = savedP;
   }
-  if (localStorage.getItem('sdn_sidebar_collapsed') === '1') {
+  const tEl = document.getElementById('topSavePathLeaf');
+  if (savedP && tEl) {
+    tEl.innerText = leaf;
+    tEl.title = savedP;
+  }
+  const savedCollapse = localStorage.getItem('sdn_sidebar_collapsed');
+  const startCollapsed = savedCollapse === null ? true : savedCollapse === '1';
+  if (startCollapsed) {
     document.querySelector('.app-viewport')?.classList.add('sidebar-collapsed');
     document.getElementById('sidebarMenuBtn')?.setAttribute('aria-expanded', 'false');
   }
