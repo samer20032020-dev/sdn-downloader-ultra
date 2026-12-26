@@ -4116,7 +4116,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.134</span>
+          <span id="updateHeaderTxt">v1.0.135</span>
         </button>
       </div>
     </header>
@@ -4510,7 +4510,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.134</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.135</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5012,6 +5012,9 @@ function syncDesktopBackendState() {
     try {
       const autoUpdateEnabled = getPref('autoUpdate', true);
       window.pywebview.api.set_auto_update_enabled?.(autoUpdateEnabled);
+    } catch (_) {}
+    try {
+      window.pywebview.api.set_window_theme?.(document.body.classList.contains('light-theme'));
     } catch (_) {}
     if (window.pywebview.api.get_save_dir) {
       window.pywebview.api.get_save_dir().then(path => {
@@ -6158,6 +6161,9 @@ function applyTheme(light) {
   if (typeof applyBarEdgeColor === 'function') {
     applyBarEdgeColor(getPref('barEdgeColor', 'red'));
   }
+  try {
+    window.pywebview?.api?.set_window_theme?.(Boolean(light));
+  } catch (_) {}
 }
 
 /* ── Customizable Omnibar Luminous Edge Color Engine ── */
@@ -8200,7 +8206,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.134';
+let CURRENT_VERSION = '1.0.135';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

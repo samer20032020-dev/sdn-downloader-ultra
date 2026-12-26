@@ -72,6 +72,214 @@ TRUSTED_UPDATE_HOSTS = {
 # رمز مصادقة سري لنقطة IPC الداخلية (يمنع الاستدعاء عن بعد غير المصرح به)
 _NATIVE_IPC_SECRET = secrets.token_urlsafe(32)
 
+# Windows DWM Frame Theme Palettes (synced 1:1 with ui/index.html Dark Slate / Porcelain Light)
+WINDOW_FRAME_THEMES = {
+    "dark": {
+        "caption": "#111621",
+        "bg": "#0D1118",
+        "text": "#F1F5F9",
+        "border": "#1C2538",
+        "dark_mode": 1,
+    },
+    "light": {
+        "caption": "#FFFFFF",
+        "bg": "#F5F6F8",
+        "text": "#0F172A",
+        "border": "#DCE3EE",
+        "dark_mode": 0,
+    },
+}
+
+
+def _hex_to_colorref(hex_color):
+    """Convert '#RRGGBB' hex string to Win32 COLORREF (0x00BBGGRR)."""
+    clean = str(hex_color or "").strip().lstrip("#")
+    if len(clean) != 6:
+        return 0x00211611
+    try:
+        r = int(clean[0:2], 16)
+        g = int(clean[2:4], 16)
+        b = int(clean[4:6], 16)
+        return (b << 16) | (g << 8) | r
+    except ValueError:
+        return 0x00211611
+
+
+def _set_preferred_app_mode_win32(is_light=False):
+    """Hint Windows uxtheme to render dark/light system chrome & titlebar menus."""
+    if sys.platform != "win32":
+        return False
+    try:
+        uxtheme = ctypes.WinDLL("uxtheme", use_last_error=False)
+        # Ordinal 135: SetPreferredAppMode (2 = ForceDark, 3 = ForceLight)
+        set_mode = uxtheme[135]
+        set_mode.argtypes = [ctypes.c_int]
+        set_mode.restype = ctypes.c_int
+        set_mode(3 if is_light else 2)
+        try:
+            refresh = uxtheme[104]
+            refresh.argtypes = []
+            refresh.restype = None
+            refresh()
+        except Exception:
+            pass
+        return True
+    except Exception:
+        return False
+
+
+def _get_window_hwnd(window):
+    """Safely extract native Win32 HWND integer from a pywebview window."""
+    if window is None:
+        return 0
+    try:
+        native = getattr(window, "native", None)
+        if native is None:
+            return 0
+        if isinstance(native, int):
+            return native
+        handle = getattr(native, "Handle", None)
+        if handle is None:
+            return 0
+        if hasattr(handle, "ToInt64"):
+            return int(handle.ToInt64())
+        if hasattr(handle, "ToInt32"):
+            return int(handle.ToInt32())
+        return int(handle)
+    except Exception:
+        return 0
+
+
+def apply_windows_frame_theme(window, is_light=False):
+    """Sync the Windows title bar, border, and frame backdrop with SDN's active theme.
+
+    - Windows 11 (build >= 22000): exact RGB caption (#111621 / #FFFFFF), text, and border colors.
+    - Windows 10 (build 19041+): immersive dark/light title bar + frame chrome (replaces white bar).
+    - Prevents pywebview's SystemEvents.UserPreferenceChanged from reverting to Windows light mode.
+    """
+    if sys.platform != "win32" or window is None:
+        return False
+
+    theme_key = "light" if is_light else "dark"
+    palette = WINDOW_FRAME_THEMES[theme_key]
+    try:
+        window._sdn_light_theme = bool(is_light)
+    except Exception:
+        pass
+
+    _set_preferred_app_mode_win32(bool(is_light))
+    hwnd = _get_window_hwnd(window)
+    if not hwnd:
+        return False
+
+    applied = False
+    try:
+        from ctypes import wintypes
+
+        # AllowDarkModeForWindow (uxtheme ordinal 133)
+        try:
+            uxtheme = ctypes.WinDLL("uxtheme", use_last_error=False)
+            allow_dark = uxtheme[133]
+            allow_dark.argtypes = [wintypes.HWND, wintypes.BOOL]
+            allow_dark.restype = wintypes.BOOL
+            allow_dark(hwnd, 0 if is_light else 1)
+        except Exception:
+            pass
+
+        dwmapi = ctypes.windll.dwmapi
+        dwm_set = dwmapi.DwmSetWindowAttribute
+        dwm_set.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+        dwm_set.restype = ctypes.c_long
+
+        def _set_dwm_int(attr, value):
+            cval = ctypes.c_int(int(value))
+            return int(dwm_set(hwnd, attr, ctypes.byref(cval), ctypes.sizeof(cval)))
+
+        # 1) Immersive dark mode (Windows 10 2004+ attr 20, fallback attr 19 for 1903/1909)
+        dark_val = palette["dark_mode"]
+        hr = _set_dwm_int(20, dark_val)
+        if hr != 0:
+            hr = _set_dwm_int(19, dark_val)
+        if hr == 0:
+            applied = True
+
+        # 2) Windows 11 exact caption, text, and outer border colors (silently ignored on Win10)
+        for attr, color_key in ((35, "caption"), (36, "text"), (34, "border")):
+            if _set_dwm_int(attr, _hex_to_colorref(palette[color_key])) == 0:
+                applied = True
+
+        # 3) Keep pywebview's own native theme hook synced to SDN instead of OS AppsUseLightTheme
+        native = getattr(window, "native", None)
+        if native is not None:
+            if hasattr(native, "update_title_bar_theme") and not getattr(native, "_sdn_theme_hooked", False):
+                try:
+                    native._sdn_theme_hooked = True
+                    native.update_title_bar_theme = lambda _w=window: apply_windows_frame_theme(
+                        _w, is_light=bool(getattr(_w, "_sdn_light_theme", False))
+                    )
+                except Exception:
+                    pass
+            try:
+                from System import Action
+                from System.Drawing import ColorTranslator
+
+                bg_hex = palette["bg"]
+
+                def _set_bg():
+                    try:
+                        native.BackColor = ColorTranslator.FromHtml(bg_hex)
+                    except Exception:
+                        pass
+
+                if getattr(native, "InvokeRequired", False):
+                    native.BeginInvoke(Action(_set_bg))
+                else:
+                    _set_bg()
+            except Exception:
+                pass
+
+        # 4) Force immediate non-client frame repaint (critical on Windows 10 live theme toggle)
+        try:
+            user32 = ctypes.windll.user32
+            user32.SetWindowPos.argtypes = [
+                wintypes.HWND, wintypes.HWND,
+                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                wintypes.UINT,
+            ]
+            user32.RedrawWindow.argtypes = [
+                wintypes.HWND, ctypes.c_void_p, wintypes.HRGN, wintypes.UINT,
+            ]
+            user32.GetForegroundWindow.restype = wintypes.HWND
+            user32.PostMessageW.argtypes = [
+                wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+            ]
+            SWP_NOSIZE = 0x0001
+            SWP_NOMOVE = 0x0002
+            SWP_NOZORDER = 0x0004
+            SWP_NOACTIVATE = 0x0010
+            SWP_FRAMECHANGED = 0x0020
+            user32.SetWindowPos(
+                hwnd, 0, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            )
+            RDW_INVALIDATE = 0x0001
+            RDW_UPDATENOW = 0x0100
+            RDW_FRAME = 0x0400
+            user32.RedrawWindow(hwnd, None, None, RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW)
+
+            # Windows 10 caches the titlebar color until non-client activation cycles
+            win_build = getattr(sys.getwindowsversion(), "build", 0) if hasattr(sys, "getwindowsversion") else 0
+            if 0 < win_build < 22000 and int(user32.GetForegroundWindow() or 0) == hwnd:
+                WM_NCACTIVATE = 0x0086
+                user32.PostMessageW(hwnd, WM_NCACTIVATE, 0, 0)
+                user32.PostMessageW(hwnd, WM_NCACTIVATE, 1, 0)
+        except Exception:
+            pass
+    except Exception as exc:
+        _log.debug(f"apply_windows_frame_theme skipped: {exc}")
+
+    return applied
+
 
 def _clean_playlist_title(raw_title, max_len=48, for_folder=False):
     """Strip YouTube Mix/Playlist DOM boilerplate and shorten cleanly."""
@@ -2564,6 +2772,7 @@ class DownloaderBridgeAPI:
         self._playlist_session_lock = threading.RLock()
         self._window = None
         self.save_dir = self._load_save_dir()
+        self._light_theme = self._load_theme_pref()
         self.downloader = None
         self.latest_update_info = None
         self._startup_time = time.time()
@@ -2971,13 +3180,48 @@ class DownloaderBridgeAPI:
         _log.info(f"Using default save dir: {default}")
         return default
 
+    def _load_theme_pref(self):
+        config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
+        try:
+            with self._config_lock:
+                if os.path.exists(config_path):
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    if isinstance(data, dict) and "light_theme" in data:
+                        return bool(data.get("light_theme"))
+        except Exception:
+            pass
+        return False
+
     def _save_config(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
         try:
             with self._config_lock:
-                self._atomic_write_json(config_path, {"save_dir": self.save_dir})
+                self._atomic_write_json(
+                    config_path,
+                    {
+                        "save_dir": self.save_dir,
+                        "light_theme": bool(getattr(self, "_light_theme", False)),
+                    },
+                )
         except Exception as e:
             _log.warning(f"Failed to save config: {e}")
+
+    def set_window_theme(self, is_light=False):
+        """Sync native Windows title bar & border theme with the app UI."""
+        light_flag = bool(is_light)
+        changed = bool(getattr(self, "_light_theme", False)) != light_flag
+        self._light_theme = light_flag
+        if changed:
+            self._save_config()
+        applied = False
+        for win_attr in ("_window", "_youtube_browser_win", "_youtube_login_win"):
+            win_obj = getattr(self, win_attr, None)
+            if win_obj is not None:
+                if apply_windows_frame_theme(win_obj, is_light=light_flag):
+                    applied = True
+        palette = WINDOW_FRAME_THEMES["light" if light_flag else "dark"]
+        return {"ok": True, "light": light_flag, "applied": applied, "caption": palette["caption"]}
 
     def get_app_info(self):
         try:
@@ -4486,6 +4730,12 @@ class DownloaderBridgeAPI:
                 background_color='#0f0f0f'
             )
             self._youtube_login_win = login_win
+            try:
+                login_win.events.shown += lambda: apply_windows_frame_theme(
+                    login_win, is_light=bool(getattr(self, "_light_theme", False))
+                )
+            except Exception:
+                pass
 
             def on_closed():
                 self._youtube_login_win = None
@@ -4628,6 +4878,12 @@ class DownloaderBridgeAPI:
             browser_win._is_sdn_youtube_browser = True
             self._youtube_browser_win = browser_win
             self._youtube_browser_opening = False
+            try:
+                browser_win.events.shown += lambda: apply_windows_frame_theme(
+                    browser_win, is_light=bool(getattr(self, "_light_theme", False))
+                )
+            except Exception:
+                pass
 
             is_closed = [False]
 
@@ -6549,7 +6805,11 @@ def main():
     
     # Wait briefly for preloader to finish (non-blocking with timeout)
     _preload_done.wait(timeout=2.0)
-    
+
+    initial_light = bool(getattr(api, '_light_theme', False))
+    _set_preferred_app_mode_win32(initial_light)
+    initial_bg = WINDOW_FRAME_THEMES["light" if initial_light else "dark"]["bg"]
+
     window = webview.create_window(
         title='SDN',
         url=html_file,
@@ -6557,10 +6817,28 @@ def main():
         height=730,
         min_size=(640, 560),
         resizable=True,
-        background_color='#0D1118',
+        background_color=initial_bg,
         js_api=api
     )
     api.set_window(window)
+
+    def _sync_main_frame():
+        is_light_now = bool(getattr(api, '_light_theme', False))
+        apply_windows_frame_theme(window, is_light=is_light_now)
+
+    def _on_main_shown():
+        _sync_main_frame()
+        # Re-apply briefly after first DWM composition pass so Windows 10 paints dark immediately
+        def _delayed_repaint():
+            time.sleep(0.18)
+            _sync_main_frame()
+        threading.Thread(target=_delayed_repaint, daemon=True, name="FrameThemeSync").start()
+
+    try:
+        window.events.shown += _on_main_shown
+        window.events.loaded += _sync_main_frame
+    except Exception:
+        pass
     if ACTIVE_LIVE_UPDATE_DIR is not None and bundle_updater is not None:
         bundle_updater.mark_live_update_healthy()
 

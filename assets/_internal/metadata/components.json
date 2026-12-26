@@ -1,6 +1,6 @@
 {
   "application": "SDN Downloader Ultra",
-  "version": "1.0.134",
+  "version": "1.0.135",
   "build_architecture": "win-x64",
   "runtime_components": [
     {

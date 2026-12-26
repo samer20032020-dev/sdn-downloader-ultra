@@ -459,6 +459,61 @@ class TestAllSDNFeatures(unittest.TestCase):
         self.assertIn("python_version", diag)
         app_logger.cleanup_old_logs()
 
+    # =========================================================================
+    # FEATURE 13: Windows DWM Titlebar & Frame Theme Synchronization
+    # =========================================================================
+    def test_13_windows_frame_theme_sync(self):
+        """Test Win32 COLORREF conversion, theme config persistence, and DWM sync API."""
+        self.assertEqual(main._hex_to_colorref("#111621"), 0x00211611)
+        self.assertEqual(main._hex_to_colorref("#0D1118"), 0x0018110D)
+        self.assertEqual(main._hex_to_colorref("#FFFFFF"), 0x00FFFFFF)
+        self.assertEqual(main._hex_to_colorref("#0F172A"), 0x002A170F)
+        self.assertEqual(main._hex_to_colorref("invalid"), 0x00211611)
+
+        # Ensure dark/light frame palettes stay synced with ui/index.html CSS variables
+        self.assertEqual(main.WINDOW_FRAME_THEMES["dark"]["caption"], "#111621")
+        self.assertEqual(main.WINDOW_FRAME_THEMES["dark"]["bg"], "#0D1118")
+        self.assertEqual(main.WINDOW_FRAME_THEMES["light"]["caption"], "#FFFFFF")
+        self.assertEqual(main.WINDOW_FRAME_THEMES["light"]["bg"], "#F5F6F8")
+
+        # Null/missing window must safely return False without crashing
+        self.assertFalse(main.apply_windows_frame_theme(None, is_light=False))
+        self.assertEqual(main._get_window_hwnd(None), 0)
+
+        # Test API theme persistence & synchronization across windows
+        api = object.__new__(main.DownloaderBridgeAPI)
+        api._config_lock = threading.RLock()
+        api._window = object()
+        api._youtube_browser_win = object()
+        api._youtube_login_win = None
+        api._light_theme = False
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            downloads = os.path.join(tmp_dir, "Downloads")
+            os.makedirs(downloads, exist_ok=True)
+            api.save_dir = downloads
+
+            applied_calls = []
+            with mock.patch("os.path.expanduser", return_value=tmp_dir), \
+                 mock.patch.object(main, "apply_windows_frame_theme", side_effect=lambda w, is_light=False: applied_calls.append((w, is_light)) or True):
+                res_light = api.set_window_theme(True)
+                self.assertTrue(res_light["ok"])
+                self.assertTrue(res_light["light"])
+                self.assertEqual(res_light["caption"], "#FFFFFF")
+                self.assertTrue(api._load_theme_pref())
+                self.assertEqual(api._load_save_dir(), downloads)
+                self.assertEqual(len(applied_calls), 2)
+
+                res_dark = api.set_window_theme(False)
+                self.assertTrue(res_dark["ok"])
+                self.assertFalse(res_dark["light"])
+                self.assertEqual(res_dark["caption"], "#111621")
+                self.assertFalse(api._load_theme_pref())
+
+        # Verify UI calls set_window_theme from applyTheme and pywebviewready sync
+        ui_html = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("set_window_theme", ui_html)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
