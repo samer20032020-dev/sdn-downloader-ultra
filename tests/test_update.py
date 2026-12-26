@@ -505,6 +505,43 @@ class HotpatchBundleTests(unittest.TestCase):
             exit_process.assert_called_once_with(0)
             self.assertTrue((bundle_updater.get_live_update_paths(base_dir)["live_dir"] / "ui" / "index.html").is_file())
 
+    def test_webview_http_cache_purged_on_version_change_preserving_local_storage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ud = Path(directory) / "WebView2_Data"
+            http_cache = ud / "EBWebView" / "Default" / "Cache" / "Cache_Data"
+            code_cache = ud / "EBWebView" / "Default" / "Code Cache" / "js"
+            local_storage = ud / "EBWebView" / "Default" / "Local Storage"
+            http_cache.mkdir(parents=True)
+            code_cache.mkdir(parents=True)
+            local_storage.mkdir(parents=True)
+            (http_cache / "stale_index").write_bytes(b"old-v123")
+            (code_cache / "stale_js").write_bytes(b"old-js")
+            (local_storage / "prefs.db").write_bytes(b"keep-me")
+
+            main._purge_stale_webview_http_cache(str(ud), "1.0.125")
+            self.assertFalse((ud / "EBWebView" / "Default" / "Cache").exists())
+            self.assertFalse((ud / "EBWebView" / "Default" / "Code Cache").exists())
+            self.assertTrue((local_storage / "prefs.db").is_file())
+            self.assertEqual((ud / ".last_ui_version").read_text(encoding="utf-8").strip(), "1.0.125")
+
+            # Same version again -> does not wipe newly created cache
+            http_cache.mkdir(parents=True)
+            (http_cache / "fresh").write_bytes(b"ok")
+            main._purge_stale_webview_http_cache(str(ud), "1.0.125")
+            self.assertTrue((http_cache / "fresh").is_file())
+
+    def test_bottle_static_file_sets_nocache_headers(self):
+        import bottle
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "index.html").write_text("<html>fresh</html>", encoding="utf-8")
+            resp = bottle.static_file("index.html", root=directory)
+            try:
+                self.assertIn("no-store", str(resp.get_header("Cache-Control") or ""))
+                self.assertEqual(resp.get_header("Pragma"), "no-cache")
+            finally:
+                if hasattr(resp, "body") and hasattr(resp.body, "close"):
+                    resp.body.close()
+
 
 if __name__ == "__main__":
     unittest.main()

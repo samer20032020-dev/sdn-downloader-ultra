@@ -1754,6 +1754,27 @@ try:
 except Exception as e:
     _log.warning(f"WebView2 DLL hook not installed: {e}")
 
+# Fix pywebview BottleServer caching bug: bottle.static_file() returns a fresh HTTPResponse
+# that drops Cache-Control headers set on bottle.response, causing WebView2 to serve stale
+# cached index.html after hot-patch updates on DEFAULT_HTTP_PORT.
+try:
+    import bottle as _bottle
+    if not getattr(_bottle.static_file, '_sdn_nocache_wrapped', False):
+        _orig_bottle_static_file = _bottle.static_file
+        def _sdn_nocache_static_file(*args, **kwargs):
+            resp = _orig_bottle_static_file(*args, **kwargs)
+            try:
+                resp.set_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+                resp.set_header('Pragma', 'no-cache')
+                resp.set_header('Expires', '0')
+            except Exception:
+                pass
+            return resp
+        _sdn_nocache_static_file._sdn_nocache_wrapped = True
+        _bottle.static_file = _sdn_nocache_static_file
+except Exception:
+    pass
+
 # ============================================================
 # ULTRA ADBLOCK: Native WebView2 request interception
 # Blocks doubleclick, tracking, and ad beacons before any byte leaves the machine
@@ -6480,6 +6501,27 @@ def _ensure_single_instance() -> bool:
         return True
 
 
+def _purge_stale_webview_http_cache(user_data_dir: str, current_version: str) -> None:
+    """Clear only WebView2 HTTP/Code disk cache when UI version changes (preserves cookies & settings)."""
+    try:
+        root = Path(user_data_dir)
+        root.mkdir(parents=True, exist_ok=True)
+        marker = root / '.last_ui_version'
+        prev = marker.read_text(encoding='utf-8').strip() if marker.is_file() else ''
+        if prev != str(current_version):
+            for rel in (
+                Path('EBWebView') / 'Default' / 'Cache',
+                Path('EBWebView') / 'Default' / 'Code Cache',
+            ):
+                cache_dir = root / rel
+                if cache_dir.is_dir():
+                    shutil.rmtree(cache_dir, ignore_errors=True)
+            marker.write_text(str(current_version), encoding='utf-8')
+            _log.info(f"Cleared stale WebView2 HTTP cache for UI transition {prev or 'none'} -> {current_version}")
+    except Exception as exc:
+        _log.debug(f"WebView2 HTTP cache purge skipped: {exc}")
+
+
 def main():
     _log.info(f"🚀 SDN v{CURRENT_APP_VERSION} starting...")
 
@@ -6545,6 +6587,7 @@ def main():
     
     user_data_dir = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), 'SDN', 'WebView2_Data')
     os.makedirs(user_data_dir, exist_ok=True)
+    _purge_stale_webview_http_cache(user_data_dir, CURRENT_APP_VERSION)
     os.environ['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = '--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist'
     _log.info(f"App ready in {time.time() - api._startup_time:.2f}s - starting WebView with persistent storage: {user_data_dir}")
     webview.start(debug=False, private_mode=False, storage_path=user_data_dir)
