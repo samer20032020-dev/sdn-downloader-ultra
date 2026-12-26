@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SDN Downloader Ultra — Smart Capture",
-  "version": "1.0.140",
+  "version": "1.0.141",
   "description": "اربط متصفحك بتطبيق SDN Downloader Ultra على جهازك لإرسال روابط الوسائط والملفات وإدارتها بنقرة واحدة.",
   "minimum_chrome_version": "102",
   "permissions": [

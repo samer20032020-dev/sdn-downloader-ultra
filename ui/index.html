@@ -3962,7 +3962,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.140</span>
+          <span id="updateHeaderTxt">v1.0.141</span>
         </button>
       </div>
     </header>
@@ -4356,7 +4356,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.140</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.141</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -6194,25 +6194,42 @@ document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
   toast('تم مسح سجل التنزيلات بنجاح', 'success');
 });
 
-/* ── Contextual Clear Button Visibility ── */
-function syncUrlInputState() {
-  const inp = document.getElementById('urlInp');
-  const bar = document.getElementById('masterInputBar');
-  if (bar && inp) bar.classList.toggle('has-value', Boolean(inp.value && inp.value.trim().length > 0));
-}
-document.getElementById('urlInp')?.addEventListener('input', syncUrlInputState);
-
-/* ── Clear Input Button ── */
-document.getElementById('clearBtn')?.addEventListener('click', () => {
+/* ── Clear Fetched Media Preview Card & Reset State ── */
+function clearFetchedMediaPreview() {
   resetFetchState(true);
   gData = null;
   gOpt = null;
-  const urlInp = document.getElementById('urlInp');
-  if (urlInp) urlInp.value = '';
-  syncUrlInputState();
+  currentVideoOpts = [];
+  currentAudioOpts = [];
+  if (typeof resetTrimFields === 'function') resetTrimFields();
   document.getElementById('mediaCard')?.classList.remove('active');
+  document.getElementById('downloadPlaylistPicker')?.classList.remove('active');
+  const plItems = document.getElementById('downloadPlaylistItems');
+  if (plItems) plItems.innerHTML = '';
   const hero = document.getElementById('heroSection');
   if (hero) hero.style.display = 'flex';
+}
+window.clearFetchedMediaPreview = clearFetchedMediaPreview;
+
+/* ── Contextual Clear Button Visibility & Auto-Hide Preview on Empty URL ── */
+function syncUrlInputState() {
+  const inp = document.getElementById('urlInp');
+  const bar = document.getElementById('masterInputBar');
+  const hasVal = Boolean(inp && inp.value && inp.value.trim().length > 0);
+  if (bar && inp) bar.classList.toggle('has-value', hasVal);
+  if (!hasVal && (gData || gBusy || document.getElementById('mediaCard')?.classList.contains('active'))) {
+    clearFetchedMediaPreview();
+  }
+}
+document.getElementById('urlInp')?.addEventListener('input', syncUrlInputState);
+document.getElementById('urlInp')?.addEventListener('change', syncUrlInputState);
+
+/* ── Clear Input Button ── */
+document.getElementById('clearBtn')?.addEventListener('click', () => {
+  const urlInp = document.getElementById('urlInp');
+  if (urlInp) urlInp.value = '';
+  clearFetchedMediaPreview();
+  syncUrlInputState();
 });
 
 /* ── Enter Key Listener on URL Input ── */
@@ -6445,7 +6462,7 @@ function doFetch() {
   }
   const url = normalizeMediaSourceUrl(rawInputVal);
   if (!url) {
-    resetFetchState(true);
+    clearFetchedMediaPreview();
     toast('أدخل رابطاً للبدء أولاً', 'warn');
     return;
   }
@@ -7999,7 +8016,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.140';
+let CURRENT_VERSION = '1.0.141';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

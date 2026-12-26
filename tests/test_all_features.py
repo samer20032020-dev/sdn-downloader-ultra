@@ -514,6 +514,9 @@ class TestAllSDNFeatures(unittest.TestCase):
         ui_html = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn("set_window_theme", ui_html)
         self.assertNotIn("winCaptionControls", ui_html)
+        # Verify clearing URL input automatically clears fetched video preview card
+        self.assertIn("function clearFetchedMediaPreview()", ui_html)
+        self.assertIn("if (!hasVal && (gData || gBusy || document.getElementById('mediaCard')?.classList.contains('active')))", ui_html)
 
         main_src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
         self.assertNotIn("frameless=True", main_src)
