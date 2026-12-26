@@ -273,6 +273,143 @@ def get_ffmpeg_path() -> str:
     return shutil.which("ffmpeg") or "ffmpeg"
 
 
+def _parse_ffmpeg_probe_output(stderr_text: str) -> dict[str, Any]:
+    """Parse `ffmpeg -hide_banner -i <file>` stderr into an ffprobe-compatible dict."""
+    text = str(stderr_text or "")
+    fmt: dict[str, Any] = {}
+    dur_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
+    if dur_match:
+        h, m, s = int(dur_match.group(1)), int(dur_match.group(2)), float(dur_match.group(3))
+        total_sec = h * 3600.0 + m * 60.0 + s
+        if total_sec > 0:
+            fmt["duration"] = f"{total_sec:.6f}"
+
+    streams: list[dict[str, Any]] = []
+    current_stream: dict[str, Any] | None = None
+    in_stream_metadata = False
+
+    for raw_line in text.splitlines():
+        s_match = re.match(
+            r"^\s*Stream\s+#\d+:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?:\s*(Video|Audio|Subtitle|Data|Attachment):\s*([a-zA-Z0-9_+-]+)(.*)$",
+            raw_line,
+        )
+        if s_match:
+            rest = s_match.group(4) or ""
+            current_stream = {
+                "index": int(s_match.group(1)),
+                "codec_type": s_match.group(2).lower(),
+                "codec_name": s_match.group(3).lower(),
+                "disposition": {
+                    "attached_pic": 1 if "(attached pic)" in rest.lower() else 0,
+                },
+                "tags": {},
+            }
+            streams.append(current_stream)
+            in_stream_metadata = False
+            continue
+
+        if current_stream is not None:
+            stripped = raw_line.strip()
+            if stripped == "Metadata:":
+                in_stream_metadata = True
+                continue
+            if in_stream_metadata:
+                if raw_line.startswith("      ") and ":" in stripped:
+                    k, v = stripped.split(":", 1)
+                    k_clean = k.strip().lower()
+                    if k_clean:
+                        current_stream["tags"][k_clean] = v.strip()
+                elif not raw_line.startswith("      "):
+                    in_stream_metadata = False
+
+    return {"format": fmt, "streams": streams}
+
+
+def _install_ytdlp_postprocessor_guards() -> None:
+    """Enable ffmpeg-based metadata fallback (no ffprobe.exe required) and non-fatal thumbnail embedding."""
+    try:
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+        from yt_dlp.postprocessor.embedthumbnail import EmbedThumbnailPP
+        from yt_dlp.utils import PostProcessingError
+    except Exception:
+        return
+
+    if not getattr(FFmpegPostProcessor, "_sdn_ffmpeg_probe_patched", False):
+        _orig_get_metadata_object = FFmpegPostProcessor.get_metadata_object
+
+        def _sdn_get_metadata_object(self, path, opts=()):
+            if getattr(self, "probe_basename", None) == "ffprobe":
+                return _orig_get_metadata_object(self, path, opts=opts)
+            if not getattr(self, "available", False):
+                raise PostProcessingError("ffmpeg not found. Please install or provide the path using --ffmpeg-location")
+            self.check_version()
+            cmd = [self.executable, "-hide_banner", "-i", self._ffmpeg_filename_argument(path)]
+            run_kwargs: dict[str, Any] = {
+                "stdin": subprocess.PIPE,
+                "stdout": subprocess.PIPE,
+                "stderr": subprocess.PIPE,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+            }
+            if sys.platform == "win32":
+                run_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            try:
+                proc = subprocess.run(cmd, **run_kwargs)
+            except OSError as exc:
+                raise PostProcessingError(f"Unable to inspect media metadata with ffmpeg: {exc}") from exc
+            parsed = _parse_ffmpeg_probe_output(proc.stderr)
+            if not parsed.get("streams") and not parsed.get("format"):
+                raise PostProcessingError("Unable to extract media metadata with ffmpeg")
+            return parsed
+
+        FFmpegPostProcessor.get_metadata_object = _sdn_get_metadata_object
+        FFmpegPostProcessor._sdn_ffmpeg_probe_patched = True
+
+    if not getattr(EmbedThumbnailPP, "_sdn_resilient_patched", False):
+        _orig_embed_run = EmbedThumbnailPP.run
+
+        def _sdn_resilient_embed_run(self, info):
+            try:
+                return _orig_embed_run(self, info)
+            except Exception as exc:
+                _log.warning(f"Thumbnail embedding skipped (non-fatal): {exc}")
+                try:
+                    fp = info.get("filepath") if isinstance(info, dict) else None
+                    if fp:
+                        stem, ext = os.path.splitext(str(fp))
+                        temp_cand = f"{stem}.temp{ext}"
+                        if os.path.isfile(temp_cand):
+                            try:
+                                os.remove(temp_cand)
+                            except OSError:
+                                pass
+                        if not getattr(self, "_already_have_thumbnail", False):
+                            thumb_paths: set[str] = set()
+                            for t in (info.get("thumbnails") or []):
+                                if isinstance(t, dict) and t.get("filepath"):
+                                    thumb_paths.add(str(t["filepath"]))
+                            for t_ext in (".webp", ".png", ".jpg", ".jpeg"):
+                                cand = f"{stem}{t_ext}"
+                                if os.path.isfile(cand):
+                                    thumb_paths.add(cand)
+                            for tp in thumb_paths:
+                                if tp and os.path.normcase(tp) != os.path.normcase(str(fp)) and os.path.isfile(tp):
+                                    try:
+                                        os.remove(tp)
+                                    except OSError:
+                                        pass
+                except Exception:
+                    pass
+                return [], info
+
+        EmbedThumbnailPP.run = _sdn_resilient_embed_run
+        EmbedThumbnailPP._sdn_resilient_patched = True
+
+
+_install_ytdlp_postprocessor_guards()
+
+
 def is_unviewable_playlist_id(playlist_id: str) -> bool:
     if not playlist_id:
         return False
@@ -572,6 +709,10 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
         return "⏳ المنصة حدّت عدد الطلبات مؤقتًا (HTTP 429: Too Many Requests). انتظر قليلًا أو استخدم Cookies/Proxy."
     if "geo" in lowered or "not available in your country" in lowered:
         return "🌍 هذا المحتوى غير متاح في منطقتك الجغرافية."
+    if "ffprobe" in lowered and ("not found" in lowered or "not installed" in lowered):
+        return "⚙️ تعذر فحص خصائص الملف عبر ffprobe أثناء المعالجة اللاحقة."
+    if "mutagen" in lowered and ("not found" in lowered or "not installed" in lowered):
+        return "⚙️ تعذر تضمين صورة الغلاف (مكتبة mutagen غير متوفرة)."
     if "ffmpeg" in lowered and ("not found" in lowered or "not installed" in lowered):
         return "⚙️ ملف FFmpeg المطلوب لدمج الفيديو والصوت غير موجود."
     if "404" in text or "not found" in lowered:
@@ -2095,6 +2236,7 @@ def _apply_safe_custom_ytdlp_args(ydl_options: dict[str, Any], custom_args: str 
 
 class MediaDownloader:
     def __init__(self, browser_sniffer: Callable[[str], dict[str, Any] | None] | None = None) -> None:
+        _install_ytdlp_postprocessor_guards()
         self.ffmpeg_path = get_ffmpeg_path()
         self._cancel_event = threading.Event()
         self._download_lock = threading.Lock()
@@ -2752,24 +2894,41 @@ class MediaDownloader:
                     )
 
             elif pp_status == "finished":
+                pp_name = str(data.get("postprocessor") or "")
                 captured_fp = info_dict.get("filepath") or info_dict.get("_filename")
-                capture_path(captured_fp)
-                capture_new_path(captured_fp)
+                fp_str = str(captured_fp) if captured_fp else ""
+                fp_is_media_file = bool(
+                    fp_str
+                    and Path(fp_str).suffix.lower() in MEDIA_EXTENSIONS
+                    and os.path.isfile(fp_str)
+                    and os.path.getsize(fp_str) > 0
+                )
+                if fp_is_media_file:
+                    capture_path(fp_str)
+                    capture_new_path(fp_str)
                 if status_callback:
                     if is_playlist and p_tot > 0:
                         status_callback(f"🎵 {cur_item_t} ({p_idx}/{p_tot})" if cur_item_t else f"🎵 مقطع {p_idx} من {p_tot}")
                     else:
                         status_callback(f"🎵 {cur_item_t}" if cur_item_t else "🎵 اكتمل التجهيز")
-                if item_complete_callback:
+                # Never fire completion or poison notified_item_keys on pre-download/auxiliary
+                # postprocessors (like SponsorBlock) or before the actual media file exists on disk.
+                is_pre_or_aux_pp = pp_name in {
+                    "SponsorBlock",
+                    "FFmpegThumbnailsConvertor",
+                    "FFmpegSubtitlesConvertor",
+                }
+                if item_complete_callback and not is_pre_or_aux_pp and fp_is_media_file:
                     real_pl_idx = info_dict.get("playlist_index") or p_idx
-                    dedup_key = str(info_dict.get("id") or real_pl_idx or captured_fp or "")
+                    norm_fp_key = os.path.normcase(os.path.normpath(fp_str))
+                    dedup_key = f"{info_dict.get('id') or real_pl_idx}|{norm_fp_key}"
                     with track_lock:
                         should_notify = dedup_key not in notified_item_keys
-                        if should_notify and dedup_key:
+                        if should_notify:
                             notified_item_keys.add(dedup_key)
                     if should_notify:
                         try:
-                            item_complete_callback(real_pl_idx, cur_item_t, captured_fp)
+                            item_complete_callback(real_pl_idx, cur_item_t, fp_str)
                         except Exception:
                             pass
 
@@ -3249,17 +3408,23 @@ class MediaDownloader:
                             worker_titles.pop(orig_idx, None)
                             done_items[0] += 1
                         if item_complete_callback and not self._cancel_event.is_set():
-                            dedup_k = str(ent_id or orig_idx)
-                            with track_lock:
-                                should_cb = dedup_k not in notified_item_keys
+                            valid_fps = [
+                                fp for fp in item_files
+                                if fp and Path(fp).suffix.lower() in MEDIA_EXTENSIONS and os.path.isfile(fp) and os.path.getsize(fp) > 0
+                            ]
+                            last_fp = valid_fps[-1] if valid_fps else None
+                            if last_fp:
+                                norm_fp_key = os.path.normcase(os.path.normpath(last_fp))
+                                dedup_k = f"{ent_id or orig_idx}|{norm_fp_key}"
+                                with track_lock:
+                                    should_cb = dedup_k not in notified_item_keys
+                                    if should_cb:
+                                        notified_item_keys.add(dedup_k)
                                 if should_cb:
-                                    notified_item_keys.add(dedup_k)
-                            if should_cb:
-                                try:
-                                    last_fp = item_files[-1] if item_files else None
-                                    item_complete_callback(orig_idx, resolved_t, last_fp)
-                                except Exception:
-                                    pass
+                                    try:
+                                        item_complete_callback(orig_idx, resolved_t, last_fp)
+                                    except Exception:
+                                        pass
                         _emit_parallel_progress(force=True, cur_title_hint=resolved_t)
                     return (orig_idx, item_files)
 

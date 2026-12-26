@@ -17,9 +17,10 @@ hiddenimports = [
     'version',
     'optparse', 'sqlite3', 'fileinput', 'html', 'html.parser', '_markupbase', 'unicodedata',
     'yt_dlp.utils', 'yt_dlp.extractor', 'yt_dlp.postprocessor',
+    'mutagen', 'mutagen.mp4', 'mutagen.flac', 'mutagen.oggopus', 'mutagen.oggvorbis',
 ]
 
-for pkg in ('webview', 'pythonnet', 'clr_loader', 'yt_dlp'):
+for pkg in ('webview', 'pythonnet', 'clr_loader', 'yt_dlp', 'mutagen'):
     try:
         tmp_ret = collect_all(pkg)
         datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]

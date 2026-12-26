@@ -484,6 +484,186 @@ class UniversalLinksTests(unittest.TestCase):
         self.assertNotIn("exec", opts)
         self.assertNotIn("outtmpl", opts)
 
+    def test_ffmpeg_probe_fallback_and_mutagen_thumbnail_embedding(self):
+        # 1. Verify _parse_ffmpeg_probe_output handles duration, streams, attached_pic & metadata
+        sample_stderr = (
+            "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'sample.mp4':\n"
+            "  Duration: 00:10:35.30, start: 0.000000, bitrate: 994 kb/s\n"
+            "  Stream #0:0[0x1](und): Video: h264 (High), yuv420p, 1920x1080, 30 fps\n"
+            "  Stream #0:1[0x2](ara): Audio: aac (LC), 44100 Hz, stereo\n"
+            "  Stream #0:2: Video: png, rgba, 320x180 (attached pic)\n"
+            "      Metadata:\n"
+            "        mimetype        : image/png\n"
+        )
+        parsed = downloader._parse_ffmpeg_probe_output(sample_stderr)
+        self.assertAlmostEqual(float(parsed["format"]["duration"]), 635.30, places=2)
+        self.assertEqual(len(parsed["streams"]), 3)
+        self.assertEqual(parsed["streams"][0]["codec_name"], "h264")
+        self.assertEqual(parsed["streams"][1]["codec_name"], "aac")
+        self.assertEqual(parsed["streams"][2]["disposition"]["attached_pic"], 1)
+        self.assertEqual(parsed["streams"][2]["tags"].get("mimetype"), "image/png")
+
+        # 2. Verify mutagen is installed and available for yt-dlp EmbedThumbnailPP
+        import mutagen
+        from mutagen.mp4 import MP4
+        self.assertTrue(bool(mutagen))
+
+        # 3. Verify clean_error_message distinguishes ffprobe/mutagen from missing ffmpeg
+        self.assertIn("ffprobe", downloader.clean_error_message("Unable to embed using ffprobe & ffmpeg; ffprobe not found"))
+        self.assertNotIn("FFmpeg", downloader.clean_error_message("Unable to embed using ffprobe & ffmpeg; ffprobe not found"))
+        self.assertIn("mutagen", downloader.clean_error_message("module mutagen was not found"))
+        self.assertIn("FFmpeg", downloader.clean_error_message("ffmpeg not found"))
+
+        # 4. End-to-end real ffmpeg probe fallback + real MP4 thumbnail embedding (without ffprobe!)
+        ffmpeg_exe = downloader.get_ffmpeg_path()
+        if not (ffmpeg_exe and os.path.isfile(ffmpeg_exe)):
+            return
+
+        import subprocess
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+        from yt_dlp.postprocessor.embedthumbnail import EmbedThumbnailPP
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            mp4_path = os.path.join(tmp_dir, "clip.mp4")
+            png_path = os.path.join(tmp_dir, "clip.png")
+            # Generate 1s valid MP4 + 1-frame PNG using bundled ffmpeg.exe
+            subprocess.run(
+                [ffmpeg_exe, "-y", "-f", "lavfi", "-i", "color=c=blue:s=64x64:d=1",
+                 "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "1",
+                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", mp4_path],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            subprocess.run(
+                [ffmpeg_exe, "-y", "-f", "lavfi", "-i", "color=c=red:s=32x32:d=1",
+                 "-frames:v", "1", png_path],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            with downloader.yt_dlp.YoutubeDL({"quiet": True, "ffmpeg_location": ffmpeg_exe}) as ydl:
+                ff_pp = FFmpegPostProcessor(ydl)
+                # Force probe_basename=None to simulate standalone EXE without ffprobe.exe
+                with patch.object(type(ff_pp), "probe_basename", new_callable=lambda: property(lambda self: None)):
+                    meta = ff_pp.get_metadata_object(mp4_path)
+                    self.assertGreater(float(meta["format"]["duration"]), 0.5)
+                    self.assertGreaterEqual(len(meta["streams"]), 2)
+                    dur = ff_pp._get_real_video_duration(mp4_path)
+                    self.assertGreater(dur, 0.5)
+
+                # Real EmbedThumbnailPP on MP4 via mutagen
+                emb_pp = EmbedThumbnailPP(ydl)
+                info = {
+                    "filepath": mp4_path,
+                    "ext": "mp4",
+                    "thumbnails": [{"filepath": png_path}],
+                }
+                emb_pp.run(info)
+                mp4_tags = MP4(mp4_path).tags
+                self.assertIn("covr", mp4_tags)
+                self.assertFalse(os.path.exists(png_path))
+
+                # Resilient guard: corrupt thumbnail must NOT raise and must clean stray files
+                bad_thumb = os.path.join(tmp_dir, "clip.png")
+                with open(bad_thumb, "wb") as bf:
+                    bf.write(b"NOT_A_VALID_IMAGE_BYTES")
+                bad_info = {
+                    "filepath": mp4_path,
+                    "ext": "unsupported_ext",
+                    "thumbnails": [{"filepath": bad_thumb}],
+                }
+                out_del, out_info = emb_pp.run(bad_info)
+                self.assertEqual(out_del, [])
+                self.assertEqual(out_info["filepath"], mp4_path)
+                self.assertFalse(os.path.exists(bad_thumb))
+
+    def test_sponsorblock_hook_does_not_block_video_history_recording(self):
+        import main as app_main
+
+        dl = downloader.MediaDownloader()
+        completed_callbacks = []
+
+        class FakeYDLWithSponsorBlock:
+            def __init__(self, opts):
+                self.opts = opts
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                pp_hooks = self.opts.get("postprocessor_hooks") or []
+                out_tmpl = self.opts["outtmpl"]
+                if isinstance(out_tmpl, dict):
+                    out_tmpl = out_tmpl["default"]
+                target_mp4 = os.path.join(os.path.dirname(out_tmpl), "Quiz Video [PZywgKG9_Ks].mp4")
+                # 1. SponsorBlock finishes BEFORE download (filepath is None)
+                for hk in pp_hooks:
+                    hk({
+                        "status": "finished",
+                        "postprocessor": "SponsorBlock",
+                        "info_dict": {"id": "PZywgKG9_Ks", "title": "Quiz Video", "filepath": None},
+                    })
+                # 2. FFmpegMerger creates the real MP4 and finishes
+                with open(target_mp4, "wb") as f:
+                    f.write(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 2048)
+                for hk in pp_hooks:
+                    hk({
+                        "status": "finished",
+                        "postprocessor": "FFmpegMerger",
+                        "info_dict": {"id": "PZywgKG9_Ks", "title": "Quiz Video", "filepath": target_mp4},
+                    })
+                # 3. FFmpegMetadata finishes on the same MP4 (should deduplicate cleanly)
+                for hk in pp_hooks:
+                    hk({
+                        "status": "finished",
+                        "postprocessor": "FFmpegMetadata",
+                        "info_dict": {"id": "PZywgKG9_Ks", "title": "Quiz Video", "filepath": target_mp4},
+                    })
+                return {"id": "PZywgKG9_Ks", "title": "Quiz Video", "filepath": target_mp4}
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch.object(downloader.yt_dlp, "YoutubeDL", FakeYDLWithSponsorBlock):
+                res = dl.download(
+                    "https://www.youtube.com/watch?v=PZywgKG9_Ks",
+                    {
+                        "format_id": "best",
+                        "ext": "mp4",
+                        "type": "video",
+                        "sponsorblock": True,
+                        "embed_thumbnail": True,
+                        "media_title": "Quiz Video",
+                    },
+                    tmp_dir,
+                    item_complete_callback=lambda idx, t, fp: completed_callbacks.append((idx, t, fp)),
+                )
+            self.assertEqual(len(completed_callbacks), 1)
+            self.assertEqual(completed_callbacks[0][1], "Quiz Video")
+            self.assertTrue(os.path.isfile(completed_callbacks[0][2]))
+            self.assertEqual(res["filepath"], completed_callbacks[0][2])
+
+            # Verify DownloaderBridgeAPI records & retrieves the video in History and prunes stale pre-conversion entries
+            api = object.__new__(app_main.DownloaderBridgeAPI)
+            api._history_lock = threading.RLock()
+            api._window = None
+            with patch("os.path.expanduser", return_value=tmp_dir):
+                # Pre-seed a dead pre-conversion entry with same stem
+                dead_m4a = os.path.splitext(res["filepath"])[0] + ".m4a"
+                api.add_history({"title": "Quiz Video", "type": "audio", "filepath": dead_m4a})
+                ok = api._record_download_history_item(
+                    res["filepath"],
+                    title="Quiz Video",
+                    quality="1080p",
+                    media_type="video",
+                    url="https://www.youtube.com/watch?v=PZywgKG9_Ks",
+                    notify=False,
+                )
+                self.assertTrue(ok)
+                hist = api.get_history()
+                self.assertEqual(len(hist), 1)
+                self.assertEqual(hist[0]["title"], "Quiz Video")
+                self.assertEqual(hist[0]["type"], "video")
+                self.assertTrue(hist[0]["file_exists"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3710,11 +3710,19 @@ class DownloaderBridgeAPI:
                 # A media URL may legitimately be downloaded multiple times at different
                 # qualities. Deduplicate only the exact output file.
                 item_path = os.path.normcase(os.path.normpath(str(item.get('filepath') or '')))
+                item_stem = os.path.splitext(item_path)[0] if item_path else ''
                 if item_path:
-                    history = [
-                        existing for existing in history
-                        if os.path.normcase(os.path.normpath(str(existing.get('filepath') or ''))) != item_path
-                    ]
+                    cleaned_history = []
+                    for existing in history:
+                        ex_raw = str(existing.get('filepath') or '')
+                        ex_norm = os.path.normcase(os.path.normpath(ex_raw)) if ex_raw else ''
+                        if ex_norm == item_path:
+                            continue
+                        # Drop stale pre-conversion ghost entry (e.g. temp .m4a replaced by final .mp3)
+                        if item_stem and ex_norm and os.path.splitext(ex_norm)[0] == item_stem and not os.path.exists(ex_raw):
+                            continue
+                        cleaned_history.append(existing)
+                    history = cleaned_history
                 history.insert(0, item)
                 history = history[:2000]
                 self._atomic_write_json(config_path, history)
@@ -5943,18 +5951,19 @@ class DownloaderBridgeAPI:
             c_num = completed_items_count[0]
             total = playlist_session.get('total_count', 0) if playlist_session else 0
 
-            if total and total > 1:
-                item_toast = f"✅ تم تنزيل {c_num} من {total}"
-            else:
-                item_toast = f"✅ تم تنزيل {c_num}"
+            if is_playlist or (total and total > 1):
+                if total and total > 1:
+                    item_toast = f"✅ تم تنزيل {c_num} من {total}"
+                else:
+                    item_toast = f"✅ تم تنزيل {c_num}"
 
-            if self._window:
-                try:
-                    self._window.evaluate_js(f"toast({json.dumps(item_toast)}); if (window.incrementDlCounter) window.incrementDlCounter();")
-                except Exception:
-                    pass
+                if self._window:
+                    try:
+                        self._window.evaluate_js(f"toast({json.dumps(item_toast)}); if (window.incrementDlCounter) window.incrementDlCounter();")
+                    except Exception:
+                        pass
 
-            self._notify_browser_toast(item_toast, 'success')
+                self._notify_browser_toast(item_toast, 'success')
 
             # Record EVERY finished playlist/single item into history immediately
             if file_path:
@@ -6181,6 +6190,7 @@ class DownloaderBridgeAPI:
                     _log.warning(f"Complete evaluate_js error: {ex}")
         except Exception as e:
             elapsed = time.time() - start_t
+            _log.warning(f"Raw download error ({type(e).__name__}): {e}")
             try:
                 from downloader import clean_error_message
                 error_message = clean_error_message(e)
