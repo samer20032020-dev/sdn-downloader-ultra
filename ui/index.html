@@ -2420,53 +2420,140 @@ body.light-theme .row-icon { color: var(--primary); }
 .adv-panel-body.open { display: flex; animation: fadeSlide 0.2s ease; }
 
 /* ==========================================================================
-   AUDIO STUDIO (#viewMusicPlayer) & MINI PLAYER — SOFT SPLIT-STAGE STUDIO
-   Serene Apple Music / Tidal inspired 2-column architecture (RTL)
+   AUDIO STUDIO (#viewMusicPlayer) — KINETIC VINYL TURNTABLE & SOUNDWAVE CONSOLE
+   Out-of-the-box Teenage Engineering × Bang & Olufsen × Dieter Rams craft
    ========================================================================== */
 .music-panel {
-  max-width: 1060px;
+  max-width: 1100px;
   width: 100%;
   margin: 0 auto;
-  gap: 20px;
+  gap: 22px;
 }
 .music-panel.active {
   display: grid !important;
-  grid-template-columns: 336px minmax(0, 1fr);
+  grid-template-columns: 376px minmax(0, 1fr);
   align-items: stretch;
 }
 
-.eq-bars { display: flex; align-items: flex-end; gap: 2.5px; height: 13px; }
-.eq-bar { width: 2.5px; height: 4px; border-radius: 999px; background: #ffffff; opacity: 0.45; transition: opacity 0.2s ease; }
+@keyframes vinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes wavePulse {
+  0%, 100% { transform: scaleY(0.24); opacity: 0.45; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes ledBlink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(34, 197, 94, 0.75); }
+  50% { opacity: 0.45; box-shadow: 0 0 3px rgba(34, 197, 94, 0.3); }
+}
+
+.eq-bars { display: flex; align-items: flex-end; gap: 2.5px; height: 12px; }
+.eq-bar { width: 2.5px; height: 4px; border-radius: 999px; background: var(--primary-bright); opacity: 0.35; transition: opacity 0.2s ease; }
 .eq-bars.playing .eq-bar { opacity: 1; }
 .eq-bars.playing .eq-bar:nth-child(1) { animation: eqBounce 0.55s ease-in-out infinite alternate; }
 .eq-bars.playing .eq-bar:nth-child(2) { animation: eqBounce 0.72s ease-in-out infinite alternate 0.14s; }
 .eq-bars.playing .eq-bar:nth-child(3) { animation: eqBounce 0.62s ease-in-out infinite alternate 0.28s; }
 .eq-bars.playing .eq-bar:nth-child(4) { animation: eqBounce 0.80s ease-in-out infinite alternate 0.10s; }
 
-/* RIGHT STAGE: Sculptural Now-Playing Sanctuary Card */
+/* RIGHT STAGE: Sculptural Kinetic Vinyl Turntable Console */
 .studio-hero-deck {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #161D2B 0%, #101521 100%);
-  border: 1px solid var(--card-border);
-  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.55), var(--rim-highlight);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(59, 130, 246, 0.08), transparent 58%),
+    linear-gradient(180deg, #141B29 0%, #0D121D 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 20px 20px 16px;
-  gap: 14px;
+  padding: 16px 18px 15px;
+  gap: 10px;
 }
 body.light-theme .studio-hero-deck {
-  background: #FFFFFF;
-  box-shadow: 0 12px 34px -16px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.04);
+  background:
+    radial-gradient(circle at 50% 28%, rgba(37, 99, 235, 0.05), transparent 58%),
+    linear-gradient(180deg, #FFFFFF 0%, #F7F9FC 100%);
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 18px 42px -18px rgba(15, 23, 42, 0.12), inset 0 1px 0 #FFFFFF;
 }
+
+/* Precision Hardware OLED Telemetry Bar */
+.console-oled-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 11px;
+  background: rgba(6, 10, 18, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.10);
+  font-family: 'Outfit', 'Tajawal', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+body.light-theme .console-oled-strip {
+  background: #F1F5F9;
+  border-color: rgba(15, 23, 42, 0.07);
+}
+.oled-state-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.oled-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.studio-hero-deck.is-playing .oled-led {
+  background: #22C55E;
+  animation: ledBlink 1.8s ease-in-out infinite;
+}
+.oled-meta-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  direction: ltr;
+}
+.oled-chip {
+  font-family: 'Outfit', monospace;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.10);
+  color: var(--text-sub);
+}
+.oled-chip.accent {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--primary-bright);
+}
+body.light-theme .oled-chip.accent { color: var(--primary); }
+.now-playing-fmt {
+  display: none;
+  font-family: 'Outfit', monospace;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(59, 130, 246, 0.16);
+  color: var(--primary-bright);
+}
+body.light-theme .now-playing-fmt { color: var(--primary); }
 
 .studio-hero-main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
 .studio-identity {
@@ -2474,101 +2561,202 @@ body.light-theme .studio-hero-deck {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 13px;
+  gap: 8px;
   min-width: 0;
 }
 
-.studio-art-stage {
+/* THE KINETIC ORBITAL VINYL TURNTABLE */
+.turntable-stage {
   position: relative;
+  width: 214px;
+  height: 204px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 0 2px;
+  flex-shrink: 0;
+  user-select: none;
 }
-.studio-art-halo {
+
+.turntable-halo {
   position: absolute;
-  width: 146px;
-  height: 146px;
+  width: 184px;
+  height: 184px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.26) 0%, rgba(59, 130, 246, 0) 72%);
-  filter: blur(18px);
-  opacity: 0.32;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.30) 0%, rgba(59, 130, 246, 0) 70%);
+  filter: blur(20px);
+  opacity: 0.22;
   pointer-events: none;
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
-.vinyl-wrapper.playing ~ .studio-art-halo,
-.studio-art-stage:has(.vinyl-wrapper.playing) .studio-art-halo {
-  opacity: 0.78;
-  transform: scale(1.12);
-}
-body.light-theme .studio-art-halo {
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, rgba(37, 99, 235, 0) 72%);
+.studio-hero-deck.is-playing .turntable-halo {
+  opacity: 0.72;
+  transform: scale(1.08);
 }
 
+/* 360-degree Circular Orbital Progress Ring */
+.orbital-ring-svg {
+  position: absolute;
+  width: 204px;
+  height: 204px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  z-index: 1;
+}
+.orbital-ticks {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.14);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+.orbital-track {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.13);
+  stroke-width: 2.5;
+}
+body.light-theme .orbital-track { stroke: rgba(15, 23, 42, 0.09); }
+.orbital-progress {
+  fill: none;
+  stroke: #3B82F6;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 590.62;
+  stroke-dashoffset: 590.62;
+  filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.7));
+  transition: stroke-dashoffset 0.25s linear;
+}
+body.light-theme .orbital-progress {
+  stroke: #2563EB;
+  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.45));
+}
+
+/* Grooved Obsidian Spinning Vinyl Platter */
 .vinyl-wrapper {
   position: relative;
   z-index: 2;
-  width: 158px;
-  height: 158px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  background: #0B101A;
-  overflow: hidden;
-  flex-shrink: 0;
-  box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.25s ease;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 30deg,
+      rgba(255, 255, 255, 0.09) 0deg,
+      rgba(255, 255, 255, 0.0) 42deg,
+      rgba(255, 255, 255, 0.0) 165deg,
+      rgba(255, 255, 255, 0.08) 210deg,
+      rgba(255, 255, 255, 0.0) 252deg,
+      rgba(255, 255, 255, 0.0) 360deg
+    ),
+    repeating-radial-gradient(
+      circle at center,
+      #101520 0px,
+      #101520 2.5px,
+      #090D16 2.5px,
+      #090D16 4.5px
+    );
+  border: 2px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    0 14px 32px -8px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 4px rgba(0, 0, 0, 0.45),
+    inset 0 0 18px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  animation: vinylSpin 10.5s linear infinite;
+  animation-play-state: paused;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
 body.light-theme .vinyl-wrapper {
-  border-color: rgba(15, 23, 42, 0.08);
-  box-shadow: 0 14px 30px -12px rgba(15, 23, 42, 0.18);
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow:
+    0 16px 34px -10px rgba(15, 23, 42, 0.32),
+    inset 0 0 0 4px rgba(0, 0, 0, 0.45);
 }
 .vinyl-wrapper.playing {
-  transform: scale(1.03);
-  border-color: rgba(96, 165, 250, 0.38);
-  box-shadow: 0 20px 42px -12px rgba(37, 99, 235, 0.36), 0 0 0 1px rgba(96, 165, 250, 0.22);
+  animation-play-state: running;
+  border-color: rgba(96, 165, 250, 0.42);
+  box-shadow:
+    0 16px 38px -8px rgba(37, 99, 235, 0.35),
+    0 0 0 1px rgba(96, 165, 250, 0.25),
+    inset 0 0 0 4px rgba(0, 0, 0, 0.45);
+}
+.vinyl-label-ring {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 5px rgba(14, 19, 30, 0.88), 0 4px 12px rgba(0, 0, 0, 0.5);
+  background: #0D1422;
 }
 .vinyl-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-.art-eq-pill {
+.vinyl-spindle {
   position: absolute;
-  bottom: 9px;
-  right: 9px;
-  z-index: 3;
-  padding: 5px 7px;
-  border-radius: 9px;
-  background: rgba(10, 15, 26, 0.62);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  display: inline-flex;
-  align-items: center;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #F8FAFC 0%, #94A3B8 55%, #334155 100%);
+  border: 2px solid #0B101A;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  z-index: 4;
+}
+
+/* Sculpted Mechanical Brushed-Metal Tonearm (Parked cleanly off-disc when idle, glides onto outer groove when playing!) */
+.turntable-tonearm {
+  position: absolute;
+  top: 2px;
+  left: -10px;
+  width: 68px;
+  height: 138px;
+  z-index: 5;
   pointer-events: none;
+  transform-origin: 22px 22px;
+  transform: rotate(22deg);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45));
 }
-.vinyl-wrapper.playing .art-eq-pill {
-  opacity: 1;
-  transform: translateY(0);
+.studio-hero-deck.is-playing .turntable-tonearm {
+  transform: rotate(-15deg);
 }
 
-.now-playing-fmt {
-  display: none;
-  position: absolute;
-  top: 9px;
-  left: 9px;
-  z-index: 3;
-  font-family: 'Outfit', sans-serif;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  color: #F8FAFC;
-  background: rgba(10, 15, 26, 0.62);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 7px;
-  padding: 2px 7px;
+/* 24-Bar Kinetic Soundwave Visualizer */
+.studio-wave-viz {
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+}
+.wave-bar {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%);
+  height: var(--h, 14px);
+  transform: scaleY(0.22);
+  opacity: 0.34;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+body.light-theme .wave-bar {
+  background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
+}
+.studio-hero-deck.is-playing .wave-bar {
+  animation: wavePulse var(--dur, 0.9s) ease-in-out infinite;
+  animation-delay: var(--del, 0s);
+}
+.studio-hero-deck.mood-slowed.is-playing .wave-bar {
+  animation-duration: calc(var(--dur, 0.9s) * 1.65);
+}
+.studio-hero-deck.mood-bass.is-playing .wave-bar {
+  background: linear-gradient(180deg, #93C5FD 0%, #2563EB 100%);
+}
+.studio-hero-deck.mood-8d.is-playing .wave-bar {
+  background: linear-gradient(180deg, #38BDF8 0%, #818CF8 100%);
 }
 
 .now-playing-meta {
@@ -2577,18 +2765,18 @@ body.light-theme .vinyl-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   text-align: center;
   padding: 0 4px;
 }
 .now-playing-title {
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   font-weight: 800;
-  line-height: 1.38;
+  line-height: 1.35;
   letter-spacing: -0.2px;
   color: var(--text-main);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 100%;
@@ -2597,8 +2785,8 @@ body.light-theme .vinyl-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 0.77rem;
+  gap: 7px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-sub);
   max-width: 100%;
@@ -2609,13 +2797,13 @@ body.light-theme .vinyl-wrapper {
   white-space: nowrap;
 }
 
-/* Precision Scrubber & Sculpted Transport */
+/* Precision Scrubber & Floating Tactile Capsule Transport */
 .studio-transport-col {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -2623,7 +2811,7 @@ body.light-theme .vinyl-wrapper {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   direction: ltr;
 }
 .seek-times-row {
@@ -2633,14 +2821,13 @@ body.light-theme .vinyl-wrapper {
   justify-content: space-between;
 }
 .seek-time-txt {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Outfit', monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.69rem;
+  font-size: 0.67rem;
   font-weight: 600;
   color: var(--muted);
 }
 
-/* Custom Sleek Range Sliders (Zero clunky Windows default bar!) */
 .seek-bar,
 .volume-slider-sleek {
   -webkit-appearance: none;
@@ -2687,16 +2874,27 @@ body.light-theme .volume-slider-sleek {
   transform: scale(1.22);
 }
 
+/* Floating Recessed Transport Capsule */
 .ctrl-buttons-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
+  gap: 8px;
   direction: ltr;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(6, 10, 18, 0.52);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+body.light-theme .ctrl-buttons-row {
+  background: #F1F5F9;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 .ctrl-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -2705,53 +2903,47 @@ body.light-theme .volume-slider-sleek {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
-.ctrl-btn:hover { background: rgba(148, 163, 184, 0.11); color: var(--text-main); }
+.ctrl-btn:hover { background: rgba(148, 163, 184, 0.13); color: var(--text-main); }
 .ctrl-btn:active { transform: scale(0.92); }
 .ctrl-btn.active-mode { color: var(--primary-bright); background: var(--primary-soft); }
 body.light-theme .ctrl-btn.active-mode { color: var(--primary); }
 
-/* Signature Apple-style Soft High-Contrast Play Button */
 .ctrl-btn.big-play {
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  background: #F8FAFC;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 100%);
   color: #0F172A;
-  font-size: 1rem;
-  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.45);
+  font-size: 0.94rem;
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 #FFFFFF;
 }
-.ctrl-btn.big-play:hover {
-  background: #FFFFFF;
-  color: #0F172A;
-  transform: scale(1.05);
+.studio-hero-deck.is-playing .ctrl-btn.big-play {
+  box-shadow: 0 0 0 2.5px rgba(59, 130, 246, 0.36), 0 6px 18px -4px rgba(37, 99, 235, 0.42);
 }
-.ctrl-btn.big-play:active { transform: scale(0.96); }
+.ctrl-btn.big-play:hover { transform: scale(1.06); background: #FFFFFF; color: #0F172A; }
+.ctrl-btn.big-play:active { transform: scale(0.95); }
 body.light-theme .ctrl-btn.big-play {
-  background: #0F172A;
+  background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
   color: #FFFFFF;
-  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.35);
 }
-body.light-theme .ctrl-btn.big-play:hover {
-  background: #1E293B;
-  color: #FFFFFF;
-}
+body.light-theme .ctrl-btn.big-play:hover { background: #0F172A; color: #FFFFFF; }
 
-/* Minimal Borderless Inline Volume Strip */
 .studio-side-controls {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .volume-inline-row {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 2px 2px;
+  gap: 8px;
+  padding: 0 4px;
   direction: ltr;
 }
 .vol-mute-ghost {
@@ -2759,9 +2951,9 @@ body.light-theme .ctrl-btn.big-play:hover {
   border: none;
   cursor: pointer;
   color: var(--muted);
-  font-size: 0.82rem;
-  width: 24px;
-  height: 24px;
+  font-size: 0.8rem;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
@@ -2770,86 +2962,92 @@ body.light-theme .ctrl-btn.big-play:hover {
 }
 .vol-mute-ghost:hover { color: var(--text-main); background: var(--surface-soft); }
 .vol-pct-txt {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Outfit', monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.69rem;
+  font-size: 0.67rem;
   font-weight: 600;
   color: var(--muted);
   min-width: 30px;
   text-align: right;
 }
 
-/* Serene Acoustic FX & Quick Utility Footer */
+/* Hardware Synthesizer LED Mode Keys + Utility Switches */
 .studio-fx-ribbon {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 13px;
+  gap: 8px;
+  padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
-}
-.studio-fx-left {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.studio-fx-label {
-  font-size: 0.71rem;
-  font-weight: 700;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 2px;
 }
 .audio-mood-strip {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-  padding: 3px;
-  border-radius: 11px;
-  background: rgba(8, 12, 20, 0.45);
-  border: 1px solid var(--border-subtle);
+  gap: 5px;
 }
-body.light-theme .audio-mood-strip { background: #F1F5F9; }
 .mood-pill {
-  border: none;
-  background: transparent;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.11);
+  background: rgba(8, 12, 22, 0.45);
   color: var(--text-sub);
-  border-radius: 8px;
-  padding: 6px 4px;
-  font-size: 0.71rem;
+  border-radius: 10px;
+  padding: 7px 4px 6px;
+  font-size: 0.69rem;
   font-weight: 700;
   cursor: pointer;
-  text-align: center;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
   white-space: nowrap;
 }
-.mood-pill:hover { color: var(--text-main); background: rgba(148, 163, 184, 0.09); }
+body.light-theme .mood-pill {
+  background: #F4F6FA;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+.mood-pill::before {
+  content: '';
+  width: 12px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+.mood-pill:hover {
+  color: var(--text-main);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
 .mood-pill.active {
-  background: rgba(59, 130, 246, 0.18);
+  background: rgba(59, 130, 246, 0.13);
+  border-color: rgba(59, 130, 246, 0.34);
   color: var(--primary-bright);
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.28);
+}
+.mood-pill.active::before {
+  background: #3B82F6;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.85);
 }
 body.light-theme .mood-pill.active {
   background: #FFFFFF;
   color: var(--primary);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
 }
 
 .studio-deck-utils {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 7px;
 }
 .sleep-timer-row,
 .deck-util-btn {
-  height: 32px;
+  height: 30px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 9px;
   border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.025);
   color: var(--text-sub);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -2867,24 +3065,20 @@ body.light-theme .deck-util-btn { background: #F8FAFC; }
 .deck-util-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text-main); }
 .sleep-timer-row.active { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-bright); }
 
-/* LEFT STAGE: Airy Frameless-Feel Audio Library */
+/* LEFT STAGE: Frameless Floating Vinyl-Spine Queue Rail */
 .studio-library-panel {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 22px;
-  padding: 18px 18px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 4px 2px;
   display: flex;
   flex-direction: column;
-  gap: 13px;
-  box-shadow: var(--shadow-soft), var(--rim-highlight);
-  height: calc(100vh - 118px);
-  min-height: 510px;
+  gap: 14px;
+  box-shadow: none;
+  height: calc(100vh - 116px);
+  min-height: 520px;
   max-height: 680px;
   overflow: hidden;
-}
-body.light-theme .studio-library-panel {
-  background: #FFFFFF;
-  box-shadow: 0 12px 34px -16px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .studio-lib-head-row {
@@ -2897,41 +3091,41 @@ body.light-theme .studio-library-panel {
 .studio-lib-title-grp {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex-shrink: 0;
 }
 .studio-lib-heading {
-  font-size: 1.04rem;
+  font-size: 1.16rem;
   font-weight: 800;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.3px;
   color: var(--text-main);
 }
 .playlist-count-tag {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Outfit', monospace;
   font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border-subtle);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   color: var(--text-sub);
 }
 
 .playlist-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 .pl-ghost-btn {
   height: 32px;
   padding: 0 11px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
   color: var(--text-sub);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -2940,10 +3134,10 @@ body.light-theme .studio-library-panel {
   white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.pl-ghost-btn:hover { background: var(--surface-soft); color: var(--text-main); }
+.pl-ghost-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text-main); }
 .pl-ghost-btn.primary {
   background: var(--primary-soft);
-  border-color: rgba(59, 130, 246, 0.22);
+  border-color: rgba(59, 130, 246, 0.28);
   color: var(--primary-bright);
   font-weight: 700;
 }
@@ -2952,6 +3146,7 @@ body.light-theme .pl-ghost-btn.primary { color: var(--primary); }
 .pl-ghost-btn.danger { color: var(--muted); }
 .pl-ghost-btn.danger:hover {
   background: var(--red-soft);
+  border-color: var(--red-border);
   color: var(--red);
 }
 
@@ -2963,35 +3158,30 @@ body.light-theme .pl-ghost-btn.primary { color: var(--primary); }
 }
 .playlist-search-ico {
   position: absolute;
-  right: 13px;
+  right: 15px;
   color: var(--muted);
   font-size: 0.78rem;
   pointer-events: none;
 }
 .playlist-search-inp {
   width: 100%;
-  height: 38px;
-  padding: 0 36px 0 14px;
-  border-radius: 11px;
-  background: rgba(8, 12, 20, 0.42);
-  border: 1px solid var(--border-subtle);
+  height: 40px;
+  padding: 0 38px 0 16px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   color: var(--text-main);
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   font-weight: 500;
   outline: none;
-  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-body.light-theme .playlist-search-inp {
-  background: #F4F6FA;
-  border-color: rgba(15, 23, 42, 0.06);
-}
+body.light-theme .playlist-search-inp { background: #FFFFFF; }
 .playlist-search-inp::placeholder { color: var(--muted); }
 .playlist-search-inp:focus {
-  border-color: rgba(59, 130, 246, 0.55);
-  background: var(--input-bg);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10);
+  border-color: rgba(59, 130, 246, 0.58);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.11);
 }
-body.light-theme .playlist-search-inp:focus { background: #FFFFFF; }
 
 .studio-library-body {
   flex: 1;
@@ -3001,15 +3191,14 @@ body.light-theme .playlist-search-inp:focus { background: #FFFFFF; }
   overflow: hidden;
 }
 
-/* Custom Ultra-Thin Scrollbar */
 .audio-queue-scroll {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 7px;
   overflow-y: auto;
-  padding-left: 4px;
+  padding: 2px 2px 6px 6px;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
 }
@@ -3023,42 +3212,43 @@ body.light-theme .playlist-search-inp:focus { background: #FFFFFF; }
   background: rgba(96, 165, 250, 0.45);
 }
 
-/* Airy Borderless Apple-Music-Style Track Rows */
+/* Kinetic Floating Vinyl-Spine Track Strips */
 .playlist-track-row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: transparent;
-  border: 1px solid transparent;
+  padding: 10px 14px;
+  border-radius: 15px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
+body.light-theme .playlist-track-row { background: #FFFFFF; }
 .playlist-track-row:hover {
-  background: rgba(255, 255, 255, 0.042);
-}
-body.light-theme .playlist-track-row:hover {
-  background: rgba(15, 23, 42, 0.038);
+  background: var(--card-bg-hover);
+  border-color: var(--border-strong);
+  transform: translateX(-3px);
 }
 .playlist-track-row.playing {
-  background: rgba(59, 130, 246, 0.10);
-  border-color: rgba(59, 130, 246, 0.18);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.06) 0%, rgba(59, 130, 246, 0.15) 100%);
+  border-color: rgba(59, 130, 246, 0.36);
+  box-shadow: 0 8px 22px -12px rgba(37, 99, 235, 0.42);
 }
 body.light-theme .playlist-track-row.playing {
-  background: rgba(37, 99, 235, 0.07);
-  border-color: rgba(37, 99, 235, 0.16);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.03) 0%, rgba(37, 99, 235, 0.09) 100%);
+  border-color: rgba(37, 99, 235, 0.30);
 }
 .playlist-track-row.playing::before {
   content: '';
   position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 22px;
-  border-radius: 999px;
+  right: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3.5px;
+  border-radius: 999px 0 0 999px;
   background: var(--primary);
 }
 .track-idx-cell {
@@ -3068,41 +3258,48 @@ body.light-theme .playlist-track-row.playing {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Outfit', monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-size: 0.73rem;
+  font-weight: 700;
   color: var(--muted);
 }
-.track-idx-hover { display: none; color: var(--text-main); font-size: 0.74rem; }
+.track-idx-hover { display: none; color: var(--primary-bright); font-size: 0.74rem; }
 .playlist-track-row:hover .track-idx-num { display: none; }
 .playlist-track-row:hover .track-idx-hover { display: inline-block; }
 .playlist-track-row.playing .track-idx-num,
 .playlist-track-row.playing .track-idx-hover { display: none; }
 
+/* Circular Mini Vinyl Record Emblem (spins when playing!) */
 .track-badge-ico {
+  position: relative;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.09);
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px),
+    #0E1422;
+  border: 1.5px solid rgba(148, 163, 184, 0.18);
   color: var(--text-sub);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   flex-shrink: 0;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: border-color 0.18s ease, color 0.18s ease;
 }
-body.light-theme .track-badge-ico { background: #F1F5F9; border-color: rgba(15, 23, 42, 0.06); }
-.playlist-track-row:hover .track-badge-ico {
-  color: var(--text-main);
-  background: rgba(148, 163, 184, 0.14);
+body.light-theme .track-badge-ico {
+  background: #1E293B;
+  color: #CBD5E1;
+  border-color: rgba(15, 23, 42, 0.18);
 }
 .playlist-track-row.playing .track-badge-ico {
-  background: var(--primary);
-  border-color: transparent;
+  border-color: var(--primary-bright);
   color: #FFFFFF;
+  background:
+    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 3px),
+    radial-gradient(circle, #3B82F6 0 42%, #0F172A 44% 100%);
+  animation: vinylSpin 4.5s linear infinite;
 }
 
 .track-copy-cell {
@@ -3139,24 +3336,24 @@ body.light-theme .playlist-track-row.playing .track-title-txt { color: var(--pri
   flex-shrink: 0;
 }
 .track-fmt-pill {
-  font-family: 'Outfit', sans-serif;
-  font-size: 0.63rem;
+  font-family: 'Outfit', monospace;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
   padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(148, 163, 184, 0.08);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.09);
   color: var(--muted);
   flex-shrink: 0;
 }
 .playlist-track-row.playing .track-fmt-pill {
-  background: rgba(59, 130, 246, 0.16);
+  background: rgba(59, 130, 246, 0.18);
   color: var(--primary-bright);
 }
 .track-del-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 50%;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -3185,22 +3382,22 @@ body.light-theme .playlist-track-row.playing .track-title-txt { color: var(--pri
   text-align: center;
   gap: 10px;
   padding: 32px 20px;
-  border-radius: 16px;
-  background: rgba(8, 12, 20, 0.24);
-  border: 1px dashed var(--border-subtle);
+  border-radius: 22px;
+  background: var(--card-bg);
+  border: 1px dashed var(--card-border);
 }
-body.light-theme .audio-empty-stage { background: #F8FAFC; }
+body.light-theme .audio-empty-stage { background: #FFFFFF; }
 .audio-empty-ico {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
   background: var(--primary-soft);
-  border: 1px solid rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.22);
   color: var(--primary-bright);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 body.light-theme .audio-empty-ico { color: var(--primary); }
 .audio-empty-actions {
@@ -3234,8 +3431,8 @@ body.light-theme .audio-empty-ico { color: var(--primary); }
   align-items: center;
   gap: 11px;
   padding: 9px 12px;
-  border-radius: 16px;
-  background: rgba(18, 24, 38, 0.88);
+  border-radius: 999px;
+  background: rgba(16, 22, 36, 0.90);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--border-strong);
@@ -3245,7 +3442,7 @@ body.light-theme .audio-empty-ico { color: var(--primary); }
   overflow: hidden;
 }
 body.light-theme .lark-mini-player {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.16);
 }
 .lark-mini-player.active { display: flex; }
@@ -3259,10 +3456,10 @@ body.light-theme .lark-mini-player {
   transition: width 0.2s linear;
 }
 .mini-track-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-.mini-thumb { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); }
+.mini-thumb { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1.5px solid var(--primary-border); }
 .mini-text { display: flex; flex-direction: column; min-width: 0; }
-.mini-title { font-size: 0.81rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-artist { font-size: 0.7rem; color: var(--text-sub); }
+.mini-title { font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-artist { font-size: 0.69rem; color: var(--text-sub); }
 .mini-controls { display: flex; gap: 5px; }
 .mini-btn {
   width: 30px;
@@ -3919,7 +4116,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.131</span>
+          <span id="updateHeaderTxt">v1.0.132</span>
         </button>
       </div>
     </header>
@@ -4313,7 +4510,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.131</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.132</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4418,34 +4615,104 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
         </div>
       </div>
 
-      <!-- TAB 4: AUDIO STUDIO (Soft Split-Stage Apple-Music-Style Architecture) -->
+      <!-- TAB 4: AUDIO STUDIO (Kinetic Vinyl Turntable & Soundwave Console) -->
       <div id="playerPage" style="display:contents;">
         <div id="viewMusicPlayer" class="music-panel">
 
-          <!-- RIGHT STAGE: SCULPTURAL NOW-PLAYING SANCTUARY -->
-          <section class="studio-hero-deck">
+          <!-- RIGHT STAGE: KINETIC VINYL TURNTABLE CONSOLE -->
+          <section class="studio-hero-deck" id="studioHeroDeck">
+            <!-- Hardware OLED Telemetry Strip -->
+            <div class="console-oled-strip">
+              <div class="oled-state-grp">
+                <span class="oled-led" aria-hidden="true"></span>
+                <span id="consoleStateTxt">في الانتظار</span>
+              </div>
+              <div class="oled-meta-grp">
+                <span id="consoleTrackIndex" class="oled-chip">00 / 00</span>
+                <span id="consoleModeTag" class="oled-chip accent">NORMAL</span>
+                <span id="playerFormatBadge" class="now-playing-fmt">MP3</span>
+              </div>
+            </div>
+
             <div class="studio-hero-main">
-              <!-- Artwork & Identity -->
+              <!-- Kinetic Orbital Vinyl Platter + Articulated Tonearm -->
               <div class="studio-identity">
-                <div class="studio-art-stage">
-                  <div class="vinyl-wrapper" id="vinylDisc">
-                    <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23162238'/%3E%3Cstop offset='100%25' stop-color='%230B111E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='240' height='240' fill='url(%23g)'/%3E%3Ccircle cx='120' cy='120' r='82' fill='none' stroke='%2360A5FA' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Ccircle cx='120' cy='120' r='58' fill='none' stroke='%2360A5FA' stroke-opacity='0.14' stroke-width='1.2'/%3E%3Ccircle cx='120' cy='120' r='36' fill='%233B82F6' fill-opacity='0.14'/%3E%3Cpath d='M132 88v46a14 14 0 1 1-7-12.1V98l-24 6v33a14 14 0 1 1-7-12.1V91l38-9.5z' fill='%2360A5FA'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
-                    <span id="playerFormatBadge" class="now-playing-fmt">MP3</span>
-                    <div class="art-eq-pill" aria-hidden="true">
-                      <div class="eq-bars" id="larkEqBars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+                <div class="turntable-stage">
+                  <div class="turntable-halo" aria-hidden="true"></div>
+                  <svg class="orbital-ring-svg" viewBox="0 0 204 204" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="orbitalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#38BDF8"/>
+                        <stop offset="50%" stop-color="#3B82F6"/>
+                        <stop offset="100%" stop-color="#60A5FA"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="orbital-ticks" cx="102" cy="102" r="99"></circle>
+                    <circle class="orbital-track" cx="102" cy="102" r="94"></circle>
+                    <circle class="orbital-progress" id="orbitalProgArc" cx="102" cy="102" r="94"></circle>
+                  </svg>
+
+                  <div class="vinyl-wrapper" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
+                    <div class="vinyl-label-ring">
+                      <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='cg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%230F172A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='100' cy='100' r='100' fill='url(%23cg)'/%3E%3Ccircle cx='100' cy='100' r='68' fill='none' stroke='%23FFFFFF' stroke-opacity='0.18' stroke-width='1.5'/%3E%3Cpath d='M114 70v42a12 12 0 1 1-6-10.4V80l-20 5v28a12 12 0 1 1-6-10.4V74l32-8z' fill='%23FFFFFF' fill-opacity='0.92'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
                     </div>
+                    <span class="vinyl-spindle" aria-hidden="true"></span>
                   </div>
-                  <div class="studio-art-halo" aria-hidden="true"></div>
+
+                  <!-- Sculpted Brushed-Metal Tonearm -->
+                  <svg class="turntable-tonearm" viewBox="0 0 68 138" fill="none" aria-hidden="true">
+                    <circle cx="22" cy="22" r="15" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+                    <circle cx="22" cy="22" r="8" fill="#94A3B8"/>
+                    <circle cx="22" cy="22" r="3" fill="#0F172A"/>
+                    <path d="M22 22 L28 96 L43 116" stroke="url(#armGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="38" y="111" width="12" height="19" rx="3" transform="rotate(-34 44 120)" fill="#CBD5E1" stroke="#334155" stroke-width="1.2"/>
+                    <circle cx="49" cy="127" r="2.2" fill="#3B82F6"/>
+                    <defs>
+                      <linearGradient id="armGrad" x1="22" y1="22" x2="43" y2="116" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#E2E8F0"/>
+                        <stop offset="100%" stop-color="#64748B"/>
+                      </linearGradient>
+                    </defs>
+                  </svg>
                 </div>
+
+                <!-- 24-Bar Kinetic Soundwave Visualizer -->
+                <div class="studio-wave-viz" id="studioWaveViz" aria-hidden="true">
+                  <span class="wave-bar" style="--h:9px;--dur:0.82s;--del:-0.14s"></span>
+                  <span class="wave-bar" style="--h:14px;--dur:0.74s;--del:-0.32s"></span>
+                  <span class="wave-bar" style="--h:18px;--dur:0.90s;--del:-0.50s"></span>
+                  <span class="wave-bar" style="--h:13px;--dur:0.68s;--del:-0.18s"></span>
+                  <span class="wave-bar" style="--h:21px;--dur:0.86s;--del:-0.46s"></span>
+                  <span class="wave-bar" style="--h:17px;--dur:0.72s;--del:-0.25s"></span>
+                  <span class="wave-bar" style="--h:23px;--dur:0.94s;--del:-0.62s"></span>
+                  <span class="wave-bar" style="--h:19px;--dur:0.66s;--del:-0.20s"></span>
+                  <span class="wave-bar" style="--h:24px;--dur:0.88s;--del:-0.42s"></span>
+                  <span class="wave-bar" style="--h:20px;--dur:0.76s;--del:-0.16s"></span>
+                  <span class="wave-bar" style="--h:24px;--dur:0.84s;--del:-0.58s"></span>
+                  <span class="wave-bar" style="--h:22px;--dur:0.70s;--del:-0.38s"></span>
+                  <span class="wave-bar" style="--h:24px;--dur:0.92s;--del:-0.24s"></span>
+                  <span class="wave-bar" style="--h:19px;--dur:0.68s;--del:-0.54s"></span>
+                  <span class="wave-bar" style="--h:23px;--dur:0.86s;--del:-0.18s"></span>
+                  <span class="wave-bar" style="--h:18px;--dur:0.78s;--del:-0.40s"></span>
+                  <span class="wave-bar" style="--h:21px;--dur:0.88s;--del:-0.26s"></span>
+                  <span class="wave-bar" style="--h:15px;--dur:0.72s;--del:-0.55s"></span>
+                  <span class="wave-bar" style="--h:19px;--dur:0.84s;--del:-0.31s"></span>
+                  <span class="wave-bar" style="--h:14px;--dur:0.70s;--del:-0.21s"></span>
+                  <span class="wave-bar" style="--h:16px;--dur:0.90s;--del:-0.47s"></span>
+                  <span class="wave-bar" style="--h:11px;--dur:0.76s;--del:-0.29s"></span>
+                  <span class="wave-bar" style="--h:9px;--dur:0.82s;--del:-0.19s"></span>
+                </div>
+
                 <div class="now-playing-meta">
                   <div id="playerTrackTitle" class="now-playing-title">اختر مقطعاً صوتياً للاستماع</div>
                   <div class="now-playing-sub">
                     <span id="playerArtistTitle">SDN Audio</span>
+                    <div class="eq-bars" id="larkEqBars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
                   </div>
                 </div>
               </div>
 
-              <!-- Precision Scrubber & Transport -->
+              <!-- Precision Scrubber & Floating Tactile Transport Capsule -->
               <div class="studio-transport-col">
                 <div class="seek-inline-wrap">
                   <input type="range" id="playerSeeker" class="seek-bar" value="0" min="0" max="100" step="0.1" style="--pct:0%;">
@@ -4463,7 +4730,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 </div>
               </div>
 
-              <!-- Clean Inline Volume -->
+              <!-- Minimal Inline Volume Fader -->
               <div class="studio-side-controls">
                 <div class="volume-inline-row">
                   <button type="button" onclick="toggleMute()" id="muteBtn" class="vol-mute-ghost" title="كتم الصوت"><i class="fas fa-volume-high" id="muteIcon"></i></button>
@@ -4473,17 +4740,14 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
               </div>
             </div>
 
-            <!-- Acoustic FX & Compact Utility Actions -->
+            <!-- Hardware LED Acoustic Mode Keys + Compact Switches -->
             <div class="studio-fx-ribbon">
-              <div class="studio-fx-left">
-                <span class="studio-fx-label"><i class="fas fa-wave-square"></i> نمط الصوت</span>
-                <div class="audio-mood-strip" role="group" aria-label="المؤثرات الصوتية">
-                  <button type="button" class="mood-pill active" data-mood="normal" onclick="setAudioMood('normal')">عادي</button>
-                  <button type="button" class="mood-pill" data-mood="8d" onclick="setAudioMood('8d')">8D</button>
-                  <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')">Slowed</button>
-                  <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')">Bass</button>
-                  <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')">نقاء</button>
-                </div>
+              <div class="audio-mood-strip" role="group" aria-label="المؤثرات الصوتية">
+                <button type="button" class="mood-pill active" data-mood="normal" onclick="setAudioMood('normal')">عادي</button>
+                <button type="button" class="mood-pill" data-mood="8d" onclick="setAudioMood('8d')">8D</button>
+                <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')">Slowed</button>
+                <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')">Bass</button>
+                <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')">نقاء</button>
               </div>
               <div class="studio-deck-utils">
                 <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()">
@@ -4498,7 +4762,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             </div>
           </section>
 
-          <!-- LEFT STAGE: AIRY AUDIO LIBRARY -->
+          <!-- LEFT STAGE: FRAMELESS FLOATING VINYL-SPINE QUEUE -->
           <section class="studio-library-panel">
             <div class="studio-lib-head-row">
               <div class="studio-lib-title-grp">
@@ -4521,7 +4785,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             <div class="studio-library-body">
               <div id="audioPlaylist" class="audio-queue-scroll"></div>
               <div id="emptyMusicPlaylist" class="audio-empty-stage" style="display:none;">
-                <div class="audio-empty-ico"><i class="fas fa-headphones"></i></div>
+                <div class="audio-empty-ico"><i class="fas fa-compact-disc"></i></div>
                 <div style="font-size:0.95rem; font-weight:800; color:var(--text-main);">المكتبة الصوتية فارغة</div>
                 <span style="font-size:0.79rem; color:var(--muted); max-width:300px; line-height:1.6;">أضف مقاطعك الصوتية أو اضغط «تحديث» لاكتشاف جميع الصوتيات في مجلد التنزيلات.</span>
                 <div class="audio-empty-actions">
@@ -5195,6 +5459,14 @@ let gRepeatMode = 'none';
 let gIsShuffle = false;
 let gLastAudioErrorAt = 0;
 
+const ORBITAL_CIRC = 590.62;
+function setOrbitalProgress(pct) {
+  const arc = document.getElementById('orbitalProgArc');
+  if (!arc) return;
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  arc.style.strokeDashoffset = (ORBITAL_CIRC * (1 - clamped / 100)).toFixed(2);
+}
+
 function resetAudioProgressUI() {
   const seeker = document.getElementById('playerSeeker');
   const miniLine = document.getElementById('miniProgLine');
@@ -5204,6 +5476,7 @@ function resetAudioProgressUI() {
     seeker.value = 0;
     seeker.style.setProperty('--pct', '0%');
   }
+  setOrbitalProgress(0);
   if (miniLine) miniLine.style.width = '0%';
   if (currentTime) currentTime.innerText = '00:00';
   if (totalTime) totalTime.innerText = '00:00';
@@ -5244,6 +5517,7 @@ function initLarkPlayer() {
     seeker.addEventListener('input', (e) => {
       const val = parseFloat(e.target.value) || 0;
       seeker.style.setProperty('--pct', val + '%');
+      setOrbitalProgress(val);
       if (gAudio.duration) gAudio.currentTime = (val / 100) * gAudio.duration;
     });
   }
@@ -5271,6 +5545,7 @@ function updateAudioProgress() {
     seeker.value = pct;
     seeker.style.setProperty('--pct', pct + '%');
   }
+  setOrbitalProgress(pct);
   const miniLine = document.getElementById('miniProgLine');
   if (miniLine) miniLine.style.width = pct + '%';
   const curEl = document.getElementById('playerCurTime');
@@ -5281,11 +5556,15 @@ function updateAudioProgress() {
 
 function setPlaybackUI(isPlaying) {
   const vinyl = document.getElementById('vinylDisc');
+  const deck = document.getElementById('studioHeroDeck');
+  const stateTxt = document.getElementById('consoleStateTxt');
   const eq = document.getElementById('larkEqBars');
   const bigPlayIcon = document.getElementById('bigPlayIcon');
   const miniPlayIcon = document.getElementById('miniPlayIcon');
 
   vinyl?.classList.toggle('playing', isPlaying);
+  deck?.classList.toggle('is-playing', isPlaying);
+  if (stateTxt) stateTxt.textContent = isPlaying ? 'قيد التشغيل' : 'في الانتظار';
   eq?.classList.toggle('playing', isPlaying);
   if (bigPlayIcon) bigPlayIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
   if (miniPlayIcon) miniPlayIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
@@ -5789,6 +6068,11 @@ function renderPlaylistUI() {
   const emptyEl = document.getElementById('emptyMusicPlaylist');
   if (!container) return;
   if (countEl) countEl.innerText = gPlaylist.length;
+  const idxEl = document.getElementById('consoleTrackIndex');
+  if (idxEl) {
+    const curNum = gCurrentTrackIndex >= 0 && gCurrentTrackIndex < gPlaylist.length ? gCurrentTrackIndex + 1 : 0;
+    idxEl.textContent = `${String(curNum).padStart(2, '0')} / ${String(gPlaylist.length).padStart(2, '0')}`;
+  }
 
   const filtered = gMusicSearchQuery
     ? gPlaylist.filter(t => (t.title || '').toLowerCase().includes(gMusicSearchQuery) || (t.uploader || '').toLowerCase().includes(gMusicSearchQuery))
@@ -7916,7 +8200,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.131';
+let CURRENT_VERSION = '1.0.132';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -8742,6 +9026,16 @@ function setAudioMood(mood, silent = false) {
   document.querySelectorAll('.mood-pill').forEach(b => {
     b.classList.toggle('active', b.dataset.mood === gCurrentAudioMood);
   });
+  const deck = document.getElementById('studioHeroDeck');
+  if (deck) {
+    deck.classList.remove('mood-normal', 'mood-8d', 'mood-slowed', 'mood-bass', 'mood-vocal');
+    deck.classList.add('mood-' + gCurrentAudioMood);
+  }
+  const modeTag = document.getElementById('consoleModeTag');
+  if (modeTag) {
+    const tagNames = { normal: 'NORMAL', '8d': '8D SPATIAL', slowed: 'SLOWED', bass: 'BASS BOOST', vocal: 'VOCAL HI-FI' };
+    modeTag.textContent = tagNames[gCurrentAudioMood] || 'NORMAL';
+  }
   if (g8dTimer) { clearInterval(g8dTimer); g8dTimer = null; }
 
   const hasGraph = gCurrentAudioMood === 'normal' ? Boolean(gAudioCtx) : _ensureAudioMoodGraph();
