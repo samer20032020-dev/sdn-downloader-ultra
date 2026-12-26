@@ -118,7 +118,7 @@ html, body {
 }
 
 /* ==========================================================================
-   LUMINA FULL-BLEED SHELL + FLOATING SLIDE-OVER DRAWER
+   LUMINA FULL-BLEED SHELL (NO SIDEBAR — PURE TOP NAVIGATION)
    ========================================================================== */
 .app-viewport {
   position: relative;
@@ -129,51 +129,6 @@ html, body {
   padding: 0;
   gap: 0;
   overflow: hidden;
-}
-
-.sidebar-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 580;
-  background: rgba(3, 6, 14, 0.56);
-  backdrop-filter: blur(5px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-.app-viewport:not(.sidebar-collapsed) .sidebar-backdrop {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.azure-sidebar {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
-  width: 256px;
-  z-index: 600;
-  border-radius: 20px;
-  background: var(--sidebar-bg);
-  backdrop-filter: blur(22px);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--shadow-card), var(--rim-highlight);
-  padding: 16px 13px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  transform: translateX(0);
-  opacity: 1;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-}
-.azure-sidebar::-webkit-scrollbar { width: 0; }
-
-.app-viewport.sidebar-collapsed .azure-sidebar {
-  transform: translateX(calc(100% + 24px));
-  opacity: 0;
-  pointer-events: none;
 }
 
 .workspace-top-bar {
@@ -333,32 +288,6 @@ body.light-theme .topbar-folder-chip i { color: var(--primary); }
   border-radius: 999px !important;
   font-size: 0.75rem !important;
   white-space: nowrap;
-}
-
-.sidebar-menu-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-soft);
-  color: var(--text-sub);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
-}
-.sidebar-menu-btn:hover {
-  background: var(--surface-strong);
-  border-color: var(--border-strong);
-  color: var(--text-main);
-}
-.sidebar-menu-btn:active { transform: scale(0.95); }
-.app-viewport:not(.sidebar-collapsed) .sidebar-menu-btn {
-  background: var(--primary-soft);
-  border-color: var(--primary-border);
-  color: var(--primary-bright);
 }
 
 .workspace-top-crumb {
@@ -3292,19 +3221,18 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 }
 
 @media (max-width: 1020px) {
-  .workspace-top-bar { grid-template-columns: auto 1fr auto; padding: 0 12px; }
+  .workspace-top-bar { grid-template-columns: auto 1fr auto; padding: 0 14px; }
   .topbar-folder-chip { display: none; }
-  .home-bento-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   .studio-hero-main { grid-template-columns: 1fr; gap: 14px; }
   .studio-side-controls { flex-direction: row; align-items: center; justify-content: space-between; }
   .studio-library-panel { height: auto; min-height: 260px; max-height: 460px; }
-  .top-segmented-nav { display: none; }
+  .top-seg-btn { padding: 0 11px; font-size: 0.77rem; }
+  .workspace-top-crumb, .topbar-brand-sep { display: none; }
 }
 @media (max-width: 780px) {
   .app-viewport { flex-direction: column; padding: 8px; gap: 8px; }
-  .azure-sidebar { display: none; }
   .workspace-top-bar { display: none; }
   .compact-mobile-bar { display: flex; }
   .bottom-nav { display: flex; }
@@ -3521,8 +3449,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 <!-- ========================================================================
      APP VIEWPORT — DESKTOP SHELL + WORKSPACE
      ======================================================================== -->
-<div class="app-viewport sidebar-collapsed">
-  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebarCollapse()"></div>
+<div class="app-viewport">
 
   <!-- Compact Mobile Topbar -->
   <div class="compact-mobile-bar">
@@ -3536,85 +3463,13 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     <button class="header-btn" type="button" onclick="quickToggleTheme()"><i class="fas fa-circle-half-stroke"></i></button>
   </div>
 
-  <!-- RIGHT SIDEBAR RAIL -->
-  <aside class="azure-sidebar" id="azureSidebar">
-    <div class="sidebar-brand">
-      <div class="sidebar-brand-left">
-        <div class="brand-monogram" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <div>
-          <div class="brand-wordmark">SDN</div>
-          <div class="brand-caption"><span id="pcPageHeading">التنزيل السريع</span></div>
-        </div>
-      </div>
-      <button class="sidebar-theme-icon-btn" type="button" onclick="toggleSidebarCollapse()" title="إغلاق القائمة" aria-label="إغلاق القائمة">
-        <i class="fas fa-xmark"></i>
-        <i class="fas fa-sun" id="topThemeIcon" style="display:none;"></i>
-        <span id="sideThemeLabel" style="display:none;">الوضع الفاتح</span>
-      </button>
-    </div>
-
-    <nav class="sidebar-nav" aria-label="التنقل الرئيسي">
-      <button class="nav-item nav-tab side-nav-btn active" type="button" data-target="viewHome"><i class="fas fa-cloud-arrow-down"></i><span>التنزيل</span></button>
-      <button class="nav-item nav-tab side-nav-btn" type="button" data-target="viewMusicPlayer"><i class="fas fa-headphones"></i><span>المشغّل الصوتي</span></button>
-      <button class="nav-item nav-tab side-nav-btn" type="button" data-target="viewHistory">
-        <i class="fas fa-clock-rotate-left"></i><span>السجل</span>
-        <span class="side-nav-count" id="dlCounterBadge" style="display:none;"><span id="dlCounterNum">0</span></span>
-      </button>
-      <button class="nav-item nav-tab side-nav-btn" type="button" data-target="viewSettings"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
-    </nav>
-
-    <div class="sidebar-section-head">
-      <div class="sidebar-section-label">أدوات سريعة</div>
-    </div>
-
-    <div class="sidebar-tools-dock" role="group" aria-label="أدوات سريعة">
-      <button class="side-tool-row" data-tool="yt" type="button" onclick="openYouTubeBrowser()" title="متصفح YouTube المدمج بدون إعلانات">
-        <span class="side-tool-ico" aria-hidden="true"><i class="fab fa-youtube"></i></span>
-        <span class="side-tool-label">متصفح YouTube</span>
-        <i class="fas fa-chevron-left side-tool-arrow" aria-hidden="true"></i>
-      </button>
-      <button class="side-tool-row" data-tool="ext" type="button" onclick="openExtensionGuideModal()" title="إضافة SDN لمتصفح Chrome / Edge">
-        <span class="side-tool-ico" aria-hidden="true"><i class="fab fa-chrome"></i></span>
-        <span class="side-tool-label">إضافة المتصفح</span>
-        <i class="fas fa-chevron-left side-tool-arrow" aria-hidden="true"></i>
-      </button>
-      <button class="side-tool-row" data-tool="batch" type="button" onclick="openPcBatchModal()" title="تنزيل دفعة روابط أو ملف .txt">
-        <span class="side-tool-ico" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
-        <span class="side-tool-label">دفعة روابط</span>
-        <span class="side-tool-tag" dir="ltr">TXT</span>
-      </button>
-      <button class="side-tool-row" data-tool="queue" type="button" onclick="openPcQueueModal()" title="طابور التنزيلات والجدولة">
-        <span class="side-tool-ico" aria-hidden="true"><i class="fas fa-clock"></i></span>
-        <span class="side-tool-label">الطابور والجدولة</span>
-        <i class="fas fa-chevron-left side-tool-arrow" aria-hidden="true"></i>
-      </button>
-    </div>
-
-    <div class="sidebar-footer">
-      <div class="sidebar-folder-widget" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
-        <div class="sidebar-folder-ico"><i class="fas fa-folder-open"></i></div>
-        <div class="sidebar-folder-txt">
-          <strong id="desktopSavePathTxt">Downloads</strong>
-        </div>
-        <i class="fas fa-chevron-left" style="font-size:0.65rem; color:var(--muted);"></i>
-      </div>
-    </div>
-  </aside>
-
   <!-- MAIN WORKSPACE -->
   <div class="workspace-column">
     <header class="workspace-top-bar">
       <div class="topbar-right-grp">
-        <button class="sidebar-menu-btn" id="sidebarMenuBtn" type="button" onclick="toggleSidebarCollapse()" title="إظهار أو إخفاء القائمة الجانبية (Ctrl+B)" aria-label="إظهار أو إخفاء القائمة الجانبية" aria-expanded="true">
-          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M2.75 4.75H15.25M2.75 9H15.25M2.75 13.25H15.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </button>
         <div class="topbar-brand-mini">
           <span class="topbar-brand-mini-ico" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <span class="topbar-brand-mini-name">SDN</span>
           <span class="topbar-brand-sep" aria-hidden="true"></span>
@@ -3622,17 +3477,17 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
         </div>
       </div>
 
-      <nav class="top-segmented-nav" aria-label="التبديل السريع بين الصفحات">
-        <button class="nav-tab top-seg-btn active" type="button" data-target="viewHome"><i class="fas fa-cloud-arrow-down"></i><span>التنزيل</span></button>
-        <button class="nav-tab top-seg-btn" type="button" data-target="viewMusicPlayer"><i class="fas fa-headphones"></i><span>الصوتيات</span></button>
-        <button class="nav-tab top-seg-btn" type="button" data-target="viewHistory"><i class="fas fa-clock-rotate-left"></i><span>السجل</span><span class="top-seg-count" id="topDlCounterBadge" style="display:none;"><span id="topDlCounterNum">0</span></span></button>
-        <button class="nav-tab top-seg-btn" type="button" data-target="viewSettings"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
+      <nav class="top-segmented-nav" aria-label="التنقل الرئيسي">
+        <button class="nav-item nav-tab top-seg-btn active" type="button" data-target="viewHome"><i class="fas fa-cloud-arrow-down"></i><span>التنزيل</span></button>
+        <button class="nav-item nav-tab top-seg-btn" type="button" data-target="viewMusicPlayer"><i class="fas fa-headphones"></i><span>الصوتيات</span></button>
+        <button class="nav-item nav-tab top-seg-btn" type="button" data-target="viewHistory"><i class="fas fa-clock-rotate-left"></i><span>السجل</span><span class="top-seg-count" id="dlCounterBadge" style="display:none;"><span id="dlCounterNum">0</span></span></button>
+        <button class="nav-item nav-tab top-seg-btn" type="button" data-target="viewSettings"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
       </nav>
 
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.123</span>
+          <span id="updateHeaderTxt">v1.0.124</span>
         </button>
         <div class="hero-status-pill" title="محرك التحميل جاهز لاستقبال الروابط">
           <span class="hero-live-dot" aria-hidden="true"></span>
@@ -3640,10 +3495,10 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
         </div>
         <button type="button" class="topbar-folder-chip" onclick="if(window.pywebview?.api?.open_folder) window.pywebview.api.open_folder()" title="فتح مجلد الحفظ">
           <i class="fas fa-folder-open"></i>
-          <span id="topSavePathLeaf">Downloads</span>
+          <span id="desktopSavePathTxt">Downloads</span>
         </button>
         <button class="sidebar-theme-icon-btn" type="button" onclick="quickToggleTheme()" title="تبديل المظهر الفاتح / الداكن" aria-label="تبديل المظهر">
-          <i class="fas fa-sun theme-sync-ico"></i>
+          <i class="fas fa-sun theme-sync-ico" id="topThemeIcon"></i>
         </button>
       </div>
     </header>
@@ -3984,7 +3839,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.123</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.124</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4818,15 +4673,12 @@ window.switchMainView = switchTab;
 document.querySelectorAll('.nav-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     switchTab(tab.dataset.target);
-    document.querySelector('.app-viewport')?.classList.add('sidebar-collapsed');
-    document.getElementById('sidebarMenuBtn')?.setAttribute('aria-expanded', 'false');
   });
 });
 
 function updateSavePathDisplays(path) {
   if (!path) return;
   const desktopTxt = document.getElementById('desktopSavePathTxt');
-  const topLeafTxt = document.getElementById('topSavePathLeaf');
   const settingsTxt = document.getElementById('savePathTxt');
   const modalTxt = document.getElementById('currentFolderTxt');
 
@@ -4834,10 +4686,6 @@ function updateSavePathDisplays(path) {
   if (desktopTxt) {
     desktopTxt.innerText = cleanLeaf;
     desktopTxt.title = path;
-  }
-  if (topLeafTxt) {
-    topLeafTxt.innerText = cleanLeaf;
-    topLeafTxt.title = path;
   }
   if (settingsTxt) settingsTxt.innerText = path;
   if (modalTxt) modalTxt.innerText = path;
@@ -7438,12 +7286,6 @@ function syncHistoryCountBadge(count, animate = false) {
   try { localStorage.setItem('totalDlCount', String(safeCount)); } catch (_) {}
   const badge = document.getElementById('dlCounterBadge');
   const num = document.getElementById('dlCounterNum');
-  const topBadge = document.getElementById('topDlCounterBadge');
-  const topNum = document.getElementById('topDlCounterNum');
-  if (topBadge && topNum) {
-    topNum.innerText = String(safeCount);
-    topBadge.style.display = safeCount > 0 ? 'inline-flex' : 'none';
-  }
   if (!badge || !num) return;
   num.innerText = String(safeCount);
   badge.style.display = safeCount > 0 ? 'inline-flex' : 'none';
@@ -7469,7 +7311,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.123';
+let CURRENT_VERSION = '1.0.124';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -8016,12 +7858,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'b' || e.key === 'B') && !isTyping) {
-      e.preventDefault();
-      toggleSidebarCollapse();
-      return;
-    }
-
     if (e.code === 'Space' && !isTyping) {
       e.preventDefault();
       togglePlayPause();
@@ -8486,7 +8322,7 @@ async function onOrganizeFolderClick() {
 }
 window.onOrganizeFolderClick = onOrganizeFolderClick;
 
-/* ── Sidebar State & Extension Guide ── */
+/* ── Desktop Shell Init & Extension Guide ── */
 (function initDesktopShellState() {
   const savedP = localStorage.getItem('customSavePath');
   const leaf = savedP ? (String(savedP).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || savedP) : '';
@@ -8495,23 +8331,7 @@ window.onOrganizeFolderClick = onOrganizeFolderClick;
     dEl.innerText = leaf;
     dEl.title = savedP;
   }
-  const tEl = document.getElementById('topSavePathLeaf');
-  if (savedP && tEl) {
-    tEl.innerText = leaf;
-    tEl.title = savedP;
-  }
-  // Always start with slide-over drawer cleanly closed (no stale sidebar clutter)
-  document.querySelector('.app-viewport')?.classList.add('sidebar-collapsed');
-  document.getElementById('sidebarMenuBtn')?.setAttribute('aria-expanded', 'false');
 })();
-
-function toggleSidebarCollapse() {
-  const vp = document.querySelector('.app-viewport');
-  if (!vp) return;
-  const collapsed = vp.classList.toggle('sidebar-collapsed');
-  document.getElementById('sidebarMenuBtn')?.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-}
-window.toggleSidebarCollapse = toggleSidebarCollapse;
 
 function openExtensionGuideModal() {
   const st = document.getElementById('extSetupStatusMsg');
