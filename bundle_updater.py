@@ -25,7 +25,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 SPKG_MAGIC = b"SPKG1"
 BUNDLE_ASSET_NAME = "sdn-update.spkg"
-MIN_CORE_VERSION = "1.0.136"
+MIN_CORE_VERSION = "1.0.137"
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024  # 50 MB gzip-bomb cap
 MAX_BOOT_FAILURES = 2
 

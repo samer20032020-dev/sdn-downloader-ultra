@@ -319,6 +319,8 @@ def _install_pywebview_frame_theme_hook(get_is_light_fn):
                             win_obj = getattr(form_self, "pywebview_window", None)
                             fn = getattr(_wrapped_initialize, "_sdn_get_is_light", get_is_light_fn)
                             apply_windows_frame_theme(win_obj, is_light=bool(fn()))
+                            if getattr(win_obj, "frameless", False):
+                                _configure_frameless_window_win32(win_obj, is_maximized=False)
                         except Exception:
                             pass
 
@@ -336,6 +338,93 @@ def _install_pywebview_frame_theme_hook(get_is_light_fn):
     except Exception as exc:
         _log.debug(f"_install_pywebview_frame_theme_hook skipped: {exc}")
         return False
+
+
+def _configure_frameless_window_win32(window, is_maximized=False):
+    """Enable taskbar click-to-minimize, native DWM shadow, and Win11 rounded corners on frameless window."""
+    if sys.platform != "win32" or window is None:
+        return False
+    hwnd = _get_window_hwnd(window)
+    if not hwnd:
+        return False
+    try:
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        dwmapi = ctypes.windll.dwmapi
+
+        # Keep WS_MINIMIZEBOX | WS_SYSMENU (without WS_CAPTION / WS_THICKFRAME) so clicking
+        # the taskbar icon minimizes/restores smoothly with native Windows animations.
+        GWL_STYLE = -16
+        WS_MINIMIZEBOX = 0x00020000
+        WS_SYSMENU = 0x00080000
+        user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+        user32.GetWindowLongW.restype = ctypes.c_long
+        user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
+        user32.SetWindowLongW.restype = ctypes.c_long
+        style = user32.GetWindowLongW(hwnd, GWL_STYLE)
+        new_style = style | WS_MINIMIZEBOX | WS_SYSMENU
+        if new_style != style:
+            user32.SetWindowLongW(hwnd, GWL_STYLE, new_style)
+
+        # Native DWM drop shadow (1px frame margin) + Windows 11 rounded corners
+        class _MARGINS(ctypes.Structure):
+            _fields_ = [
+                ("cxLeftWidth", ctypes.c_int),
+                ("cxRightWidth", ctypes.c_int),
+                ("cyTopHeight", ctypes.c_int),
+                ("cyBottomHeight", ctypes.c_int),
+            ]
+
+        try:
+            margins = _MARGINS(0, 0, 0, 0) if is_maximized else _MARGINS(1, 1, 1, 1)
+            dwmapi.DwmExtendFrameIntoClientArea.argtypes = [wintypes.HWND, ctypes.POINTER(_MARGINS)]
+            dwmapi.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margins))
+        except Exception:
+            pass
+
+        try:
+            dwmapi.DwmSetWindowAttribute.argtypes = [
+                wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD
+            ]
+            # DWMWA_WINDOW_CORNER_PREFERENCE (33): 2 = DWMWCP_ROUND, 1 = DWMWCP_DONOTROUND
+            corner_pref = ctypes.c_int(1 if is_maximized else 2)
+            dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
+        except Exception:
+            pass
+
+        return True
+    except Exception as exc:
+        _log.debug(f"_configure_frameless_window_win32 skipped: {exc}")
+        return False
+
+
+def _get_monitor_work_area_win32(hwnd):
+    """Return (left, top, width, height) of the monitor work area excluding the Windows Taskbar."""
+    from ctypes import wintypes
+
+    class _MONITORINFO(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("rcMonitor", wintypes.RECT),
+            ("rcWork", wintypes.RECT),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    user32 = ctypes.windll.user32
+    MONITOR_DEFAULTTONEAREST = 2
+    user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.MonitorFromWindow.restype = wintypes.HMONITOR
+    user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MONITORINFO)]
+    user32.GetMonitorInfoW.restype = wintypes.BOOL
+
+    hmon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+    mi = _MONITORINFO()
+    mi.cbSize = ctypes.sizeof(_MONITORINFO)
+    if hmon and user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+        rc = mi.rcWork
+        return (int(rc.left), int(rc.top), int(rc.right - rc.left), int(rc.bottom - rc.top))
+    return None
 
 
 def _clean_playlist_title(raw_title, max_len=48, for_folder=False):
@@ -2828,6 +2917,9 @@ class DownloaderBridgeAPI:
         self._dl_state_lock = threading.RLock()
         self._playlist_session_lock = threading.RLock()
         self._window = None
+        self._is_maximized = False
+        self._restore_rect = None
+        self._resize_active = False
         self.save_dir = self._load_save_dir()
         self._light_theme = self._load_theme_pref()
         self.downloader = None
@@ -3279,6 +3371,239 @@ class DownloaderBridgeAPI:
                     applied = True
         palette = WINDOW_FRAME_THEMES["light" if light_flag else "dark"]
         return {"ok": True, "light": light_flag, "applied": applied, "caption": palette["caption"]}
+
+    def get_window_state(self):
+        """Return current desktop window frame & maximize state."""
+        return {
+            "frameless": True,
+            "maximized": bool(getattr(self, "_is_maximized", False)),
+        }
+
+    def minimize_window(self):
+        """Minimize the main desktop window cleanly."""
+        if not self._window:
+            return {"ok": False}
+        try:
+            hwnd = _get_window_hwnd(self._window)
+            if sys.platform == "win32" and hwnd:
+                from ctypes import wintypes
+                user32 = ctypes.windll.user32
+                user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+                SW_MINIMIZE = 6
+                user32.ShowWindow(hwnd, SW_MINIMIZE)
+                return {"ok": True}
+            self._window.minimize()
+            return {"ok": True}
+        except Exception as exc:
+            _log.debug(f"minimize_window failed: {exc}")
+            return {"ok": False}
+
+    def toggle_maximize_window(self):
+        """Maximize to monitor WorkArea (never covering the Windows Taskbar) or restore."""
+        if not self._window:
+            return {"ok": False, "maximized": False}
+        try:
+            hwnd = _get_window_hwnd(self._window)
+            if sys.platform == "win32" and hwnd:
+                from ctypes import wintypes
+                user32 = ctypes.windll.user32
+                user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+                user32.SetWindowPos.argtypes = [
+                    wintypes.HWND, wintypes.HWND,
+                    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                    wintypes.UINT,
+                ]
+                SWP_NOZORDER = 0x0004
+                SWP_FRAMECHANGED = 0x0020
+
+                if not getattr(self, "_is_maximized", False):
+                    rect = wintypes.RECT()
+                    if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                        rw = int(rect.right - rect.left)
+                        rh = int(rect.bottom - rect.top)
+                        if rw >= 400 and rh >= 300:
+                            self._restore_rect = (int(rect.left), int(rect.top), rw, rh)
+                    work = _get_monitor_work_area_win32(hwnd)
+                    if work:
+                        wx, wy, ww, wh = work
+                        user32.SetWindowPos(hwnd, 0, wx, wy, ww, wh, SWP_NOZORDER | SWP_FRAMECHANGED)
+                        self._is_maximized = True
+                        _configure_frameless_window_win32(self._window, is_maximized=True)
+                        return {"ok": True, "maximized": True}
+                else:
+                    saved = getattr(self, "_restore_rect", None)
+                    if saved and len(saved) == 4:
+                        rx, ry, rw, rh = saved
+                    else:
+                        work = _get_monitor_work_area_win32(hwnd) or (120, 80, 1280, 800)
+                        rw, rh = min(1080, work[2] - 80), min(740, work[3] - 80)
+                        rx = work[0] + max(0, (work[2] - rw) // 2)
+                        ry = work[1] + max(0, (work[3] - rh) // 2)
+                    user32.SetWindowPos(hwnd, 0, rx, ry, rw, rh, SWP_NOZORDER | SWP_FRAMECHANGED)
+                    self._is_maximized = False
+                    _configure_frameless_window_win32(self._window, is_maximized=False)
+                    return {"ok": True, "maximized": False}
+
+            if not getattr(self, "_is_maximized", False):
+                self._window.maximize()
+                self._is_maximized = True
+            else:
+                self._window.restore()
+                self._is_maximized = False
+            return {"ok": True, "maximized": bool(self._is_maximized)}
+        except Exception as exc:
+            _log.debug(f"toggle_maximize_window failed: {exc}")
+            return {"ok": False, "maximized": bool(getattr(self, "_is_maximized", False))}
+
+    def start_window_drag(self):
+        """Start native Win32 caption dragging; un-maximizes smoothly under the cursor if maximized."""
+        if sys.platform != "win32" or not self._window:
+            return {"ok": False}
+        hwnd = _get_window_hwnd(self._window)
+        if not hwnd:
+            return {"ok": False}
+        try:
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+
+            if getattr(self, "_is_maximized", False):
+                pt = wintypes.POINT()
+                user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+                user32.GetCursorPos(ctypes.byref(pt))
+                work = _get_monitor_work_area_win32(hwnd) or (0, 0, 1280, 800)
+                saved = getattr(self, "_restore_rect", None)
+                rw = saved[2] if saved else min(1080, work[2] - 80)
+                rh = saved[3] if saved else min(740, work[3] - 80)
+                ratio = max(0.15, min(0.85, (pt.x - work[0]) / max(1, work[2])))
+                nx = int(pt.x - rw * ratio)
+                ny = max(work[1], int(pt.y - 22))
+                user32.SetWindowPos.argtypes = [
+                    wintypes.HWND, wintypes.HWND,
+                    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                    wintypes.UINT,
+                ]
+                user32.SetWindowPos(hwnd, 0, nx, ny, rw, rh, 0x0004 | 0x0020)
+                self._is_maximized = False
+                _configure_frameless_window_win32(self._window, is_maximized=False)
+                try:
+                    self._window.evaluate_js("if (typeof setWindowMaximizedState === 'function') setWindowMaximizedState(false);")
+                except Exception:
+                    pass
+
+            user32.ReleaseCapture.argtypes = []
+            user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            WM_NCLBUTTONDOWN = 0x00A1
+            HTCAPTION = 2
+            user32.ReleaseCapture()
+            user32.PostMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
+            return {"ok": True}
+        except Exception as exc:
+            _log.debug(f"start_window_drag failed: {exc}")
+            return {"ok": False}
+
+    def start_window_resize(self, edge="bottom-right"):
+        """Smooth 120Hz Win32 cursor-tracking edge/corner resize for frameless desktop window."""
+        valid_edges = {"left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"}
+        edge_name = str(edge or "").strip().lower()
+        if edge_name not in valid_edges or sys.platform != "win32" or not self._window:
+            return {"ok": False}
+        if getattr(self, "_is_maximized", False) or getattr(self, "_resize_active", False):
+            return {"ok": False}
+        hwnd = _get_window_hwnd(self._window)
+        if not hwnd:
+            return {"ok": False}
+
+        self._resize_active = True
+
+        def _resize_loop():
+            try:
+                from ctypes import wintypes
+                user32 = ctypes.windll.user32
+                user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+                user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+                user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+                user32.GetAsyncKeyState.restype = ctypes.c_short
+                user32.SetWindowPos.argtypes = [
+                    wintypes.HWND, wintypes.HWND,
+                    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                    wintypes.UINT,
+                ]
+                try:
+                    user32.GetDpiForWindow.argtypes = [wintypes.HWND]
+                    user32.GetDpiForWindow.restype = wintypes.UINT
+                    dpi_scale = max(1.0, float(user32.GetDpiForWindow(hwnd) or 96) / 96.0)
+                except Exception:
+                    dpi_scale = 1.0
+
+                min_w = int(680 * dpi_scale)
+                min_h = int(560 * dpi_scale)
+                start_pt = wintypes.POINT()
+                start_rc = wintypes.RECT()
+                if not user32.GetCursorPos(ctypes.byref(start_pt)) or not user32.GetWindowRect(hwnd, ctypes.byref(start_rc)):
+                    return
+
+                s_left, s_top, s_right, s_bottom = int(start_rc.left), int(start_rc.top), int(start_rc.right), int(start_rc.bottom)
+                last_geom = (s_left, s_top, s_right - s_left, s_bottom - s_top)
+                VK_LBUTTON = 0x01
+                SWP_NOZORDER = 0x0004
+                SWP_NOACTIVATE = 0x0010
+
+                while (user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0:
+                    cur_pt = wintypes.POINT()
+                    if not user32.GetCursorPos(ctypes.byref(cur_pt)):
+                        break
+                    dx = int(cur_pt.x) - int(start_pt.x)
+                    dy = int(cur_pt.y) - int(start_pt.y)
+
+                    nl, nt, nr, nb = s_left, s_top, s_right, s_bottom
+                    if "left" in edge_name:
+                        nl = min(s_right - min_w, s_left + dx)
+                    if "right" in edge_name:
+                        nr = max(s_left + min_w, s_right + dx)
+                    if "top" in edge_name:
+                        nt = min(s_bottom - min_h, s_top + dy)
+                    if "bottom" in edge_name:
+                        nb = max(s_top + min_h, s_bottom + dy)
+
+                    geom = (nl, nt, nr - nl, nb - nt)
+                    if geom != last_geom:
+                        user32.SetWindowPos(hwnd, 0, geom[0], geom[1], geom[2], geom[3], SWP_NOZORDER | SWP_NOACTIVATE)
+                        last_geom = geom
+                    time.sleep(0.008)
+
+                self._restore_rect = last_geom
+            except Exception as exc:
+                _log.debug(f"start_window_resize loop stopped: {exc}")
+            finally:
+                self._resize_active = False
+
+        threading.Thread(target=_resize_loop, daemon=True, name="WinResize").start()
+        return {"ok": True}
+
+    def close_window(self):
+        """Close the main desktop window cleanly (respecting active YouTube browser window)."""
+        if getattr(self, "_youtube_browser_win", None) is not None and self._window:
+            try:
+                self._main_hidden_by_user = True
+                self._window.hide()
+                return {"ok": True, "hidden": True}
+            except Exception:
+                pass
+        try:
+            self._scheduler_stop.set()
+        except Exception:
+            pass
+        if getattr(self, "_sniffer_win", None) is not None:
+            try:
+                self._sniffer_win.destroy()
+            except Exception:
+                pass
+        try:
+            if self._window:
+                self._window.destroy()
+        except Exception:
+            pass
+        return {"ok": True}
 
     def get_app_info(self):
         try:
@@ -6870,10 +7195,12 @@ def main():
     window = webview.create_window(
         title='SDN',
         url=html_file,
-        width=1060,
-        height=730,
-        min_size=(640, 560),
+        width=1080,
+        height=740,
+        min_size=(680, 560),
         resizable=True,
+        frameless=True,
+        easy_drag=False,
         background_color=initial_bg,
         js_api=api
     )
@@ -6882,10 +7209,11 @@ def main():
     def _sync_main_frame():
         is_light_now = bool(getattr(api, '_light_theme', False))
         apply_windows_frame_theme(window, is_light=is_light_now)
+        _configure_frameless_window_win32(window, is_maximized=bool(getattr(api, '_is_maximized', False)))
 
     def _on_main_shown():
         _sync_main_frame()
-        # Re-apply briefly after first DWM composition pass so Windows 10 paints dark immediately
+        # Re-apply briefly after first DWM composition pass so Windows 10/11 frame & shadow lock in cleanly
         def _delayed_repaint():
             time.sleep(0.18)
             _sync_main_frame()
