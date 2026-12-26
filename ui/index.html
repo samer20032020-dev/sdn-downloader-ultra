@@ -1861,7 +1861,47 @@ body.light-theme .prog-pct-readout { color: var(--primary); }
 .lumina-drop-sub { display: block; font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
 
 .section-hdr { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
-.section-hdr h3 { font-size: 0.82rem; font-weight: 700; color: var(--text-sub); display: flex; align-items: center; gap: 7px; letter-spacing: 0.1px; }
+.section-hdr h3 { font-size: 0.82rem; font-weight: 700; color: var(--text-sub); display: flex; align-items: center; gap: 7px; letter-spacing: 0.1px; margin: 0; }
+.recent-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  color: var(--text-sub);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.recent-collapse-toggle:hover {
+  color: var(--text-main);
+  background: rgba(148, 163, 184, 0.08);
+}
+.recent-collapse-toggle:hover h3 { color: var(--text-main); }
+.recent-collapse-arrow {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-soft);
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.64rem;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.recent-collapse-toggle:hover .recent-collapse-arrow {
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+.lumina-recent-wrap.is-collapsed .recent-collapse-arrow {
+  transform: rotate(90deg);
+}
+.lumina-recent-wrap.is-collapsed #recentList {
+  display: none !important;
+}
 .link-all {
   font-size: 0.78rem;
   color: var(--text-sub);
@@ -2015,6 +2055,12 @@ body.light-theme .clean-empty-icon { color: var(--primary); box-shadow: 0 6px 16
 
 .item-details { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .item-title { font-size: 0.86rem; font-weight: 700; color: var(--text-main); word-break: break-word; line-height: 1.4; }
+.recent-card-item .item-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .item-meta { font-size: 0.74rem; color: var(--muted); }
 
 .open-folder-btn {
@@ -4036,7 +4082,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.143</span>
+          <span id="updateHeaderTxt">v1.0.144</span>
         </button>
       </div>
     </header>
@@ -4217,10 +4263,13 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
           </div>
 
           <!-- FRAMELESS RECENT ACTIVITY STRIP -->
-          <div class="lumina-recent-wrap">
+          <div class="lumina-recent-wrap" id="recentSectionWrap">
             <section class="soft-panel-box">
               <div class="section-hdr">
-                <h3>التحميلات الأخيرة</h3>
+                <button type="button" class="recent-collapse-toggle" id="recentCollapseBtn" onclick="toggleRecentDownloads()" aria-expanded="true" title="إخفاء أو إظهار التحميلات الأخيرة">
+                  <h3>التحميلات الأخيرة</h3>
+                  <span class="recent-collapse-arrow" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
+                </button>
                 <span class="link-all" id="viewAllBtn">عرض السجل <i class="fas fa-chevron-left" style="font-size:0.65rem;"></i></span>
               </div>
               <div class="recent-cards-list" id="recentList">
@@ -4430,7 +4479,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.143</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.144</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -8090,6 +8139,26 @@ function refreshHistoryUI() {
 }
 window.refreshHistoryUI = refreshHistoryUI;
 
+function applyRecentCollapsedState(collapsed) {
+  const wrap = document.getElementById('recentSectionWrap');
+  const btn = document.getElementById('recentCollapseBtn');
+  const isCol = Boolean(collapsed);
+  wrap?.classList.toggle('is-collapsed', isCol);
+  if (btn) {
+    btn.setAttribute('aria-expanded', isCol ? 'false' : 'true');
+    btn.title = isCol ? 'إظهار التحميلات الأخيرة' : 'إخفاء التحميلات الأخيرة';
+  }
+}
+
+function toggleRecentDownloads() {
+  const wrap = document.getElementById('recentSectionWrap');
+  const next = !wrap?.classList.contains('is-collapsed');
+  setPref('recentCollapsed', next);
+  applyRecentCollapsedState(next);
+}
+window.toggleRecentDownloads = toggleRecentDownloads;
+applyRecentCollapsedState(getPref('recentCollapsed', false));
+
 window.addEventListener('focus', () => {
   refreshHistoryUI();
   refreshAudioPlaylist();
@@ -8189,7 +8258,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.143';
+let CURRENT_VERSION = '1.0.144';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

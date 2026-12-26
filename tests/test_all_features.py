@@ -527,6 +527,9 @@ class TestAllSDNFeatures(unittest.TestCase):
         self.assertIn("save_audio_library_state", ui_html)
         self.assertIn("_pollDesktopBridgeReady", ui_html)
         self.assertIn("history-moved-badge", ui_html)
+        # Verify Recent Downloads collapsible arrow toggle
+        self.assertIn('id="recentCollapseBtn"', ui_html)
+        self.assertIn("function toggleRecentDownloads()", ui_html)
 
         main_src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
         self.assertNotIn("frameless=True", main_src)
