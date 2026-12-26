@@ -514,6 +514,35 @@ class TestAllSDNFeatures(unittest.TestCase):
         ui_html = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn("set_window_theme", ui_html)
 
+        # Verify pre-show pywebview BrowserForm.update_title_bar_theme hook works
+        import types
+        import webview as _webview
+
+        class DummyForm:
+            def update_title_bar_theme(self):
+                raise AssertionError("Original OS light-theme method should have been replaced")
+
+        dummy_gui = types.SimpleNamespace(BrowserView=types.SimpleNamespace(BrowserForm=DummyForm))
+        orig_init = _webview.initialize
+        guilib_mod = sys.modules.get("webview.guilib")
+        orig_guilib_init = getattr(guilib_mod, "initialize", None) if guilib_mod is not None else None
+        try:
+            _webview.initialize = lambda *a, **kw: dummy_gui
+            self.assertTrue(main._install_pywebview_frame_theme_hook(lambda: False))
+            gui_out = _webview.initialize()
+            self.assertIs(gui_out, dummy_gui)
+            self.assertTrue(getattr(DummyForm, "_sdn_class_theme_hooked", False))
+            hooked_calls = []
+            with mock.patch.object(main, "apply_windows_frame_theme", side_effect=lambda w, is_light=False: hooked_calls.append((w, is_light)) or True):
+                form = DummyForm()
+                form.pywebview_window = "MAIN_WIN"
+                form.update_title_bar_theme()
+            self.assertEqual(hooked_calls, [("MAIN_WIN", False)])
+        finally:
+            _webview.initialize = orig_init
+            if guilib_mod is not None and orig_guilib_init is not None:
+                guilib_mod.initialize = orig_guilib_init
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

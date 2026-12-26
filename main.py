@@ -211,7 +211,11 @@ def apply_windows_frame_theme(window, is_light=False):
         # 3) Keep pywebview's own native theme hook synced to SDN instead of OS AppsUseLightTheme
         native = getattr(window, "native", None)
         if native is not None:
-            if hasattr(native, "update_title_bar_theme") and not getattr(native, "_sdn_theme_hooked", False):
+            if (
+                hasattr(native, "update_title_bar_theme")
+                and not getattr(native, "_sdn_theme_hooked", False)
+                and not getattr(type(native), "_sdn_class_theme_hooked", False)
+            ):
                 try:
                     native._sdn_theme_hooked = True
                     native.update_title_bar_theme = lambda _w=window: apply_windows_frame_theme(
@@ -279,6 +283,59 @@ def apply_windows_frame_theme(window, is_light=False):
         _log.debug(f"apply_windows_frame_theme skipped: {exc}")
 
     return applied
+
+
+def _install_pywebview_frame_theme_hook(get_is_light_fn):
+    """Hook pywebview WinForms BrowserForm.update_title_bar_theme BEFORE any window is shown.
+
+    On Windows 10 (builds 19041-19045), DWMWA_USE_IMMERSIVE_DARK_MODE must be applied
+    inside BrowserForm.__init__ BEFORE Form.Show() so Windows 10 draws the dark title bar
+    immediately on frame 0 even when OS AppsUseLightTheme=1.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        guilib_mod = sys.modules.get("webview.guilib")
+        orig_init = getattr(webview, "initialize", None)
+        if orig_init is None and guilib_mod is not None:
+            orig_init = getattr(guilib_mod, "initialize", None)
+        if not callable(orig_init):
+            return False
+
+        if getattr(orig_init, "_sdn_theme_wrapped", False):
+            orig_init._sdn_get_is_light = get_is_light_fn
+            return True
+
+        def _wrapped_initialize(*args, **kwargs):
+            gui = orig_init(*args, **kwargs)
+            try:
+                browser_view = getattr(gui, "BrowserView", None)
+                browser_form = getattr(browser_view, "BrowserForm", None) if browser_view else None
+                if browser_form is not None and not getattr(browser_form, "_sdn_class_theme_hooked", False):
+                    browser_form._sdn_class_theme_hooked = True
+
+                    def _sdn_update_title_bar_theme(form_self):
+                        try:
+                            win_obj = getattr(form_self, "pywebview_window", None)
+                            fn = getattr(_wrapped_initialize, "_sdn_get_is_light", get_is_light_fn)
+                            apply_windows_frame_theme(win_obj, is_light=bool(fn()))
+                        except Exception:
+                            pass
+
+                    browser_form.update_title_bar_theme = _sdn_update_title_bar_theme
+            except Exception as hook_exc:
+                _log.debug(f"Could not hook BrowserForm.update_title_bar_theme: {hook_exc}")
+            return gui
+
+        _wrapped_initialize._sdn_theme_wrapped = True
+        _wrapped_initialize._sdn_get_is_light = get_is_light_fn
+        webview.initialize = _wrapped_initialize
+        if guilib_mod is not None and hasattr(guilib_mod, "initialize"):
+            guilib_mod.initialize = _wrapped_initialize
+        return True
+    except Exception as exc:
+        _log.debug(f"_install_pywebview_frame_theme_hook skipped: {exc}")
+        return False
 
 
 def _clean_playlist_title(raw_title, max_len=48, for_folder=False):
@@ -6867,6 +6924,7 @@ def main():
     os.makedirs(user_data_dir, exist_ok=True)
     _purge_stale_webview_http_cache(user_data_dir, CURRENT_APP_VERSION)
     os.environ['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = '--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist'
+    _install_pywebview_frame_theme_hook(lambda: bool(getattr(api, '_light_theme', False)))
     _log.info(f"App ready in {time.time() - api._startup_time:.2f}s - starting WebView with persistent storage: {user_data_dir}")
     webview.start(debug=False, private_mode=False, storage_path=user_data_dir)
 
