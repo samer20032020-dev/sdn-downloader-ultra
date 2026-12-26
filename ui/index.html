@@ -18,41 +18,41 @@
    ========================================================================== */
 :root {
   color-scheme: dark;
-  --bg: #111317;
-  --bg-2: #111317;
-  --sidebar-bg: #16181F;
-  --card-bg: #171A21;
-  --card-bg-hover: #1D212A;
-  --surface-soft: #1C2029;
-  --surface-strong: #252A36;
-  --input-bg: #0E1014;
-  --modal-bg: #181B22;
-  --card-border: rgba(255, 255, 255, 0.075);
-  --border-subtle: rgba(255, 255, 255, 0.055);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --bg: #0D1118;
+  --bg-2: #0D1118;
+  --sidebar-bg: #111621;
+  --card-bg: #141A26;
+  --card-bg-hover: #192131;
+  --surface-soft: #182030;
+  --surface-strong: #202B40;
+  --input-bg: #0C1018;
+  --modal-bg: #141B27;
+  --card-border: rgba(148, 163, 184, 0.11);
+  --border-subtle: rgba(148, 163, 184, 0.075);
+  --border-strong: rgba(148, 163, 184, 0.21);
+  --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   --primary: #3B82F6;
   --primary-bright: #60A5FA;
   --primary-deep: #2563EB;
-  --primary-soft: rgba(59, 130, 246, 0.11);
-  --primary-border: rgba(59, 130, 246, 0.26);
+  --primary-soft: rgba(59, 130, 246, 0.12);
+  --primary-border: rgba(59, 130, 246, 0.28);
   --primary-ring: rgba(59, 130, 246, 0.22);
   --accent: #38BDF8;
   --green: #22C55E;
-  --green-soft: rgba(34, 197, 94, 0.10);
-  --green-border: rgba(34, 197, 94, 0.24);
-  --amber: #EAB308;
-  --amber-soft: rgba(234, 179, 8, 0.10);
-  --amber-border: rgba(234, 179, 8, 0.24);
+  --green-soft: rgba(34, 197, 94, 0.11);
+  --green-border: rgba(34, 197, 94, 0.25);
+  --amber: #F59E0B;
+  --amber-soft: rgba(245, 158, 11, 0.11);
+  --amber-border: rgba(245, 158, 11, 0.25);
   --red: #EF4444;
-  --red-soft: rgba(239, 68, 68, 0.10);
-  --red-border: rgba(239, 68, 68, 0.24);
-  --text-main: #EDEDEF;
-  --text-sub: #8E95A5;
-  --muted: #626878;
-  --radius: 12px;
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --red-soft: rgba(239, 68, 68, 0.11);
+  --red-border: rgba(239, 68, 68, 0.25);
+  --text-main: #F1F5F9;
+  --text-sub: #94A3B8;
+  --muted: #64748B;
+  --radius: 13px;
+  --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.26);
+  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.44);
 }
 
 body.light-theme {
@@ -733,48 +733,73 @@ body.light-theme .sidebar-folder-ico { color: var(--primary); }
   padding-top: 4px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
+}
+.lumina-recent-wrap {
+  margin-top: 8px;
 }
 
 .stage-top-strip {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   padding: 0 2px;
+  flex-wrap: wrap;
 }
 .stage-greeting-group h1 {
-  font-size: 1.38rem;
+  font-size: 1.44rem;
   font-weight: 800;
-  letter-spacing: -0.3px;
-  line-height: 1.3;
+  letter-spacing: -0.35px;
+  line-height: 1.25;
   color: var(--text-main);
 }
 .stage-greeting-group p {
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   color: var(--text-sub);
   margin-top: 3px;
   font-weight: 500;
 }
-.stage-kbd-note {
+
+/* Segmented Platform Quick-Launch Rail (Right-balanced opposite title) */
+.platform-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--rim-highlight);
+  flex-shrink: 0;
+}
+.platform-rail-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  font-family: 'Outfit', 'Tajawal', sans-serif;
+  font-size: 0.77rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 600;
-  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.stage-kbd-note code {
-  font-family: 'Outfit', monospace;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-sub);
-  background: var(--surface-soft);
-  border: 1px solid var(--card-border);
-  border-radius: 5px;
-  padding: 2px 6px;
+.platform-rail-btn i { font-size: 0.82rem; transition: transform 0.15s ease; }
+.platform-rail-btn.brand-yt i { color: #F87171; }
+.platform-rail-btn.brand-tt i { color: var(--text-main); opacity: 0.85; }
+.platform-rail-btn.brand-ig i { color: #F472B6; }
+body.light-theme .platform-rail-btn.brand-yt i { color: #DC2626; }
+body.light-theme .platform-rail-btn.brand-ig i { color: #DB2777; }
+.platform-rail-btn:hover {
+  background: var(--surface-strong);
+  color: var(--text-main);
 }
+.platform-rail-btn:hover i { transform: scale(1.06); }
 
 .hero-status-pill {
   display: inline-flex;
@@ -800,89 +825,96 @@ body.light-theme .sidebar-folder-ico { color: var(--primary); }
 }
 
 /* ==========================================================================
-   UNIFIED COMMAND COMPOSER SURFACE (ZERO PILL SOUP, ZERO GLOW)
+   SINGLE-SURFACE SPOTLIGHT OMNIBAR + TACTILE UTILITY STRIP
+   Zero double-boxes, zero neon glow, precision industrial craft
    ========================================================================== */
 .azure-command-card {
   position: relative;
-  border-radius: 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--shadow-soft), var(--rim-highlight);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  transition: border-color 0.18s ease;
-}
-.azure-command-card:focus-within {
-  border-color: var(--border-strong);
-}
-
-.composer-input-zone {
-  padding: 14px 14px 12px;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .master-input-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px 5px 5px;
-  border-radius: 10px;
-  background: var(--input-bg);
-  border: 1px solid var(--card-border);
-  transition: border-color 0.16s ease;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #171F2E 0%, #131A26 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  transition: border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+}
+.master-input-bar:hover {
+  border-color: rgba(148, 163, 184, 0.25);
 }
 .master-input-bar:focus-within {
-  border-color: var(--primary);
+  border-color: rgba(59, 130, 246, 0.72);
+  box-shadow: 0 0 0 3.5px rgba(59, 130, 246, 0.13), 0 16px 36px -12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+body.light-theme .master-input-bar {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+body.light-theme .master-input-bar:hover {
+  border-color: rgba(15, 23, 42, 0.18);
 }
 body.light-theme .master-input-bar:focus-within {
   background: #FFFFFF;
+  border-color: rgba(37, 99, 235, 0.65);
+  box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.11), 0 10px 28px -10px rgba(15, 23, 42, 0.12);
 }
 
 .cmd-input-prefix {
-  color: var(--muted);
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(59, 130, 246, 0.16);
+  color: var(--primary-bright);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
-  width: 26px;
   flex-shrink: 0;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-
-.master-paste-btn {
-  height: 38px;
-  padding: 0 13px;
-  border-radius: 8px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-soft);
-  color: var(--text-main);
-  font-size: 0.81rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.14s ease, border-color 0.14s ease;
+.master-input-bar:focus-within .cmd-input-prefix {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.34);
 }
-.master-paste-btn:hover { background: var(--surface-strong); border-color: var(--border-strong); }
+body.light-theme .cmd-input-prefix { color: var(--primary); }
 
-.master-input-field { flex: 1; min-width: 0; }
+.master-input-field { flex: 1; min-width: 0; padding: 0 4px; }
 .master-input-field input {
   width: 100%;
   border: none;
   outline: none;
   background: transparent;
   color: var(--text-main);
-  font-size: 0.93rem;
+  font-size: 0.96rem;
   font-weight: 500;
-  padding: 8px 4px;
+  padding: 10px 4px;
 }
 .master-input-field input::placeholder { color: var(--muted); }
+.master-input-field input:placeholder-shown {
+  direction: rtl;
+  text-align: right;
+}
 
+/* Contextual clear button — only visible when input contains text */
 .master-clear-btn {
-  width: 30px;
+  width: 0;
   height: 30px;
-  border-radius: 7px;
+  padding: 0;
+  margin: 0;
+  border-radius: 8px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -890,83 +922,178 @@ body.light-theme .master-input-bar:focus-within {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease, color 0.14s ease;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  flex-shrink: 0;
+  transition: width 0.16s ease, opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.master-input-bar.has-value .master-clear-btn {
+  width: 30px;
+  opacity: 1;
+  pointer-events: auto;
 }
 .master-clear-btn:hover { color: var(--text-main); background: var(--surface-soft); }
 
+.omnibar-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.master-paste-btn {
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.master-paste-btn:hover {
+  background: var(--surface-soft);
+  border-color: var(--card-border);
+  color: var(--text-main);
+}
+.paste-kbd-hint {
+  font-family: 'Outfit', monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 2px 5px;
+  line-height: 1.1;
+}
+
 .master-fetch-btn {
-  height: 38px;
-  padding: 0 22px;
-  border-radius: 8px;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 11px;
   border: none;
-  background: var(--primary);
+  background: linear-gradient(180deg, #4B91FF 0%, #2563EB 100%);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
   color: #ffffff;
-  font-size: 0.87rem;
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.14s ease, transform 0.1s ease;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
-.master-fetch-btn:hover { background: var(--primary-deep); }
-.master-fetch-btn:active { transform: scale(0.985); }
-.master-fetch-btn:disabled { opacity: 0.55; cursor: wait; }
+.master-fetch-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.master-fetch-btn:active { transform: translateY(1px) scale(0.99); }
+.master-fetch-btn:disabled { opacity: 0.58; cursor: wait; filter: none; }
 
+/* Tactile 3-Tile Workflow Strip directly beneath the Spotlight Omnibar */
 .command-foot-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
   gap: 10px;
-  padding: 9px 14px;
-  border-top: 1px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.12);
-  flex-wrap: wrap;
-}
-body.light-theme .command-foot-row {
-  background: #FAFBFC;
-}
-.platform-dock-pills {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-.dock-group-left {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-
-.plat-mini-pill {
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid transparent;
+  padding: 0;
+  border: none;
   background: transparent;
-  color: var(--text-sub);
-  font-size: 0.77rem;
-  font-weight: 600;
+}
+.utility-action-tile {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-soft), var(--rim-highlight);
+  cursor: pointer;
+  text-align: right;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.utility-action-tile:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.utility-action-tile:active { transform: translateY(0); }
+.utility-tile-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  justify-content: center;
+  font-size: 0.88rem;
+  flex-shrink: 0;
 }
-.plat-mini-pill i { font-size: 0.8rem; opacity: 0.75; transition: opacity 0.14s ease, color 0.14s ease; }
-.plat-mini-pill:hover {
+.utility-tile-ico.blue {
+  background: var(--primary-soft);
+  color: var(--primary-bright);
+  border: 1px solid rgba(59, 130, 246, 0.18);
+}
+.utility-tile-ico.green {
+  background: var(--green-soft);
+  color: #4ADE80;
+  border: 1px solid rgba(34, 197, 94, 0.18);
+}
+.utility-tile-ico.amber {
+  background: var(--amber-soft);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.18);
+}
+body.light-theme .utility-tile-ico.blue { color: var(--primary); }
+body.light-theme .utility-tile-ico.green { color: var(--green); }
+body.light-theme .utility-tile-ico.amber { color: var(--amber); }
+
+.utility-tile-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.utility-tile-title {
+  font-size: 0.83rem;
+  font-weight: 700;
   color: var(--text-main);
-  background: var(--surface-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.plat-mini-pill:hover i { opacity: 1; }
-.plat-mini-pill.brand-yt:hover i { color: #EF4444; }
-.plat-mini-pill.brand-ig:hover i { color: #EC4899; }
-.plat-mini-pill.brand-ext:hover i { color: var(--primary-bright); }
-.plat-mini-pill.brand-batch:hover i { color: var(--green); }
-.plat-mini-pill.brand-queue:hover i { color: var(--amber); }
+.utility-tile-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.utility-tile-arrow {
+  font-size: 0.64rem;
+  color: var(--muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, opacity 0.16s ease, color 0.16s ease;
+}
+.utility-action-tile:hover .utility-tile-arrow {
+  opacity: 1;
+  color: var(--text-sub);
+  transform: translateX(-2px);
+}
 
 .command-shortcut-hint {
   display: inline-flex;
@@ -3161,11 +3288,15 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
   .compact-mobile-bar { display: flex; }
   .bottom-nav { display: flex; }
   .main-content { padding: 16px 14px 72px; }
-  .master-input-bar { flex-wrap: wrap; }
-  .master-input-field { flex: 1 1 calc(100% - 48px); order: 1; }
+  .master-input-bar { flex-wrap: wrap; min-height: 0; padding: 10px; }
+  .master-input-field { flex: 1 1 calc(100% - 86px); order: 1; }
   .master-clear-btn { order: 2; }
-  .master-paste-btn { order: 3; flex: 1; justify-content: center; }
+  .omnibar-sep, .paste-kbd-hint { display: none; }
+  .master-paste-btn { order: 3; flex: 1; justify-content: center; background: var(--surface-soft); border-color: var(--card-border); }
   .master-fetch-btn { order: 4; flex: 1.4; }
+  .command-foot-row { flex-direction: column; }
+  .platform-rail { width: 100%; justify-content: space-between; }
+  .platform-rail-btn { flex: 1; justify-content: center; }
   .trim-fields-grid, .magic-grid { grid-template-columns: 1fr; }
 }
 
@@ -3411,7 +3542,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.126</span>
+          <span id="updateHeaderTxt">v1.0.127</span>
         </button>
         <div class="hero-status-pill" title="محرك التحميل جاهز لاستقبال الروابط">
           <span class="hero-live-dot" aria-hidden="true"></span>
@@ -3434,44 +3565,61 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 
           <div class="stage-top-strip">
             <div class="stage-greeting-group">
-              <h1 id="azureGreeting">التنزيلات</h1>
-              <p>ألصق رابط فيديو أو صوت أو قائمة تشغيل للبدء</p>
+              <h1 id="azureGreeting">التنزيل السريع</h1>
+              <p>فيديو 4K، صوت MP3، أو قوائم تشغيل كاملة بأعلى دقة متاحة</p>
             </div>
-            <div class="stage-kbd-note" aria-hidden="true">
-              <span>لصق سريع</span>
-              <code dir="ltr">Ctrl + V</code>
+            <div class="platform-rail" role="group" aria-label="تصفح المنصات">
+              <button type="button" class="platform-rail-btn brand-yt" onclick="openYouTubeBrowser('https://www.youtube.com')"><i class="fab fa-youtube"></i><span>YouTube</span></button>
+              <button type="button" class="platform-rail-btn brand-tt" onclick="openYouTubeBrowser('https://www.tiktok.com')"><i class="fab fa-tiktok"></i><span>TikTok</span></button>
+              <button type="button" class="platform-rail-btn brand-ig" onclick="openYouTubeBrowser('https://www.instagram.com')"><i class="fab fa-instagram"></i><span>Instagram</span></button>
             </div>
           </div>
 
-          <!-- Unified Native Command Composer -->
+          <!-- Single-Surface Spotlight Omnibar + Tactile Workflow Strip -->
           <section class="azure-command-card">
-            <div class="composer-input-zone">
-              <div class="master-input-bar">
-                <span class="cmd-input-prefix" aria-hidden="true"><i class="fas fa-link"></i></span>
-                <div class="master-input-field">
-                  <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط الفيديو أو الصوت أو قائمة التشغيل هنا..." autocomplete="off" spellcheck="false">
-                </div>
-                <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
-                <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة (Ctrl+V)">
-                  <i class="fas fa-clipboard"></i><span>لصق</span>
-                </button>
-                <button id="fetchBtn" class="master-fetch-btn" type="button">
-                  <i class="fas fa-arrow-down"></i><span id="fetchTxt">تنزيل</span>
-                </button>
+            <div class="master-input-bar" id="masterInputBar">
+              <span class="cmd-input-prefix" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </span>
+              <div class="master-input-field">
+                <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط فيديو، صوت، أو قائمة تشغيل هنا" autocomplete="off" spellcheck="false">
               </div>
+              <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
+              <span class="omnibar-sep" aria-hidden="true"></span>
+              <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة (Ctrl+V)">
+                <i class="fas fa-clipboard"></i><span>لصق</span><kbd class="paste-kbd-hint" dir="ltr">Ctrl+V</kbd>
+              </button>
+              <button id="fetchBtn" class="master-fetch-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.75H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span id="fetchTxt">تنزيل</span>
+              </button>
             </div>
 
             <div class="command-foot-row" id="heroSection">
-              <div class="platform-dock-pills">
-                <button type="button" class="plat-mini-pill brand-yt" onclick="openYouTubeBrowser('https://www.youtube.com')"><i class="fab fa-youtube"></i> YouTube</button>
-                <button type="button" class="plat-mini-pill" onclick="openYouTubeBrowser('https://www.tiktok.com')"><i class="fab fa-tiktok"></i> TikTok</button>
-                <button type="button" class="plat-mini-pill brand-ig" onclick="openYouTubeBrowser('https://www.instagram.com')"><i class="fab fa-instagram"></i> Instagram</button>
-              </div>
-              <div class="dock-group-left">
-                <button type="button" class="plat-mini-pill brand-ext" onclick="openExtensionGuideModal()"><i class="fab fa-chrome"></i> إضافة المتصفح</button>
-                <button type="button" class="plat-mini-pill brand-batch" onclick="openPcBatchModal()"><i class="fas fa-layer-group"></i> دفعة روابط</button>
-                <button type="button" class="plat-mini-pill brand-queue" onclick="openPcQueueModal()"><i class="fas fa-clock"></i> الطابور</button>
-              </div>
+              <button type="button" class="utility-action-tile" onclick="openExtensionGuideModal()">
+                <span class="utility-tile-ico blue" aria-hidden="true"><i class="fab fa-chrome"></i></span>
+                <span class="utility-tile-copy">
+                  <span class="utility-tile-title">إضافة المتصفح</span>
+                  <span class="utility-tile-sub">التقاط تلقائي من Chrome و Edge</span>
+                </span>
+                <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="utility-action-tile" onclick="openPcBatchModal()">
+                <span class="utility-tile-ico green" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+                <span class="utility-tile-copy">
+                  <span class="utility-tile-title">دفعة روابط</span>
+                  <span class="utility-tile-sub">استيراد عدة روابط أو ملف TXT</span>
+                </span>
+                <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="utility-action-tile" onclick="openPcQueueModal()">
+                <span class="utility-tile-ico amber" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                <span class="utility-tile-copy">
+                  <span class="utility-tile-title">الطابور والجدولة</span>
+                  <span class="utility-tile-sub">إدارة المهام وتحديد وقت التحميل</span>
+                </span>
+                <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
+              </button>
             </div>
           </section>
 
@@ -3759,7 +3907,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.126</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.127</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4289,6 +4437,7 @@ window.onBrowserQuickDownload = function(url, quality, mode) {
   const urlInp = document.getElementById('urlInp');
   if (urlInp) {
     urlInp.value = cleanUrl;
+    if (typeof syncUrlInputState === 'function') syncUrlInputState();
     if (typeof switchMainView === 'function') switchMainView('viewHome');
     window._sdnAutoStart = {
       quality: targetQuality,
@@ -5437,6 +5586,14 @@ document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
   toast('تم مسح سجل التنزيلات بنجاح', 'success');
 });
 
+/* ── Contextual Clear Button Visibility ── */
+function syncUrlInputState() {
+  const inp = document.getElementById('urlInp');
+  const bar = document.getElementById('masterInputBar');
+  if (bar && inp) bar.classList.toggle('has-value', Boolean(inp.value && inp.value.trim().length > 0));
+}
+document.getElementById('urlInp')?.addEventListener('input', syncUrlInputState);
+
 /* ── Clear Input Button ── */
 document.getElementById('clearBtn')?.addEventListener('click', () => {
   resetFetchState(true);
@@ -5444,6 +5601,7 @@ document.getElementById('clearBtn')?.addEventListener('click', () => {
   gOpt = null;
   const urlInp = document.getElementById('urlInp');
   if (urlInp) urlInp.value = '';
+  syncUrlInputState();
   document.getElementById('mediaCard')?.classList.remove('active');
   const hero = document.getElementById('heroSection');
   if (hero) hero.style.display = 'flex';
@@ -5464,6 +5622,7 @@ document.getElementById('pasteBtn')?.addEventListener('click', async () => {
       if (t) {
         resetFetchState(true);
         document.getElementById('urlInp').value = t;
+        syncUrlInputState();
         doFetch();
       }
     });
@@ -5473,6 +5632,7 @@ document.getElementById('pasteBtn')?.addEventListener('click', async () => {
       if (text) {
         resetFetchState(true);
         document.getElementById('urlInp').value = text;
+        syncUrlInputState();
         doFetch();
       }
     } catch (_) {
@@ -7231,7 +7391,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.126';
+let CURRENT_VERSION = '1.0.127';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
