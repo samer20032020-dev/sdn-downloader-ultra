@@ -265,7 +265,7 @@ public class MainActivity extends BridgeActivity {
         runOnUiThread(() -> {
             try {
                 if (getWindow() == null) return;
-                int bgColor = isDark ? Color.parseColor("#0E1525") : Color.parseColor("#F3F7FD");
+                int bgColor = isDark ? Color.parseColor("#07090E") : Color.parseColor("#F2F4F8");
                 getWindow().setStatusBarColor(bgColor);
                 getWindow().setNavigationBarColor(bgColor);
                 View decor = getWindow().getDecorView();
@@ -286,7 +286,7 @@ public class MainActivity extends BridgeActivity {
     private void setupAndroidBridge() {
         runOnUiThread(() -> {
             if (!bridgeAttached && bridge != null && bridge.getWebView() != null) {
-                bridge.getWebView().setBackgroundColor(Color.parseColor("#0E1525"));
+                bridge.getWebView().setBackgroundColor(Color.parseColor("#07090E"));
                 bridge.getWebView().getSettings().setAllowFileAccess(false);
                 bridge.getWebView().getSettings().setAllowContentAccess(true);
                 bridge.getWebView().addJavascriptInterface(new AndroidBridge(), "androidInterface");
