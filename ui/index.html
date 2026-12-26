@@ -152,8 +152,8 @@ html, body {
 }
 
 .workspace-top-bar {
-  height: 50px;
-  padding: 0 20px 0 0;
+  height: 52px;
+  padding: 0 22px;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: stretch;
@@ -162,36 +162,7 @@ html, body {
   border-bottom: 1px solid var(--card-border);
   flex-shrink: 0;
   z-index: 12;
-  user-select: none;
-  -webkit-user-select: none;
 }
-
-/* Frameless Native Window Outer Hairline & Edge Resize Handles */
-body:not(.window-maximized)::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 99990;
-  border: 1px solid rgba(148, 163, 184, 0.17);
-}
-body.light-theme:not(.window-maximized)::after {
-  border-color: rgba(15, 23, 42, 0.13);
-}
-.win-resize-edge {
-  position: fixed;
-  z-index: 99995;
-  background: transparent;
-  user-select: none;
-}
-body.window-maximized .win-resize-edge { display: none; }
-.win-resize-edge[data-edge="top"] { top: 0; left: 138px; right: 12px; height: 4px; cursor: ns-resize; }
-.win-resize-edge[data-edge="bottom"] { bottom: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
-.win-resize-edge[data-edge="left"] { left: 0; top: 52px; bottom: 10px; width: 5px; cursor: ew-resize; }
-.win-resize-edge[data-edge="right"] { right: 0; top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
-.win-resize-edge[data-edge="top-right"] { top: 0; right: 0; width: 10px; height: 10px; cursor: nesw-resize; }
-.win-resize-edge[data-edge="bottom-left"] { bottom: 0; left: 0; width: 11px; height: 11px; cursor: nesw-resize; }
-.win-resize-edge[data-edge="bottom-right"] { bottom: 0; right: 0; width: 11px; height: 11px; cursor: nwse-resize; }
 
 .topbar-right-grp {
   display: flex;
@@ -293,57 +264,10 @@ body.light-theme .top-seg-btn.active .top-seg-count { color: var(--primary); }
 
 .topbar-left-grp {
   display: flex;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 8px;
-  min-width: 0;
-  height: 100%;
-}
-
-.win-caption-controls {
-  display: inline-flex;
-  align-items: stretch;
-  height: 100%;
-  flex-shrink: 0;
-}
-.win-ctrl-btn {
-  width: 44px;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-sub);
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.win-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-main);
-}
-.win-ctrl-btn:active {
-  background: rgba(255, 255, 255, 0.13);
-}
-body.light-theme .win-ctrl-btn:hover {
-  background: rgba(15, 23, 42, 0.065);
-  color: var(--text-main);
-}
-body.light-theme .win-ctrl-btn:active {
-  background: rgba(15, 23, 42, 0.11);
-}
-.win-ctrl-btn.win-ctrl-close:hover {
-  background: #E81123;
-  color: #FFFFFF;
-}
-.win-ctrl-btn.win-ctrl-close:active {
-  background: #C50F1F;
-  color: #FFFFFF;
-}
-.win-ctrl-btn svg {
-  display: block;
-  pointer-events: none;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
 }
 
 .topbar-folder-chip {
@@ -2497,183 +2421,567 @@ body.light-theme .row-icon { color: var(--primary); }
 .adv-panel-body.open { display: flex; animation: fadeSlide 0.2s ease; }
 
 /* ==========================================================================
-   AUDIO PLAYER (#viewMusicPlayer) — SPOTIFY × LARK PLAYER × MAZZIKA CRAFT
-   Calm, uncluttered editorial desktop player: Header + Flat Track Table +
-   Quiet Now-Playing Sidebar + Full-Width Docked Bottom Playback Bar
+   AUDIO SANCTUARY (#viewMusicPlayer) — SILK STUDIO (Apple Music × Tidal × Anghami)
+   Ultra-soft velvet surfaces, museum-grade album cover, floating borderless
+   transport controls, open uncluttered library, zero box-inside-box noise
    ========================================================================== */
 .music-panel {
-  max-width: 1120px;
+  max-width: 1080px;
   width: 100%;
   margin: 0 auto;
-  height: calc(100vh - 86px);
+  height: calc(100vh - 96px);
   min-height: 540px;
-  max-height: 760px;
-  gap: 14px;
-  flex-direction: column;
+  max-height: 720px;
+  gap: 28px;
 }
 .music-panel.active {
-  display: flex !important;
+  display: grid !important;
+  grid-template-columns: 364px minmax(0, 1fr);
+  align-items: stretch;
 }
 
-.eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
-.eq-bar { width: 2px; height: 4px; border-radius: 999px; background: var(--primary-bright); opacity: 0.32; transition: opacity 0.2s ease; }
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 11px; }
+.eq-bar { width: 2.5px; height: 4px; border-radius: 999px; background: var(--primary-bright); opacity: 0.3; transition: opacity 0.22s ease; }
 body.light-theme .eq-bar { background: var(--primary); }
 .eq-bars.playing .eq-bar { opacity: 1; }
-.eq-bars.playing .eq-bar:nth-child(1) { animation: eqBounce 0.55s ease-in-out infinite alternate; }
-.eq-bars.playing .eq-bar:nth-child(2) { animation: eqBounce 0.72s ease-in-out infinite alternate 0.14s; }
+.eq-bars.playing .eq-bar:nth-child(1) { animation: eqBounce 0.56s ease-in-out infinite alternate; }
+.eq-bars.playing .eq-bar:nth-child(2) { animation: eqBounce 0.74s ease-in-out infinite alternate 0.14s; }
 .eq-bars.playing .eq-bar:nth-child(3) { animation: eqBounce 0.62s ease-in-out infinite alternate 0.28s; }
-.eq-bars.playing .eq-bar:nth-child(4) { animation: eqBounce 0.80s ease-in-out infinite alternate 0.10s; }
+.eq-bars.playing .eq-bar:nth-child(4) { animation: eqBounce 0.82s ease-in-out infinite alternate 0.10s; }
 
-/* 1. CALM EDITORIAL PLAYLIST HEADER (Spotify / Mazzika Hero Strip) */
-.sp-header {
+/* RIGHT STAGE: Velvet Silk Listening Sanctuary */
+.studio-hero-deck {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background: linear-gradient(168deg, rgba(24, 33, 52, 0.82) 0%, rgba(14, 19, 31, 0.96) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.11);
+  box-shadow:
+    0 24px 56px -22px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 22px 18px;
+  gap: 14px;
+}
+body.light-theme .studio-hero-deck {
+  background: linear-gradient(168deg, #FFFFFF 0%, #F5F8FD 100%);
+  border-color: rgba(15, 23, 42, 0.075);
+  box-shadow:
+    0 22px 48px -20px rgba(15, 23, 42, 0.11),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.silk-deck-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.09) 0%, rgba(20, 26, 38, 0.92) 55%, var(--card-bg) 100%);
-  border: 1px solid var(--card-border);
-  flex-shrink: 0;
-  flex-wrap: wrap;
+  gap: 8px;
 }
-body.light-theme .sp-header {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.06) 0%, #FFFFFF 58%, #F8FAFC 100%);
-  border-color: var(--card-border);
+.silk-state-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  letter-spacing: 0.1px;
+}
+.silk-state-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.55;
+  transition: background 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease;
+}
+.studio-hero-deck.is-playing .silk-state-dot {
+  background: var(--primary-bright);
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.65);
+}
+body.light-theme .studio-hero-deck.is-playing .silk-state-dot {
+  background: var(--primary);
+}
+.silk-top-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  direction: ltr;
+}
+.silk-idx-txt {
+  font-family: 'Outfit', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.now-playing-fmt {
+  display: none;
+  font-family: 'Outfit', monospace;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.13);
+  color: var(--primary-bright);
+}
+body.light-theme .now-playing-fmt {
+  background: rgba(37, 99, 235, 0.09);
+  color: var(--primary);
 }
 
-.sp-header-identity {
+.studio-hero-main {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 16px;
-  min-width: 0;
+  gap: 14px;
 }
-.sp-hero-art {
-  width: 68px;
-  height: 68px;
-  border-radius: 13px;
-  background: linear-gradient(145deg, #2563EB 0%, #172554 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.55);
+
+/* Museum-Grade Soft-Edge Album Artwork */
+.silk-art-stage {
+  position: relative;
+  width: 194px;
+  height: 194px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #0F172A;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.34s ease, border-color 0.3s ease;
+}
+body.light-theme .silk-art-stage {
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 20px 40px -16px rgba(15, 23, 42, 0.24);
+}
+.silk-art-stage:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+.silk-art-stage.playing {
+  border-color: rgba(96, 165, 250, 0.24);
+  box-shadow: 0 26px 52px -16px rgba(29, 78, 216, 0.38);
+}
+body.light-theme .silk-art-stage.playing {
+  box-shadow: 0 24px 48px -16px rgba(37, 99, 235, 0.26);
+}
+.vinyl-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.silk-art-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 15, 26, 0.28);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.94);
-  font-size: 1.45rem;
-  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
-body.light-theme .sp-hero-art {
-  background: linear-gradient(145deg, #3B82F6 0%, #1D4ED8 100%);
-  box-shadow: 0 10px 22px -8px rgba(37, 99, 235, 0.35);
-}
-.sp-header-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.sp-eyebrow {
-  font-size: 0.69rem;
-  font-weight: 700;
-  color: var(--primary-bright);
-  letter-spacing: 0.2px;
-}
-body.light-theme .sp-eyebrow { color: var(--primary); }
-.sp-heading {
-  font-size: 1.38rem;
-  font-weight: 900;
-  letter-spacing: -0.35px;
-  line-height: 1.18;
-  color: var(--text-main);
-}
-.sp-meta-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--text-sub);
-  flex-wrap: wrap;
-}
-.sp-meta-dot {
-  width: 3px;
-  height: 3px;
+.silk-art-stage:hover .silk-art-overlay { opacity: 1; }
+.silk-art-pill {
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: var(--muted);
-  opacity: 0.7;
-}
-.sp-folder-link {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0F172A;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  font-size: 0.96rem;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.now-playing-meta {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  padding: 0 4px;
+}
+.now-playing-title {
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.38;
+  letter-spacing: -0.25px;
+  color: var(--text-main);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+}
+.now-playing-sub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-sub);
+  max-width: 100%;
+}
+.now-playing-sub span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Silky Scrubber & Floating Borderless Transport */
+.studio-transport-col {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.seek-inline-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  direction: ltr;
+}
+.seek-times-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.seek-time-txt {
+  font-family: 'Outfit', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.seek-bar,
+.volume-slider-sleek {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3.5px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--primary-bright) 0%,
+    var(--primary-bright) var(--pct, 0%),
+    rgba(148, 163, 184, 0.16) var(--pct, 0%),
+    rgba(148, 163, 184, 0.16) 100%
+  );
+  transition: height 0.16s ease;
+}
+body.light-theme .seek-bar,
+body.light-theme .volume-slider-sleek {
+  background: linear-gradient(
+    to right,
+    var(--primary) 0%,
+    var(--primary) var(--pct, 0%),
+    rgba(15, 23, 42, 0.10) var(--pct, 0%),
+    rgba(15, 23, 42, 0.10) 100%
+  );
+}
+.seek-bar:hover { height: 5px; }
+.seek-bar::-webkit-slider-thumb,
+.volume-slider-sleek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2px solid var(--primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34);
+  transition: transform 0.16s ease;
+}
+.seek-bar:hover::-webkit-slider-thumb,
+.volume-slider-sleek:hover::-webkit-slider-thumb {
+  transform: scale(1.24);
+}
+
+/* Pure Borderless Apple Music / Tidal Transport Row */
+.ctrl-buttons-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  direction: ltr;
+}
+.ctrl-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
   border: none;
   background: transparent;
   color: var(--text-sub);
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: color 0.14s ease, background 0.14s ease;
+  font-size: 0.9rem;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
-.sp-folder-link:hover {
-  color: var(--text-main);
-  background: var(--surface-soft);
-}
+.ctrl-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text-main); }
+body.light-theme .ctrl-btn:hover { background: rgba(15, 23, 42, 0.05); color: var(--text-main); }
+.ctrl-btn:active { transform: scale(0.9); }
+.ctrl-btn.active-mode { color: var(--primary-bright); background: rgba(59, 130, 246, 0.11); }
+body.light-theme .ctrl-btn.active-mode { color: var(--primary); background: rgba(37, 99, 235, 0.08); }
 
-.sp-header-controls {
+.ctrl-btn.big-play {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E8EEF8 100%);
+  color: #0B101B;
+  font-size: 1rem;
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.48), inset 0 1px 0 #FFFFFF;
+}
+.ctrl-btn.big-play:hover { transform: scale(1.06); background: #FFFFFF; color: #0B101B; }
+.ctrl-btn.big-play:active { transform: scale(0.94); }
+body.light-theme .ctrl-btn.big-play {
+  background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.34);
+}
+body.light-theme .ctrl-btn.big-play:hover { background: #0F172A; color: #FFFFFF; }
+
+.volume-inline-row {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  padding: 0 6px;
+  direction: ltr;
+}
+.vol-mute-ghost {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.78rem;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.vol-mute-ghost:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
+body.light-theme .vol-mute-ghost:hover { background: rgba(15, 23, 42, 0.05); }
+.vol-pct-txt {
+  font-family: 'Outfit', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 30px;
+  text-align: right;
+}
+
+/* Unified Segmented Silk Mood Track + Quiet Utility Links */
+.studio-fx-ribbon {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+}
+body.light-theme .studio-fx-ribbon { border-top-color: rgba(15, 23, 42, 0.06); }
+
+.audio-mood-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(6, 10, 18, 0.36);
+  border: 1px solid rgba(148, 163, 184, 0.08);
+}
+body.light-theme .audio-mood-strip {
+  background: #EEF2F7;
+  border-color: rgba(15, 23, 42, 0.06);
+}
+.mood-pill {
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  border-radius: 9px;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.mood-pill:hover { color: var(--text-main); }
+.mood-pill.active {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93C5FD;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+body.light-theme .mood-pill.active {
+  background: #FFFFFF;
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
+}
+
+.silk-util-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.silk-util-sep {
+  width: 1px;
+  height: 13px;
+  background: rgba(148, 163, 184, 0.15);
+}
+.sleep-timer-row,
+.deck-util-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.73rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.sleep-timer-row:hover,
+.deck-util-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-main); }
+body.light-theme .sleep-timer-row:hover,
+body.light-theme .deck-util-btn:hover { background: rgba(15, 23, 42, 0.05); }
+.sleep-timer-row.active { background: var(--primary-soft); color: var(--primary-bright); }
+body.light-theme .sleep-timer-row.active { color: var(--primary); }
+
+/* LEFT STAGE: Open, Serene, Borderless Library */
+.studio-library-panel {
+  background: transparent;
+  border: none;
+  padding: 6px 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.studio-lib-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
 }
+.studio-lib-title-grp {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.studio-lib-heading {
+  font-size: 1.42rem;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+  color: var(--text-main);
+}
+.playlist-count-tag {
+  font-family: 'Outfit', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.09);
+  color: var(--text-sub);
+}
+body.light-theme .playlist-count-tag { background: rgba(15, 23, 42, 0.06); }
+
+.playlist-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
 .sp-play-all-btn {
-  height: 36px;
-  padding: 0 16px;
+  height: 34px;
+  padding: 0 15px;
   border-radius: 999px;
   border: none;
   background: var(--primary);
   color: #FFFFFF;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  box-shadow: 0 4px 14px -4px rgba(59, 130, 246, 0.55);
-  transition: background 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 6px 16px -6px rgba(59, 130, 246, 0.6);
+  transition: background 0.16s ease, transform 0.14s ease;
   white-space: nowrap;
 }
 .sp-play-all-btn:hover { background: var(--primary-bright); transform: translateY(-1px); }
-.sp-play-all-btn:active { transform: scale(0.97); }
+.sp-play-all-btn:active { transform: scale(0.96); }
 body.light-theme .sp-play-all-btn:hover { background: var(--primary-deep); }
 
 .pl-ghost-btn {
   height: 34px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid var(--card-border);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  background: rgba(255, 255, 255, 0.03);
   color: var(--text-sub);
-  font-size: 0.76rem;
+  font-size: 0.77rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-body.light-theme .pl-ghost-btn { background: #FFFFFF; }
+body.light-theme .pl-ghost-btn {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.09);
+}
 .pl-ghost-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text-main); }
 .pl-ghost-btn.primary {
   background: var(--primary-soft);
-  border-color: rgba(59, 130, 246, 0.25);
+  border-color: rgba(59, 130, 246, 0.24);
   color: var(--primary-bright);
   font-weight: 700;
 }
 body.light-theme .pl-ghost-btn.primary { color: var(--primary); }
 .pl-ghost-btn.primary:hover { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.pl-ghost-btn.icon-only {
+  width: 34px;
+  padding: 0;
+}
 .pl-ghost-btn.danger { color: var(--muted); }
 .pl-ghost-btn.danger:hover {
   background: var(--red-soft);
@@ -2685,73 +2993,39 @@ body.light-theme .pl-ghost-btn.primary { color: var(--primary); }
   position: relative;
   display: flex;
   align-items: center;
-  width: 210px;
+  width: 100%;
 }
 .playlist-search-ico {
   position: absolute;
-  right: 13px;
+  right: 15px;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   pointer-events: none;
 }
 .playlist-search-inp {
   width: 100%;
-  height: 34px;
-  padding: 0 34px 0 13px;
-  border-radius: 999px;
-  background: var(--input-bg);
-  border: 1px solid var(--card-border);
+  height: 41px;
+  padding: 0 40px 0 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(148, 163, 184, 0.10);
   color: var(--text-main);
-  font-size: 0.78rem;
+  font-size: 0.83rem;
   font-weight: 500;
   outline: none;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, width 0.18s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-body.light-theme .playlist-search-inp { background: #FFFFFF; }
+body.light-theme .playlist-search-inp {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
 .playlist-search-inp::placeholder { color: var(--muted); }
 .playlist-search-inp:focus {
-  border-color: rgba(59, 130, 246, 0.55);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10);
-}
-
-/* 2. MIDDLE SPLIT STAGE (Clean Tracklist + Quiet Now-Playing Side Card) */
-.sp-body-grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 276px;
-  gap: 14px;
-  align-items: stretch;
-}
-
-.studio-library-panel {
   background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 0;
-  overflow: hidden;
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.09);
 }
-body.light-theme .studio-library-panel { background: #FFFFFF; }
-
-.sp-table-head {
-  display: grid;
-  grid-template-columns: 32px 1fr 78px;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 12px 9px 48px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.71rem;
-  font-weight: 700;
-  color: var(--muted);
-  user-select: none;
-  flex-shrink: 0;
-}
-.sp-table-head span:first-child { text-align: center; }
-.sp-table-head span:last-child { text-align: left; }
 
 .studio-library-body {
   flex: 1;
@@ -2759,20 +3033,23 @@ body.light-theme .studio-library-panel { background: #FFFFFF; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-top: 1px solid rgba(148, 163, 184, 0.07);
+  padding-top: 8px;
 }
+body.light-theme .studio-library-body { border-top-color: rgba(15, 23, 42, 0.06); }
 
 .audio-queue-scroll {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   overflow-y: auto;
-  padding: 4px 0 4px 4px;
+  padding: 2px 0 8px 6px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.18) transparent;
+  scrollbar-color: rgba(148, 163, 184, 0.16) transparent;
 }
-.audio-queue-scroll::-webkit-scrollbar { width: 5px; }
+.audio-queue-scroll::-webkit-scrollbar { width: 4px; }
 .audio-queue-scroll::-webkit-scrollbar-track { background: transparent; }
 .audio-queue-scroll::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.18);
@@ -2782,32 +3059,32 @@ body.light-theme .studio-library-panel { background: #FFFFFF; }
   background: rgba(96, 165, 250, 0.42);
 }
 
-/* Flat, Calm Spotify / Mazzika Track Rows */
+/* Silky Borderless Track Rows (Apple Music / Tidal Rhythm) */
 .playlist-track-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 7px 12px;
-  border-radius: 10px;
+  gap: 13px;
+  padding: 9px 14px;
+  border-radius: 14px;
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 .playlist-track-row:hover {
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.042);
 }
 body.light-theme .playlist-track-row:hover {
-  background: rgba(15, 23, 42, 0.035);
+  background: rgba(15, 23, 42, 0.036);
 }
 .playlist-track-row.playing {
-  background: rgba(59, 130, 246, 0.10);
-  border-color: rgba(59, 130, 246, 0.18);
+  background: linear-gradient(270deg, rgba(59, 130, 246, 0.14) 0%, rgba(59, 130, 246, 0.03) 100%);
+  border-color: rgba(59, 130, 246, 0.22);
 }
 body.light-theme .playlist-track-row.playing {
-  background: rgba(37, 99, 235, 0.07);
-  border-color: rgba(37, 99, 235, 0.15);
+  background: linear-gradient(270deg, rgba(37, 99, 235, 0.09) 0%, rgba(37, 99, 235, 0.02) 100%);
+  border-color: rgba(37, 99, 235, 0.18);
 }
 
 .track-idx-cell {
@@ -2819,30 +3096,37 @@ body.light-theme .playlist-track-row.playing {
   flex-shrink: 0;
   font-family: 'Outfit', monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
 }
-.track-idx-hover { display: none; color: var(--text-main); font-size: 0.74rem; }
+.track-idx-hover { display: none; color: var(--primary-bright); font-size: 0.75rem; }
+body.light-theme .track-idx-hover { color: var(--primary); }
 .playlist-track-row:hover .track-idx-num { display: none; }
 .playlist-track-row:hover .track-idx-hover { display: inline-block; }
 .playlist-track-row.playing .track-idx-num,
 .playlist-track-row.playing .track-idx-hover { display: none; }
 
-/* Clean Rounded-Square Album Thumbnail */
+/* Soft Rounded-Square Track Artwork Tile */
 .track-badge-ico {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   overflow: hidden;
-  background: var(--surface-soft);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.11);
   color: var(--text-sub);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   flex-shrink: 0;
+  transition: border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+body.light-theme .track-badge-ico {
+  background: linear-gradient(145deg, #EEF2F7 0%, #E2E8F0 100%);
+  border-color: rgba(15, 23, 42, 0.07);
+  color: var(--text-sub);
 }
 .track-badge-ico img {
   width: 100%;
@@ -2851,34 +3135,39 @@ body.light-theme .playlist-track-row.playing {
   display: block;
 }
 .playlist-track-row.playing .track-badge-ico {
-  border-color: rgba(59, 130, 246, 0.35);
-  color: var(--primary-bright);
-  background: var(--primary-soft);
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.28) 0%, rgba(30, 58, 138, 0.45) 100%);
+  border-color: rgba(96, 165, 250, 0.42);
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px -6px rgba(59, 130, 246, 0.45);
+}
+body.light-theme .playlist-track-row.playing .track-badge-ico {
+  background: linear-gradient(145deg, #3B82F6 0%, #2563EB 100%);
+  color: #FFFFFF;
 }
 
 .track-copy-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   flex: 1;
   min-width: 0;
   text-align: right;
 }
 .track-title-txt {
-  font-size: 0.86rem;
+  font-size: 0.89rem;
   font-weight: 700;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.playlist-track-row.playing .track-title-txt { color: var(--primary-bright); }
+.playlist-track-row.playing .track-title-txt { color: var(--primary-bright); font-weight: 800; }
 body.light-theme .playlist-track-row.playing .track-title-txt { color: var(--primary); }
 .track-sub-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.73rem;
+  font-size: 0.74rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -2891,24 +3180,24 @@ body.light-theme .playlist-track-row.playing .track-title-txt { color: var(--pri
 }
 .track-fmt-pill {
   font-family: 'Outfit', monospace;
-  font-size: 0.64rem;
+  font-size: 0.63rem;
   font-weight: 700;
   letter-spacing: 0.4px;
-  padding: 2px 7px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
   background: rgba(148, 163, 184, 0.08);
   color: var(--muted);
   flex-shrink: 0;
 }
 .playlist-track-row.playing .track-fmt-pill {
-  background: rgba(59, 130, 246, 0.14);
+  background: rgba(59, 130, 246, 0.16);
   color: var(--primary-bright);
 }
 body.light-theme .playlist-track-row.playing .track-fmt-pill { color: var(--primary); }
 .track-del-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 50%;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -2918,7 +3207,7 @@ body.light-theme .playlist-track-row.playing .track-fmt-pill { color: var(--prim
   cursor: pointer;
   flex-shrink: 0;
   opacity: 0;
-  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .playlist-track-row:hover .track-del-btn,
 .playlist-track-row:focus-within .track-del-btn { opacity: 0.85; }
@@ -2928,7 +3217,7 @@ body.light-theme .playlist-track-row.playing .track-fmt-pill { color: var(--prim
   color: var(--red);
 }
 
-/* Calm Empty Library State (Zero dashed lines or harsh clutter) */
+/* Serene Open Empty State (Zero box border, calm editorial breathing room) */
 .audio-empty-stage {
   flex: 1;
   display: flex;
@@ -2936,460 +3225,32 @@ body.light-theme .playlist-track-row.playing .track-fmt-pill { color: var(--prim
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 10px;
-  padding: 28px 20px;
+  gap: 12px;
+  padding: 36px 24px;
 }
 .audio-empty-ico {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: var(--surface-soft);
-  border: 1px solid var(--card-border);
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.14) 0%, rgba(30, 41, 59, 0.4) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
   color: var(--primary-bright);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
 }
-body.light-theme .audio-empty-ico { color: var(--primary); background: #F1F5F9; }
+body.light-theme .audio-empty-ico {
+  background: linear-gradient(145deg, rgba(37, 99, 235, 0.10) 0%, #EEF2F7 100%);
+  color: var(--primary);
+  border-color: rgba(15, 23, 42, 0.07);
+}
 .audio-empty-actions {
   display: flex;
-  gap: 8px;
+  gap: 9px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 6px;
-}
-
-/* QUIET SIDEBAR: "Now Playing" Cover + Lark Player Acoustic FX */
-.studio-hero-deck {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 0;
-  overflow-y: auto;
-}
-body.light-theme .studio-hero-deck { background: #FFFFFF; }
-
-.sp-now-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.sp-now-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-sub);
-}
-.sp-now-badges {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  direction: ltr;
-}
-.oled-chip {
-  font-family: 'Outfit', monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.65rem;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--surface-soft);
-  color: var(--text-sub);
-}
-.now-playing-fmt {
-  display: none;
-  font-family: 'Outfit', monospace;
-  font-size: 0.64rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--primary-soft);
-  color: var(--primary-bright);
-}
-body.light-theme .now-playing-fmt { color: var(--primary); }
-
-.sp-cover-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.sp-album-art-frame {
-  position: relative;
-  width: 100%;
-  max-width: 184px;
-  aspect-ratio: 1 / 1;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--input-bg);
-  border: 1px solid var(--card-border);
-  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
-  cursor: pointer;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
-}
-body.light-theme .sp-album-art-frame {
-  box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.18);
-}
-.sp-album-art-frame:hover { transform: scale(1.015); }
-.sp-album-art-frame.playing {
-  box-shadow: 0 18px 36px -12px rgba(37, 99, 235, 0.32);
-  border-color: rgba(59, 130, 246, 0.26);
-}
-.vinyl-cover {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.sp-art-hover-play {
-  position: absolute;
-  inset: 0;
-  background: rgba(11, 15, 23, 0.34);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-.sp-album-art-frame:hover .sp-art-hover-play { opacity: 1; }
-.sp-art-hover-circle {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
-  color: #0F172A;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.92rem;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
-.sp-side-meta {
-  width: 100%;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-}
-.sp-side-title {
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: var(--text-main);
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-width: 100%;
-}
-.sp-side-artist-row {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: var(--text-sub);
-  max-width: 100%;
-}
-.sp-side-artist-row span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Lark Player Calm Acoustic Presets + Sleep Timer */
-.studio-fx-ribbon {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-}
-.sp-fx-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-sub);
-}
-.sp-mode-tag {
-  font-family: 'Outfit', monospace;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--primary-bright);
-  letter-spacing: 0.4px;
-}
-body.light-theme .sp-mode-tag { color: var(--primary); }
-
-.audio-mood-strip {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-}
-.mood-pill {
-  height: 30px;
-  border: 1px solid var(--border-subtle);
-  background: var(--input-bg);
-  color: var(--text-sub);
-  border-radius: 8px;
-  padding: 0 4px;
-  font-size: 0.69rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
-body.light-theme .mood-pill { background: #F4F6FA; }
-.mood-pill:hover {
-  color: var(--text-main);
-  border-color: var(--border-strong);
-}
-.mood-pill.active {
-  background: var(--primary-soft);
-  border-color: var(--primary-border);
-  color: var(--primary-bright);
-}
-body.light-theme .mood-pill.active {
-  background: rgba(37, 99, 235, 0.10);
-  color: var(--primary);
-}
-
-.sleep-timer-row {
-  width: 100%;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 9px;
-  border: 1px solid var(--border-subtle);
-  background: var(--input-bg);
-  color: var(--text-sub);
-  font-size: 0.73rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-body.light-theme .sleep-timer-row { background: #F4F6FA; }
-.sleep-timer-row:hover { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text-main); }
-.sleep-timer-row.active { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-bright); }
-body.light-theme .sleep-timer-row.active { color: var(--primary); }
-
-/* 3. FULL-WIDTH DOCKED BOTTOM PLAYBACK BAR (Signature Spotify / Mazzika Dock) */
-.sp-player-dock {
-  height: 80px;
-  padding: 0 20px;
-  border-radius: 16px;
-  background: var(--sidebar-bg);
-  border: 1px solid var(--card-border);
-  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.45);
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 184px;
-  align-items: center;
-  gap: 18px;
-  flex-shrink: 0;
-}
-body.light-theme .sp-player-dock {
-  background: #FFFFFF;
-  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.10);
-}
-
-.sp-dock-track {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.sp-dock-thumb {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--surface-soft);
-  border: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-}
-.sp-dock-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.now-playing-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-main);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.now-playing-sub {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-sub);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sp-dock-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-}
-.ctrl-buttons-row {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  direction: ltr;
-}
-.ctrl-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--text-sub);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 0.84rem;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
-}
-.ctrl-btn:hover { background: var(--surface-soft); color: var(--text-main); }
-.ctrl-btn:active { transform: scale(0.92); }
-.ctrl-btn.active-mode { color: var(--primary-bright); background: var(--primary-soft); }
-body.light-theme .ctrl-btn.active-mode { color: var(--primary); }
-
-.ctrl-btn.big-play {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: #F8FAFC;
-  color: #0D1118;
-  font-size: 0.84rem;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.30);
-}
-.ctrl-btn.big-play:hover { transform: scale(1.06); background: #FFFFFF; color: #0D1118; }
-.ctrl-btn.big-play:active { transform: scale(0.95); }
-body.light-theme .ctrl-btn.big-play {
-  background: #0F172A;
-  color: #FFFFFF;
-}
-body.light-theme .ctrl-btn.big-play:hover { background: #1E293B; color: #FFFFFF; }
-
-.seek-inline-wrap {
-  width: 100%;
-  max-width: 520px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  direction: ltr;
-}
-.seek-time-txt {
-  font-family: 'Outfit', monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--muted);
-  min-width: 34px;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.seek-bar,
-.volume-slider-sleek {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  outline: none;
-  cursor: pointer;
-  background: linear-gradient(
-    to right,
-    var(--primary) 0%,
-    var(--primary) var(--pct, 0%),
-    rgba(148, 163, 184, 0.20) var(--pct, 0%),
-    rgba(148, 163, 184, 0.20) 100%
-  );
-  transition: height 0.14s ease;
-}
-body.light-theme .seek-bar,
-body.light-theme .volume-slider-sleek {
-  background: linear-gradient(
-    to right,
-    var(--primary) 0%,
-    var(--primary) var(--pct, 0%),
-    rgba(15, 23, 42, 0.12) var(--pct, 0%),
-    rgba(15, 23, 42, 0.12) 100%
-  );
-}
-.seek-bar::-webkit-slider-thumb,
-.volume-slider-sleek::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  border: 2px solid var(--primary);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  transition: transform 0.14s ease;
-}
-.seek-bar:hover::-webkit-slider-thumb,
-.volume-slider-sleek:hover::-webkit-slider-thumb {
-  transform: scale(1.22);
-}
-
-.sp-dock-volume {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  direction: ltr;
-}
-.sp-dock-volume .volume-slider-sleek { max-width: 96px; }
-.vol-mute-ghost {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--text-sub);
-  font-size: 0.82rem;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.14s ease, background 0.14s ease;
-}
-.vol-mute-ghost:hover { color: var(--text-main); background: var(--surface-soft); }
-.vol-pct-txt {
-  font-family: 'Outfit', monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--muted);
-  min-width: 30px;
-  text-align: right;
+  margin-top: 4px;
 }
 
 .modal-input-field {
@@ -3835,10 +3696,9 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 }
 @media (max-width: 900px) {
   .music-panel { height: auto; max-height: none; }
-  .sp-body-grid { grid-template-columns: 1fr; }
-  .studio-library-panel { min-height: 260px; max-height: 420px; }
-  .sp-player-dock { grid-template-columns: 1fr; height: auto; padding: 14px 16px; gap: 10px; }
-  .sp-dock-volume { justify-content: center; }
+  .music-panel.active { grid-template-columns: 1fr; }
+  .studio-library-panel { min-height: 260px; max-height: 440px; }
+  .silk-art-stage { width: 156px; height: 156px; }
   .top-seg-btn { padding: 0 11px; font-size: 0.77rem; }
   .workspace-top-crumb, .topbar-brand-sep { display: none; }
 }
@@ -4061,15 +3921,6 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 
 <div id="toastBox"></div>
 
-<!-- Frameless Native Window Edge Resize Handles -->
-<div class="win-resize-edge" data-edge="top"></div>
-<div class="win-resize-edge" data-edge="bottom"></div>
-<div class="win-resize-edge" data-edge="left"></div>
-<div class="win-resize-edge" data-edge="right"></div>
-<div class="win-resize-edge" data-edge="top-right"></div>
-<div class="win-resize-edge" data-edge="bottom-left"></div>
-<div class="win-resize-edge" data-edge="bottom-right"></div>
-
 <!-- ========================================================================
      APP VIEWPORT — DESKTOP SHELL + WORKSPACE
      ======================================================================== -->
@@ -4111,19 +3962,8 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.138</span>
+          <span id="updateHeaderTxt">v1.0.139</span>
         </button>
-        <div class="win-caption-controls" id="winCaptionControls" aria-label="أزرار النافذة">
-          <button type="button" class="win-ctrl-btn" id="winMinBtn" title="تصغير" aria-label="تصغير" onclick="winMinimize()">
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" shape-rendering="crispEdges"><path d="M1 5.5H9" stroke="currentColor" stroke-width="1.1"/></svg>
-          </button>
-          <button type="button" class="win-ctrl-btn" id="winMaxBtn" title="تكبير" aria-label="تكبير" onclick="winToggleMaximize()">
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="7" height="7" stroke="currentColor" stroke-width="1.1"/></svg>
-          </button>
-          <button type="button" class="win-ctrl-btn win-ctrl-close" id="winCloseBtn" title="إغلاق" aria-label="إغلاق" onclick="winClose()">
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.6 1.6L8.4 8.4M8.4 1.6L1.6 8.4" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>
-          </button>
-        </div>
       </div>
     </header>
     <main class="main-content" id="mainScroll">
@@ -4516,7 +4356,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.138</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.139</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4621,147 +4461,124 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
         </div>
       </div>
 
-      <!-- TAB 4: AUDIO PLAYER (Spotify × Lark Player × Mazzika Calm Desktop Layout) -->
+      <!-- TAB 4: SILK AUDIO SANCTUARY (Apple Music × Tidal × Anghami Luxury Calm) -->
       <div id="playerPage" style="display:contents;">
         <div id="viewMusicPlayer" class="music-panel">
 
-          <!-- 1. CALM EDITORIAL PLAYLIST HEADER -->
-          <header class="sp-header">
-            <div class="sp-header-identity">
-              <div class="sp-hero-art" aria-hidden="true">
-                <i class="fas fa-headphones"></i>
+          <!-- RIGHT STAGE: VELVET SILK LISTENING SANCTUARY -->
+          <section class="studio-hero-deck" id="studioHeroDeck">
+            <div class="silk-deck-top">
+              <div class="silk-state-label">
+                <span class="silk-state-dot" aria-hidden="true"></span>
+                <span id="consoleStateTxt">جاهز للاستماع</span>
               </div>
-              <div class="sp-header-copy">
-                <span class="sp-eyebrow">قائمة التشغيل</span>
-                <div class="sp-heading">المكتبة الصوتية</div>
-                <div class="sp-meta-line">
-                  <span><strong id="playlistCount">0</strong> مقطع صوتي</span>
-                  <span class="sp-meta-dot" aria-hidden="true"></span>
-                  <span id="consoleStateTxt">جاهز للاستماع</span>
-                  <span class="sp-meta-dot" aria-hidden="true"></span>
-                  <button type="button" id="musicFolderBadge" class="sp-folder-link" onclick="openDownloadFolder('')">
-                    <i class="fas fa-folder-open"></i>
-                    <span>مجلد الصوتيات</span>
-                  </button>
+              <div class="silk-top-badges">
+                <span id="consoleTrackIndex" class="silk-idx-txt">00 / 00</span>
+                <span id="playerFormatBadge" class="now-playing-fmt">MP3</span>
+                <span id="consoleModeTag" style="display:none;">NORMAL</span>
+              </div>
+            </div>
+
+            <div class="studio-hero-main">
+              <div class="silk-art-stage" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
+                <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='52%25' stop-color='%23172554'/%3E%3Cstop offset='100%25' stop-color='%230B1120'/%3E%3C/linearGradient%3E%3CradialGradient id='silk' cx='32%25' cy='24%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2360A5FA' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230B1120' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='260' height='260' fill='url(%23bg)'/%3E%3Crect width='260' height='260' fill='url(%23silk)'/%3E%3Ccircle cx='130' cy='130' r='82' fill='none' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='58' fill='none' stroke='%23FFFFFF' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='36' fill='%23FFFFFF' fill-opacity='0.06'/%3E%3Cg fill='%23F1F5F9' fill-opacity='0.92'%3E%3Crect x='110' y='121' width='4.5' height='18' rx='2.25'/%3E%3Crect x='119' y='111' width='4.5' height='38' rx='2.25'/%3E%3Crect x='128' y='102' width='4.5' height='56' rx='2.25'/%3E%3Crect x='137' y='114' width='4.5' height='32' rx='2.25'/%3E%3Crect x='146' y='123' width='4.5' height='14' rx='2.25'/%3E%3C/g%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
+                <div class="silk-art-overlay" aria-hidden="true">
+                  <span class="silk-art-pill"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
+                </div>
+              </div>
+
+              <div class="now-playing-meta">
+                <div id="playerTrackTitle" class="now-playing-title">اختر مقطعاً صوتياً للاستماع</div>
+                <div class="now-playing-sub">
+                  <span id="playerArtistTitle">SDN Audio</span>
+                  <div class="eq-bars" id="larkEqBars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+                </div>
+              </div>
+
+              <div class="studio-transport-col">
+                <div class="seek-inline-wrap">
+                  <input type="range" id="playerSeeker" class="seek-bar" value="0" min="0" max="100" step="0.1" style="--pct:0%;">
+                  <div class="seek-times-row">
+                    <span id="playerCurTime" class="seek-time-txt">00:00</span>
+                    <span id="playerTotalTime" class="seek-time-txt">00:00</span>
+                  </div>
+                </div>
+
+                <div class="ctrl-buttons-row">
+                  <button class="ctrl-btn" id="shuffleBtn" type="button" onclick="toggleShuffleMode()" title="تشغيل عشوائي"><i class="fas fa-shuffle" id="shuffleIcon"></i></button>
+                  <button class="ctrl-btn" type="button" onclick="playPrevTrack()" title="السابق"><i class="fas fa-backward-step"></i></button>
+                  <button class="ctrl-btn big-play" id="bigPlayBtn" type="button" onclick="togglePlayPause()" title="تشغيل / إيقاف"><i class="fas fa-play" id="bigPlayIcon"></i></button>
+                  <button class="ctrl-btn" type="button" onclick="playNextTrack()" title="التالي"><i class="fas fa-forward-step"></i></button>
+                  <button class="ctrl-btn" id="repeatBtn" type="button" onclick="toggleRepeatMode()" title="تكرار"><i class="fas fa-repeat" id="repeatIcon"></i></button>
+                </div>
+
+                <div class="volume-inline-row">
+                  <button type="button" onclick="toggleMute()" id="muteBtn" class="vol-mute-ghost" title="كتم الصوت"><i class="fas fa-volume-high" id="muteIcon"></i></button>
+                  <input type="range" id="volumeSlider" class="volume-slider-sleek" min="0" max="1" step="0.02" value="1" style="--pct:100%;" oninput="onVolumeChange(this.value)">
+                  <span id="volumePct" class="vol-pct-txt">100%</span>
                 </div>
               </div>
             </div>
 
-            <div class="sp-header-controls">
-              <button type="button" class="sp-play-all-btn" id="spPlayAllBtn" onclick="togglePlayPause()">
-                <i class="fas fa-play" id="spPlayAllIcon"></i>
-                <span id="spPlayAllLabel">تشغيل الكل</span>
-              </button>
-              <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة</span></button>
-              <button id="scanMusicBtn" type="button" class="pl-ghost-btn" onclick="onScanMusicFolder()" title="مسح مجلد التنزيلات وإظهار كل الملفات"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i><span>تحديث</span></button>
-              <button type="button" class="pl-ghost-btn danger" onclick="onClearAllMusic()" title="حذف القائمة (دون حذف الملفات)"><i class="fas fa-trash-alt"></i><span>حذف القائمة</span></button>
-              <div class="playlist-search-wrap">
-                <i class="fas fa-magnifying-glass playlist-search-ico"></i>
-                <input type="text" id="musicSearchInp" placeholder="ابحث في مقاطعك..." oninput="onMusicSearch(this.value)" class="playlist-search-inp">
+            <div class="studio-fx-ribbon">
+              <div class="audio-mood-strip" role="group" aria-label="المؤثرات الصوتية">
+                <button type="button" class="mood-pill active" data-mood="normal" onclick="setAudioMood('normal')">عادي</button>
+                <button type="button" class="mood-pill" data-mood="8d" onclick="setAudioMood('8d')">8D</button>
+                <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')">Slowed</button>
+                <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')">Bass</button>
+                <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')">نقاء</button>
               </div>
-            </div>
-          </header>
-
-          <!-- 2. MIDDLE SPLIT: FLAT TRACK TABLE + QUIET NOW PLAYING SIDEBAR -->
-          <div class="sp-body-grid">
-            <section class="studio-library-panel">
-              <div class="sp-table-head" id="spTableHead" style="display:none;">
-                <span>#</span>
-                <span>العنوان</span>
-                <span>الصيغة</span>
-              </div>
-              <div class="studio-library-body">
-                <div id="audioPlaylist" class="audio-queue-scroll"></div>
-                <div id="emptyMusicPlaylist" class="audio-empty-stage" style="display:none;">
-                  <div class="audio-empty-ico"><i class="fas fa-music"></i></div>
-                  <div style="font-size:0.96rem; font-weight:800; color:var(--text-main);">المكتبة الصوتية فارغة</div>
-                  <span style="font-size:0.8rem; color:var(--muted); max-width:310px; line-height:1.65;">أضف مقاطعك الصوتية أو اضغط «تحديث» لاكتشاف جميع الصوتيات في مجلد التنزيلات.</span>
-                  <div class="audio-empty-actions">
-                    <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة ملفات</span></button>
-                    <button type="button" class="pl-ghost-btn" onclick="onScanMusicFolder()"><i class="fas fa-arrows-rotate"></i><span>تحديث المجلد</span></button>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <!-- QUIET NOW-PLAYING SIDEBAR (Album Cover + Lark Acoustic Presets) -->
-            <aside class="studio-hero-deck" id="studioHeroDeck">
-              <div class="sp-now-top">
-                <span class="sp-now-label">قيد التشغيل الآن</span>
-                <div class="sp-now-badges">
-                  <span id="consoleTrackIndex" class="oled-chip">00 / 00</span>
-                  <span id="playerFormatBadge" class="now-playing-fmt">MP3</span>
-                </div>
-              </div>
-
-              <div class="sp-cover-stage">
-                <div class="sp-album-art-frame" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
-                  <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='100%25' stop-color='%230F172A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='240' height='240' fill='url(%23g)'/%3E%3Ccircle cx='120' cy='120' r='56' fill='%233B82F6' fill-opacity='0.14'/%3E%3Cpath d='M134 86v48a14 14 0 1 1-7.5-12.4V98l-24 6v34a14 14 0 1 1-7.5-12.4V91l39-9.5z' fill='%23E2E8F0' fill-opacity='0.92'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
-                  <div class="sp-art-hover-play" aria-hidden="true">
-                    <span class="sp-art-hover-circle"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
-                  </div>
-                </div>
-
-                <div class="sp-side-meta">
-                  <div id="sideTrackTitle" class="sp-side-title">اختر مقطعاً صوتياً للاستماع</div>
-                  <div class="sp-side-artist-row">
-                    <span id="sideArtistTitle">SDN Audio</span>
-                    <div class="eq-bars" id="larkEqBars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="studio-fx-ribbon">
-                <div class="sp-fx-head">
-                  <span>المؤثرات الصوتية</span>
-                  <span id="consoleModeTag" class="sp-mode-tag">NORMAL</span>
-                </div>
-                <div class="audio-mood-strip" role="group" aria-label="المؤثرات الصوتية">
-                  <button type="button" class="mood-pill active" data-mood="normal" onclick="setAudioMood('normal')">عادي</button>
-                  <button type="button" class="mood-pill" data-mood="8d" onclick="setAudioMood('8d')">8D</button>
-                  <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')">Slowed</button>
-                  <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')">Bass</button>
-                  <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')">نقاء</button>
-                </div>
+              <div class="silk-util-bar">
                 <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()">
                   <i class="fas fa-moon"></i>
                   <span>مؤقت النوم: إيقاف</span>
                 </button>
+                <span class="silk-util-sep" aria-hidden="true"></span>
+                <button type="button" id="musicFolderBadge" class="deck-util-btn" onclick="openDownloadFolder('')">
+                  <i class="fas fa-folder-open"></i>
+                  <span>مجلد الصوتيات</span>
+                </button>
               </div>
-            </aside>
-          </div>
+            </div>
+          </section>
 
-          <!-- 3. FULL-WIDTH DOCKED BOTTOM PLAYBACK BAR (Spotify / Mazzika Style) -->
-          <footer class="sp-player-dock">
-            <div class="sp-dock-track">
-              <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='100%25' stop-color='%230F172A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='240' height='240' fill='url(%23g)'/%3E%3Cpath d='M134 86v48a14 14 0 1 1-7.5-12.4V98l-24 6v34a14 14 0 1 1-7.5-12.4V91l39-9.5z' fill='%23E2E8F0' fill-opacity='0.92'/%3E%3C/svg%3E" id="dockCoverImg" class="sp-dock-thumb" alt="Cover">
-              <div class="sp-dock-meta">
-                <div id="playerTrackTitle" class="now-playing-title">اختر مقطعاً صوتياً للاستماع</div>
-                <div id="playerArtistTitle" class="now-playing-sub">SDN Audio</div>
+          <!-- LEFT STAGE: OPEN SERENE LIBRARY -->
+          <section class="studio-library-panel">
+            <div class="studio-lib-head-row">
+              <div class="studio-lib-title-grp">
+                <span class="studio-lib-heading">المكتبة الصوتية</span>
+                <span id="playlistCount" class="playlist-count-tag">0</span>
+              </div>
+
+              <div class="playlist-toolbar-actions">
+                <button type="button" class="sp-play-all-btn" id="spPlayAllBtn" onclick="togglePlayPause()">
+                  <i class="fas fa-play" id="spPlayAllIcon"></i>
+                  <span id="spPlayAllLabel">تشغيل</span>
+                </button>
+                <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة</span></button>
+                <button id="scanMusicBtn" type="button" class="pl-ghost-btn icon-only" onclick="onScanMusicFolder()" title="تحديث مجلد الصوتيات" aria-label="تحديث"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i></button>
+                <button type="button" class="pl-ghost-btn icon-only danger" onclick="onClearAllMusic()" title="حذف القائمة (دون حذف الملفات)" aria-label="حذف القائمة"><i class="fas fa-trash-alt"></i></button>
               </div>
             </div>
 
-            <div class="sp-dock-center">
-              <div class="ctrl-buttons-row">
-                <button class="ctrl-btn" id="shuffleBtn" type="button" onclick="toggleShuffleMode()" title="تشغيل عشوائي"><i class="fas fa-shuffle" id="shuffleIcon"></i></button>
-                <button class="ctrl-btn" type="button" onclick="playPrevTrack()" title="السابق"><i class="fas fa-backward-step"></i></button>
-                <button class="ctrl-btn big-play" id="bigPlayBtn" type="button" onclick="togglePlayPause()" title="تشغيل / إيقاف"><i class="fas fa-play" id="bigPlayIcon"></i></button>
-                <button class="ctrl-btn" type="button" onclick="playNextTrack()" title="التالي"><i class="fas fa-forward-step"></i></button>
-                <button class="ctrl-btn" id="repeatBtn" type="button" onclick="toggleRepeatMode()" title="تكرار"><i class="fas fa-repeat" id="repeatIcon"></i></button>
-              </div>
-              <div class="seek-inline-wrap">
-                <span id="playerCurTime" class="seek-time-txt">00:00</span>
-                <input type="range" id="playerSeeker" class="seek-bar" value="0" min="0" max="100" step="0.1" style="--pct:0%;">
-                <span id="playerTotalTime" class="seek-time-txt">00:00</span>
-              </div>
+            <div class="playlist-search-wrap">
+              <i class="fas fa-magnifying-glass playlist-search-ico"></i>
+              <input type="text" id="musicSearchInp" placeholder="ابحث باسم الأغنية أو الفنان..." oninput="onMusicSearch(this.value)" class="playlist-search-inp">
             </div>
 
-            <div class="sp-dock-volume">
-              <button type="button" onclick="toggleMute()" id="muteBtn" class="vol-mute-ghost" title="كتم الصوت"><i class="fas fa-volume-high" id="muteIcon"></i></button>
-              <input type="range" id="volumeSlider" class="volume-slider-sleek" min="0" max="1" step="0.02" value="1" style="--pct:100%;" oninput="onVolumeChange(this.value)">
-              <span id="volumePct" class="vol-pct-txt">100%</span>
+            <div class="studio-library-body">
+              <div id="audioPlaylist" class="audio-queue-scroll"></div>
+              <div id="emptyMusicPlaylist" class="audio-empty-stage" style="display:none;">
+                <div class="audio-empty-ico"><i class="fas fa-headphones"></i></div>
+                <div style="font-size:1.02rem; font-weight:800; color:var(--text-main);">مساحة استماع هادئة</div>
+                <span style="font-size:0.81rem; color:var(--muted); max-width:300px; line-height:1.7;">أضف مقاطعك الصوتية أو اضغط تحديث لاكتشاف جميع الصوتيات المحفوظة في مجلد التنزيلات.</span>
+                <div class="audio-empty-actions">
+                  <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة ملفات</span></button>
+                  <button type="button" class="pl-ghost-btn" onclick="onScanMusicFolder()"><i class="fas fa-arrows-rotate"></i><span>تحديث المجلد</span></button>
+                </div>
+              </div>
             </div>
-          </footer>
+          </section>
 
         </div>
       </div>
@@ -4892,7 +4709,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 <script>
 'use strict';
 
-const DEFAULT_AUDIO_COVER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23121927'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%233B82F6' stroke-opacity='0.22' stroke-width='2'/%3E%3Ccircle cx='90' cy='90' r='32' fill='%233B82F6' fill-opacity='0.14'/%3E%3Cpath d='M98 66v34.5a11 11 0 1 1-6-9.8V74l-18 4.5v26a11 11 0 1 1-6-9.8V69l30-7.5z' fill='%2360A5FA'/%3E%3C/svg%3E";
+const DEFAULT_AUDIO_COVER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='52%25' stop-color='%23172554'/%3E%3Cstop offset='100%25' stop-color='%230B1120'/%3E%3C/linearGradient%3E%3CradialGradient id='silk' cx='32%25' cy='24%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2360A5FA' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230B1120' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='260' height='260' fill='url(%23bg)'/%3E%3Crect width='260' height='260' fill='url(%23silk)'/%3E%3Ccircle cx='130' cy='130' r='82' fill='none' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='58' fill='none' stroke='%23FFFFFF' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='36' fill='%23FFFFFF' fill-opacity='0.06'/%3E%3Cg fill='%23F1F5F9' fill-opacity='0.92'%3E%3Crect x='110' y='121' width='4.5' height='18' rx='2.25'/%3E%3Crect x='119' y='111' width='4.5' height='38' rx='2.25'/%3E%3Crect x='128' y='102' width='4.5' height='56' rx='2.25'/%3E%3Crect x='137' y='114' width='4.5' height='32' rx='2.25'/%3E%3Crect x='146' y='123' width='4.5' height='14' rx='2.25'/%3E%3C/g%3E%3C/svg%3E";
 const DEFAULT_VIDEO_COVER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect width='320' height='180' fill='%23121927'/%3E%3Crect x='118' y='54' width='84' height='72' rx='14' fill='%23182235' stroke='%233B82F6' stroke-opacity='0.34' stroke-width='2'/%3E%3Cpath d='M150 76l26 14-26 14V76z' fill='%2360A5FA'/%3E%3C/svg%3E";
 
 let gData = null, gOpt = null, gBusy = false, gDownloadActive = false;
@@ -4983,13 +4800,6 @@ function syncDesktopBackendState() {
     try {
       window.pywebview.api.set_window_theme?.(document.body.classList.contains('light-theme'));
     } catch (_) {}
-    if (window.pywebview.api.get_window_state) {
-      window.pywebview.api.get_window_state().then(st => {
-        if (st && typeof setWindowMaximizedState === 'function') {
-          setWindowMaximizedState(Boolean(st.maximized));
-        }
-      }).catch(() => {});
-    }
     if (window.pywebview.api.get_save_dir) {
       window.pywebview.api.get_save_dir().then(path => {
         if (path) updateSavePathDisplays(path);
@@ -5550,7 +5360,7 @@ function setPlaybackUI(isPlaying) {
   if (miniPlayIcon) miniPlayIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
   if (artHoverIcon) artHoverIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
   if (playAllIcon) playAllIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
-  if (playAllLabel) playAllLabel.textContent = isPlaying ? 'إيقاف مؤقت' : 'تشغيل الكل';
+  if (playAllLabel) playAllLabel.textContent = isPlaying ? 'إيقاف' : 'تشغيل';
 }
 
 function togglePlayPause() {
@@ -5587,19 +5397,10 @@ function playTrackAtIndex(idx) {
 
   document.getElementById('playerTrackTitle').innerText = title;
   document.getElementById('playerArtistTitle').innerText = artist;
-  const sideTitleEl = document.getElementById('sideTrackTitle');
-  const sideArtistEl = document.getElementById('sideArtistTitle');
-  if (sideTitleEl) sideTitleEl.innerText = title;
-  if (sideArtistEl) sideArtistEl.innerText = artist;
   const coverEl = document.getElementById('playerCoverImg');
   if (coverEl) {
     coverEl.onerror = () => { coverEl.src = DEFAULT_AUDIO_COVER_SVG; };
     coverEl.src = thumb;
-  }
-  const dockImg = document.getElementById('dockCoverImg');
-  if (dockImg) {
-    dockImg.onerror = () => { dockImg.src = DEFAULT_AUDIO_COVER_SVG; };
-    dockImg.src = thumb;
   }
 
   const fmtBadge = document.getElementById('playerFormatBadge');
@@ -5884,13 +5685,7 @@ function removePlaylistTrackAtIndex(idx) {
     resetAudioProgressUI();
     document.getElementById('playerTrackTitle').innerText = 'اختر مقطعاً صوتياً للاستماع';
     document.getElementById('playerArtistTitle').innerText = 'SDN Audio';
-    const stEl = document.getElementById('sideTrackTitle');
-    const saEl = document.getElementById('sideArtistTitle');
-    if (stEl) stEl.innerText = 'اختر مقطعاً صوتياً للاستماع';
-    if (saEl) saEl.innerText = 'SDN Audio';
     document.getElementById('playerCoverImg').src = DEFAULT_AUDIO_COVER_SVG;
-    const dockImgR = document.getElementById('dockCoverImg');
-    if (dockImgR) dockImgR.src = DEFAULT_AUDIO_COVER_SVG;
     document.getElementById('playerFormatBadge').style.display = 'none';
     document.getElementById('larkMiniPlayer').classList.remove('active');
     gCurrentTrackIndex = -1;
@@ -5991,13 +5786,7 @@ function clearPlaylistNow() {
   gCurrentTrackIndex = -1;
   document.getElementById('playerTrackTitle').innerText = 'اختر مقطعاً صوتياً للاستماع';
   document.getElementById('playerArtistTitle').innerText = 'SDN Audio';
-  const stClr = document.getElementById('sideTrackTitle');
-  const saClr = document.getElementById('sideArtistTitle');
-  if (stClr) stClr.innerText = 'اختر مقطعاً صوتياً للاستماع';
-  if (saClr) saClr.innerText = 'SDN Audio';
   document.getElementById('playerCoverImg').src = DEFAULT_AUDIO_COVER_SVG;
-  const dockClr = document.getElementById('dockCoverImg');
-  if (dockClr) dockClr.src = DEFAULT_AUDIO_COVER_SVG;
   document.getElementById('playerFormatBadge').style.display = 'none';
   document.getElementById('larkMiniPlayer').classList.remove('active');
   renderPlaylistUI();
@@ -6082,17 +5871,14 @@ function renderPlaylistUI() {
     ? gPlaylist.filter(t => (t.title || '').toLowerCase().includes(gMusicSearchQuery) || (t.uploader || '').toLowerCase().includes(gMusicSearchQuery))
     : gPlaylist;
 
-  const tableHead = document.getElementById('spTableHead');
   if (gPlaylist.length === 0) {
     container.innerHTML = '';
     container.style.display = 'none';
-    if (tableHead) tableHead.style.display = 'none';
     if (emptyEl) emptyEl.style.display = 'flex';
     return;
   }
 
   container.style.display = 'flex';
-  if (tableHead) tableHead.style.display = 'grid';
   if (emptyEl) emptyEl.style.display = 'none';
   container.innerHTML = '';
 
@@ -6173,81 +5959,7 @@ function applyTheme(light) {
 
 window.applyTheme = applyTheme;
 
-/* ── Integrated Frameless Desktop Titlebar Controls (Win10 & Win11) ── */
-const _SVG_WIN_MAX = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="7" height="7" stroke="currentColor" stroke-width="1.1"/></svg>';
-const _SVG_WIN_RESTORE = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" shape-rendering="crispEdges"><path d="M3 3V1.5H8.5V7H7" stroke="currentColor" stroke-width="1.1"/><rect x="1.5" y="3" width="5.5" height="5.5" stroke="currentColor" stroke-width="1.1"/></svg>';
-
-function setWindowMaximizedState(isMax) {
-  const maxFlag = Boolean(isMax);
-  document.body.classList.toggle('window-maximized', maxFlag);
-  const btn = document.getElementById('winMaxBtn');
-  if (btn) {
-    btn.innerHTML = maxFlag ? _SVG_WIN_RESTORE : _SVG_WIN_MAX;
-    btn.title = maxFlag ? 'استعادة' : 'تكبير';
-    btn.setAttribute('aria-label', btn.title);
-  }
-}
-window.setWindowMaximizedState = setWindowMaximizedState;
-
-function winMinimize() {
-  try { window.pywebview?.api?.minimize_window?.(); } catch (_) {}
-}
-window.winMinimize = winMinimize;
-
-function winToggleMaximize() {
-  try {
-    const p = window.pywebview?.api?.toggle_maximize_window?.();
-    if (p && typeof p.then === 'function') {
-      p.then(res => {
-        if (res && typeof res.maximized === 'boolean') setWindowMaximizedState(res.maximized);
-      }).catch(() => {});
-    }
-  } catch (_) {}
-}
-window.winToggleMaximize = winToggleMaximize;
-
-function winClose() {
-  try { window.pywebview?.api?.close_window?.(); } catch (_) {}
-}
-window.winClose = winClose;
-
-(function initIntegratedTitlebarInteractions() {
-  const topBar = document.getElementById('workspaceTopBar');
-  if (topBar) {
-    let lastDownAt = 0;
-    let lastDownX = 0;
-    let lastDownY = 0;
-    const isInteractiveTarget = (target) => Boolean(
-      target && target.closest('button, a, input, select, textarea, .win-caption-controls, .top-segmented-nav, .topbar-update-pill')
-    );
-    topBar.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      if (isInteractiveTarget(e.target)) return;
-      const now = Date.now();
-      const dist = Math.hypot((e.screenX || 0) - lastDownX, (e.screenY || 0) - lastDownY);
-      if (e.detail >= 2 || (now - lastDownAt < 340 && dist < 8)) {
-        lastDownAt = 0;
-        winToggleMaximize();
-        return;
-      }
-      lastDownAt = now;
-      lastDownX = e.screenX || 0;
-      lastDownY = e.screenY || 0;
-      try { window.pywebview?.api?.start_window_drag?.(); } catch (_) {}
-    });
-  }
-  document.querySelectorAll('.win-resize-edge').forEach(handle => {
-    handle.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const edge = handle.dataset.edge;
-      if (edge) {
-        try { window.pywebview?.api?.start_window_resize?.(edge); } catch (_) {}
-      }
-    });
-  });
-})();
+/* ── Customizable Omnibar Luminous Edge Color Engine ── */
 const BAR_EDGE_PRESETS = {
   red:      { label: 'أحمر',      hex: '#EF4444', lightHex: '#DC2626' },
   white:    { label: 'أبيض',      hex: '#F8FAFC', lightHex: '#334155' },
@@ -8287,7 +7999,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.138';
+let CURRENT_VERSION = '1.0.139';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

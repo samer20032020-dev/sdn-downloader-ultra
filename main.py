@@ -319,8 +319,6 @@ def _install_pywebview_frame_theme_hook(get_is_light_fn):
                             win_obj = getattr(form_self, "pywebview_window", None)
                             fn = getattr(_wrapped_initialize, "_sdn_get_is_light", get_is_light_fn)
                             apply_windows_frame_theme(win_obj, is_light=bool(fn()))
-                            if getattr(win_obj, "frameless", False):
-                                _configure_frameless_window_win32(win_obj, is_maximized=False)
                         except Exception:
                             pass
 
@@ -3375,7 +3373,7 @@ class DownloaderBridgeAPI:
     def get_window_state(self):
         """Return current desktop window frame & maximize state."""
         return {
-            "frameless": True,
+            "frameless": False,
             "maximized": bool(getattr(self, "_is_maximized", False)),
         }
 
@@ -7197,10 +7195,8 @@ def main():
         url=html_file,
         width=1080,
         height=740,
-        min_size=(680, 560),
+        min_size=(640, 560),
         resizable=True,
-        frameless=True,
-        easy_drag=False,
         background_color=initial_bg,
         js_api=api
     )
@@ -7209,11 +7205,10 @@ def main():
     def _sync_main_frame():
         is_light_now = bool(getattr(api, '_light_theme', False))
         apply_windows_frame_theme(window, is_light=is_light_now)
-        _configure_frameless_window_win32(window, is_maximized=bool(getattr(api, '_is_maximized', False)))
 
     def _on_main_shown():
         _sync_main_frame()
-        # Re-apply briefly after first DWM composition pass so Windows 10/11 frame & shadow lock in cleanly
+        # Re-apply briefly after first DWM composition pass so Windows 10/11 dark titlebar locks in cleanly
         def _delayed_repaint():
             time.sleep(0.18)
             _sync_main_frame()

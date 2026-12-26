@@ -513,23 +513,14 @@ class TestAllSDNFeatures(unittest.TestCase):
         # Verify UI calls set_window_theme from applyTheme and pywebviewready sync
         ui_html = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn("set_window_theme", ui_html)
-        for marker in ("winMinBtn", "winMaxBtn", "winCloseBtn", "win-resize-edge", "start_window_drag", "start_window_resize", "toggle_maximize_window"):
-            self.assertIn(marker, ui_html)
+        self.assertNotIn("winCaptionControls", ui_html)
 
         main_src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
-        self.assertIn("frameless=True", main_src)
-        self.assertIn("easy_drag=False", main_src)
+        self.assertNotIn("frameless=True", main_src)
+        self.assertIn("_install_pywebview_frame_theme_hook", main_src)
 
-        # Test integrated frameless window API methods
         api._is_maximized = False
-        api._restore_rect = None
-        api._resize_active = False
-        api._scheduler_stop = threading.Event()
-        api._sniffer_win = None
-        api._youtube_browser_win = None
-        self.assertEqual(api.get_window_state(), {"frameless": True, "maximized": False})
-        self.assertEqual(api.start_window_resize("invalid-edge"), {"ok": False})
-        self.assertFalse(main._configure_frameless_window_win32(None))
+        self.assertEqual(api.get_window_state(), {"frameless": False, "maximized": False})
 
         # Verify pre-show pywebview BrowserForm.update_title_bar_theme hook works
         import types
