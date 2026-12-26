@@ -2537,42 +2537,99 @@ body.light-theme .now-playing-fmt {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 11px;
 }
 
-/* Museum-Grade Soft-Edge Album Artwork */
+/* Museum-Grade Soft-Edge Album Artwork + Audio-Reactive Acoustic Stage */
+.silk-art-wrap {
+  position: relative;
+  width: 194px;
+  height: 194px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.silk-pulse-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 27px;
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.28s ease;
+  will-change: transform, opacity;
+}
+.silk-pulse-ring.ring-b {
+  inset: -13px;
+  border-radius: 33px;
+  border-color: rgba(147, 197, 253, 0.22);
+}
+body.light-theme .silk-pulse-ring {
+  border-color: rgba(37, 99, 235, 0.32);
+}
+body.light-theme .silk-pulse-ring.ring-b {
+  border-color: rgba(59, 130, 246, 0.20);
+}
 .silk-art-stage {
   position: relative;
   width: 194px;
   height: 194px;
   border-radius: 22px;
   overflow: hidden;
-  background: #0F172A;
+  background: linear-gradient(145deg, #1E3A8A 0%, #172554 52%, #0B1120 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.72);
   cursor: pointer;
   flex-shrink: 0;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.34s ease, border-color 0.3s ease;
+  transform: scale(var(--beat-scale, 1));
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
+  will-change: transform;
 }
 body.light-theme .silk-art-stage {
   border-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 20px 40px -16px rgba(15, 23, 42, 0.24);
 }
 .silk-art-stage:hover {
-  transform: translateY(-2px) scale(1.015);
+  transform: translateY(-2px) scale(1.018);
 }
 .silk-art-stage.playing {
-  border-color: rgba(96, 165, 250, 0.24);
-  box-shadow: 0 26px 52px -16px rgba(29, 78, 216, 0.38);
+  border-color: rgba(96, 165, 250, 0.34);
+  box-shadow: 0 24px 50px -14px rgba(29, 78, 216, 0.44);
 }
 body.light-theme .silk-art-stage.playing {
-  box-shadow: 0 24px 48px -16px rgba(37, 99, 235, 0.26);
+  border-color: rgba(37, 99, 235, 0.30);
+  box-shadow: 0 22px 44px -14px rgba(37, 99, 235, 0.28);
 }
 .vinyl-cover {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: opacity 0.32s ease;
+}
+.silk-art-stage.playing.is-default-art .vinyl-cover {
+  opacity: 0.08;
+}
+.silk-art-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+.silk-art-stage.playing .silk-art-canvas {
+  opacity: 1;
+}
+.silk-wave-strip {
+  width: 194px;
+  height: 28px;
+  display: block;
+  pointer-events: none;
+  margin-top: -1px;
 }
 .silk-art-overlay {
   position: absolute;
@@ -2583,6 +2640,7 @@ body.light-theme .silk-art-stage.playing {
   align-items: center;
   justify-content: center;
   opacity: 0;
+  z-index: 2;
   transition: opacity 0.2s ease;
 }
 .silk-art-stage:hover .silk-art-overlay { opacity: 1; }
@@ -3698,7 +3756,9 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
   .music-panel { height: auto; max-height: none; }
   .music-panel.active { grid-template-columns: 1fr; }
   .studio-library-panel { min-height: 260px; max-height: 440px; }
+  .silk-art-wrap,
   .silk-art-stage { width: 156px; height: 156px; }
+  .silk-wave-strip { width: 156px; height: 20px; }
   .top-seg-btn { padding: 0 11px; font-size: 0.77rem; }
   .workspace-top-crumb, .topbar-brand-sep { display: none; }
 }
@@ -3962,7 +4022,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.141</span>
+          <span id="updateHeaderTxt">v1.0.142</span>
         </button>
       </div>
     </header>
@@ -4356,7 +4416,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.141</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.142</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4480,12 +4540,18 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             </div>
 
             <div class="studio-hero-main">
-              <div class="silk-art-stage" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
-                <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='52%25' stop-color='%23172554'/%3E%3Cstop offset='100%25' stop-color='%230B1120'/%3E%3C/linearGradient%3E%3CradialGradient id='silk' cx='32%25' cy='24%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2360A5FA' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230B1120' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='260' height='260' fill='url(%23bg)'/%3E%3Crect width='260' height='260' fill='url(%23silk)'/%3E%3Ccircle cx='130' cy='130' r='82' fill='none' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='58' fill='none' stroke='%23FFFFFF' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='36' fill='%23FFFFFF' fill-opacity='0.06'/%3E%3Cg fill='%23F1F5F9' fill-opacity='0.92'%3E%3Crect x='110' y='121' width='4.5' height='18' rx='2.25'/%3E%3Crect x='119' y='111' width='4.5' height='38' rx='2.25'/%3E%3Crect x='128' y='102' width='4.5' height='56' rx='2.25'/%3E%3Crect x='137' y='114' width='4.5' height='32' rx='2.25'/%3E%3Crect x='146' y='123' width='4.5' height='14' rx='2.25'/%3E%3C/g%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
-                <div class="silk-art-overlay" aria-hidden="true">
-                  <span class="silk-art-pill"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
+              <div class="silk-art-wrap" id="silkArtWrap">
+                <span class="silk-pulse-ring ring-a" id="silkPulseRingA" aria-hidden="true"></span>
+                <span class="silk-pulse-ring ring-b" id="silkPulseRingB" aria-hidden="true"></span>
+                <div class="silk-art-stage is-default-art" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
+                  <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='52%25' stop-color='%23172554'/%3E%3Cstop offset='100%25' stop-color='%230B1120'/%3E%3C/linearGradient%3E%3CradialGradient id='silk' cx='32%25' cy='24%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2360A5FA' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230B1120' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='260' height='260' fill='url(%23bg)'/%3E%3Crect width='260' height='260' fill='url(%23silk)'/%3E%3Ccircle cx='130' cy='130' r='82' fill='none' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='58' fill='none' stroke='%23FFFFFF' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='36' fill='%23FFFFFF' fill-opacity='0.06'/%3E%3Cg fill='%23F1F5F9' fill-opacity='0.92'%3E%3Crect x='110' y='121' width='4.5' height='18' rx='2.25'/%3E%3Crect x='119' y='111' width='4.5' height='38' rx='2.25'/%3E%3Crect x='128' y='102' width='4.5' height='56' rx='2.25'/%3E%3Crect x='137' y='114' width='4.5' height='32' rx='2.25'/%3E%3Crect x='146' y='123' width='4.5' height='14' rx='2.25'/%3E%3C/g%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
+                  <canvas id="silkLiveCanvas" class="silk-art-canvas" width="388" height="388" aria-hidden="true"></canvas>
+                  <div class="silk-art-overlay" aria-hidden="true">
+                    <span class="silk-art-pill"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
+                  </div>
                 </div>
               </div>
+              <canvas id="silkWaveStrip" class="silk-wave-strip" width="388" height="56" aria-hidden="true"></canvas>
 
               <div class="now-playing-meta">
                 <div id="playerTrackTitle" class="now-playing-title">اختر مقطعاً صوتياً للاستماع</div>
@@ -5199,6 +5265,7 @@ function switchTab(targetId) {
   if (targetId === 'viewMusicPlayer') {
     setTimeout(() => {
       if (typeof refreshAudioPlaylist === 'function') refreshAudioPlaylist();
+      if (typeof syncSilkAudioVisualizer === 'function') syncSilkAudioVisualizer(!gAudio.paused && Boolean(gAudio.src));
     }, 120);
   } else if (targetId === 'viewHistory') {
     if (typeof refreshHistoryUI === 'function') refreshHistoryUI();
@@ -5361,6 +5428,7 @@ function setPlaybackUI(isPlaying) {
   if (artHoverIcon) artHoverIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
   if (playAllIcon) playAllIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
   if (playAllLabel) playAllLabel.textContent = isPlaying ? 'إيقاف' : 'تشغيل';
+  if (typeof syncSilkAudioVisualizer === 'function') syncSilkAudioVisualizer(isPlaying);
 }
 
 function togglePlayPause() {
@@ -5398,8 +5466,14 @@ function playTrackAtIndex(idx) {
   document.getElementById('playerTrackTitle').innerText = title;
   document.getElementById('playerArtistTitle').innerText = artist;
   const coverEl = document.getElementById('playerCoverImg');
+  const stageEl = document.getElementById('vinylDisc');
+  const isDefaultArt = !track.thumbnail || track.thumbnail === DEFAULT_AUDIO_COVER_SVG;
+  stageEl?.classList.toggle('is-default-art', isDefaultArt);
   if (coverEl) {
-    coverEl.onerror = () => { coverEl.src = DEFAULT_AUDIO_COVER_SVG; };
+    coverEl.onerror = () => {
+      coverEl.src = DEFAULT_AUDIO_COVER_SVG;
+      stageEl?.classList.add('is-default-art');
+    };
     coverEl.src = thumb;
   }
 
@@ -5686,6 +5760,7 @@ function removePlaylistTrackAtIndex(idx) {
     document.getElementById('playerTrackTitle').innerText = 'اختر مقطعاً صوتياً للاستماع';
     document.getElementById('playerArtistTitle').innerText = 'SDN Audio';
     document.getElementById('playerCoverImg').src = DEFAULT_AUDIO_COVER_SVG;
+    document.getElementById('vinylDisc')?.classList.add('is-default-art');
     document.getElementById('playerFormatBadge').style.display = 'none';
     document.getElementById('larkMiniPlayer').classList.remove('active');
     gCurrentTrackIndex = -1;
@@ -5787,6 +5862,7 @@ function clearPlaylistNow() {
   document.getElementById('playerTrackTitle').innerText = 'اختر مقطعاً صوتياً للاستماع';
   document.getElementById('playerArtistTitle').innerText = 'SDN Audio';
   document.getElementById('playerCoverImg').src = DEFAULT_AUDIO_COVER_SVG;
+  document.getElementById('vinylDisc')?.classList.add('is-default-art');
   document.getElementById('playerFormatBadge').style.display = 'none';
   document.getElementById('larkMiniPlayer').classList.remove('active');
   renderPlaylistUI();
@@ -8016,7 +8092,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.141';
+let CURRENT_VERSION = '1.0.142';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -8767,6 +8843,7 @@ window.togglePcAdvSettings = togglePcAdvSettings;
 
 let gAudioCtx = null, gMediaSrcNode = null, gBassNode = null, gMidNode = null, gHighNode = null;
 let gPannerNode = null, gConvolverNode = null, gDryGain = null, gWetGain = null;
+let gAnalyserNode = null, gAnalyserFreq = null, gAnalyserWave = null;
 let g8dTimer = null, g8dPhase = 0;
 let gCurrentAudioMood = 'normal';
 
@@ -8811,11 +8888,18 @@ function _ensureAudioMoodGraph() {
     gConvolverNode.buffer = _createSoftImpulse(gAudioCtx);
     gPannerNode = typeof gAudioCtx.createStereoPanner === 'function' ? gAudioCtx.createStereoPanner() : null;
 
+    gAnalyserNode = gAudioCtx.createAnalyser();
+    gAnalyserNode.fftSize = 256;
+    gAnalyserNode.smoothingTimeConstant = 0.78;
+    gAnalyserFreq = new Uint8Array(gAnalyserNode.frequencyBinCount);
+    gAnalyserWave = new Uint8Array(gAnalyserNode.fftSize);
+
     gMediaSrcNode.connect(gBassNode);
     gBassNode.connect(gMidNode);
     gMidNode.connect(gHighNode);
-    const outNode = gPannerNode || gAudioCtx.destination;
-    if (gPannerNode) gPannerNode.connect(gAudioCtx.destination);
+    const outNode = gPannerNode || gAnalyserNode;
+    if (gPannerNode) gPannerNode.connect(gAnalyserNode);
+    gAnalyserNode.connect(gAudioCtx.destination);
     gHighNode.connect(gDryGain);
     gDryGain.connect(outNode);
     gHighNode.connect(gConvolverNode);
@@ -8826,6 +8910,355 @@ function _ensureAudioMoodGraph() {
     return false;
   }
 }
+
+/* ── Silk Studio 60fps Live Audio-Reactive Visualizer Engine ── */
+const gSilkViz = {
+  rafId: null,
+  playing: false,
+  phase: 0,
+  smoothBass: 0,
+  smoothMid: 0,
+  ringPulseA: 0,
+  ringPulseB: 0,
+  coverBars: new Float32Array(13),
+  stripBars: new Float32Array(28),
+  stripPeaks: new Float32Array(28),
+};
+
+function _drawRoundedBar(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function _drawSilkStripResting() {
+  const strip = document.getElementById('silkWaveStrip');
+  if (!strip) return;
+  const ctx = strip.getContext('2d');
+  if (!ctx) return;
+  const W = strip.width, H = strip.height;
+  const isLight = document.body.classList.contains('light-theme');
+  ctx.clearRect(0, 0, W, H);
+  const count = gSilkViz.stripBars.length;
+  const gap = 5;
+  const barW = (W - gap * (count - 1)) / count;
+  ctx.fillStyle = isLight ? 'rgba(37, 99, 235, 0.16)' : 'rgba(148, 163, 184, 0.18)';
+  for (let i = 0; i < count; i++) {
+    const x = i * (barW + gap);
+    _drawRoundedBar(ctx, x, H / 2 - 2.5, barW, 5, 2.5);
+  }
+}
+
+function _renderSilkVizFrame() {
+  gSilkViz.rafId = null;
+  const viewActive = document.getElementById('viewMusicPlayer')?.classList.contains('active');
+  if (document.hidden || !viewActive) return;
+
+  const isPlaying = gSilkViz.playing;
+  const isLight = document.body.classList.contains('light-theme');
+  const stage = document.getElementById('vinylDisc');
+  const ringA = document.getElementById('silkPulseRingA');
+  const ringB = document.getElementById('silkPulseRingB');
+  const coverCanvas = document.getElementById('silkLiveCanvas');
+  const stripCanvas = document.getElementById('silkWaveStrip');
+
+  gSilkViz.phase += isPlaying ? 0.068 : 0.025;
+  const t = gSilkViz.phase;
+
+  // Sample real live audio spectrum from AnalyserNode when available
+  let hasRealSignal = false;
+  let bassRaw = 0, midRaw = 0;
+  if (isPlaying && gAnalyserNode && gAnalyserFreq && gAnalyserWave) {
+    try {
+      gAnalyserNode.getByteFrequencyData(gAnalyserFreq);
+      gAnalyserNode.getByteTimeDomainData(gAnalyserWave);
+      let sum = 0;
+      for (let i = 0; i < 40; i++) sum += gAnalyserFreq[i];
+      if (sum > 45) {
+        hasRealSignal = true;
+        bassRaw = (gAnalyserFreq[1] + gAnalyserFreq[2] + gAnalyserFreq[3] + gAnalyserFreq[4] + gAnalyserFreq[5]) / (5 * 255);
+        midRaw = (gAnalyserFreq[10] + gAnalyserFreq[14] + gAnalyserFreq[18] + gAnalyserFreq[22]) / (4 * 255);
+      }
+    } catch (_) {}
+  }
+
+  // Smooth harmonic fallback if audio is non-CORS or previewing
+  if (isPlaying && !hasRealSignal) {
+    const beatPulse = Math.pow(Math.max(0, Math.sin(t * 2.15)), 4) * 0.62;
+    const groove = (Math.sin(t * 1.07 + 0.6) * 0.5 + 0.5) * 0.28;
+    bassRaw = Math.min(1, 0.22 + beatPulse + groove * 0.5);
+    midRaw = Math.min(1, 0.28 + Math.abs(Math.sin(t * 1.7 + 1.2)) * 0.45);
+  }
+
+  // Exponential smoothing for silky physical inertia
+  const targetBass = isPlaying ? bassRaw : 0;
+  const targetMid = isPlaying ? midRaw : 0;
+  gSilkViz.smoothBass += (targetBass - gSilkViz.smoothBass) * (targetBass > gSilkViz.smoothBass ? 0.36 : 0.14);
+  gSilkViz.smoothMid += (targetMid - gSilkViz.smoothMid) * (targetMid > gSilkViz.smoothMid ? 0.30 : 0.14);
+
+  const b = gSilkViz.smoothBass;
+  const m = gSilkViz.smoothMid;
+
+  // 1. Subtle beat-synced micro-breathing & crisp 1px outer pulse rings on artwork
+  if (stage) {
+    const scaleVal = isPlaying ? (1 + b * 0.032) : 1;
+    stage.style.setProperty('--beat-scale', scaleVal.toFixed(4));
+  }
+  if (ringA && ringB) {
+    if (isPlaying) {
+      gSilkViz.ringPulseA = (gSilkViz.ringPulseA + 0.014 + b * 0.022) % 1;
+      gSilkViz.ringPulseB = (gSilkViz.ringPulseA + 0.5) % 1;
+      const pA = gSilkViz.ringPulseA;
+      const pB = gSilkViz.ringPulseB;
+      const alphaScale = 0.30 + b * 0.58;
+      ringA.style.opacity = ((1 - pA) * alphaScale).toFixed(3);
+      ringA.style.transform = `scale(${(0.98 + pA * (0.09 + b * 0.05)).toFixed(4)})`;
+      ringB.style.opacity = ((1 - pB) * alphaScale * 0.72).toFixed(3);
+      ringB.style.transform = `scale(${(0.98 + pB * (0.11 + b * 0.06)).toFixed(4)})`;
+    } else {
+      ringA.style.opacity = '0';
+      ringB.style.opacity = '0';
+    }
+  }
+
+  // Compute symmetrical frequency levels for cover (13 bars) and bottom strip (28 bars)
+  let maxEnergy = b;
+  const cCount = gSilkViz.coverBars.length;
+  const cMid = (cCount - 1) / 2;
+  for (let i = 0; i < cCount; i++) {
+    const dist = Math.abs(i - cMid) / cMid;
+    let tgt = 0;
+    if (isPlaying) {
+      if (hasRealSignal) {
+        const bin = Math.min(gAnalyserFreq.length - 1, Math.floor(2 + dist * 28));
+        const val = (gAnalyserFreq[bin] + gAnalyserFreq[Math.min(gAnalyserFreq.length - 1, bin + 1)]) / 510;
+        tgt = Math.min(1, Math.pow(val, 0.92) * (1.18 - dist * 0.26));
+      } else {
+        const wave = Math.sin(t * (2.6 + i * 0.34) + i * 0.85) * 0.5 + 0.5;
+        const kick = Math.pow(Math.max(0, Math.sin(t * 2.15 - dist * 0.7)), 3) * (1 - dist * 0.45);
+        tgt = Math.min(1, (0.18 + wave * 0.46 + kick * 0.44) * (1.08 - dist * 0.28));
+      }
+    }
+    const prev = gSilkViz.coverBars[i];
+    gSilkViz.coverBars[i] = tgt > prev ? prev + (tgt - prev) * 0.44 : prev * 0.84;
+    if (gSilkViz.coverBars[i] > maxEnergy) maxEnergy = gSilkViz.coverBars[i];
+  }
+
+  const sCount = gSilkViz.stripBars.length;
+  const sMid = (sCount - 1) / 2;
+  for (let i = 0; i < sCount; i++) {
+    const dist = Math.abs(i - sMid) / sMid;
+    let tgt = 0;
+    if (isPlaying) {
+      if (hasRealSignal) {
+        const bin = Math.min(gAnalyserFreq.length - 1, Math.floor(1 + dist * 38));
+        tgt = Math.min(1, (gAnalyserFreq[bin] / 255) * (1.12 - dist * 0.18));
+      } else {
+        const w1 = Math.sin(t * (2.1 + dist * 2.3) + i * 0.55) * 0.5 + 0.5;
+        const w2 = Math.cos(t * 3.4 - i * 0.42) * 0.5 + 0.5;
+        tgt = Math.min(1, (0.14 + w1 * 0.45 + w2 * 0.25 + b * 0.32) * (1.05 - dist * 0.32));
+      }
+    }
+    const prev = gSilkViz.stripBars[i];
+    const nextVal = tgt > prev ? prev + (tgt - prev) * 0.46 : prev * 0.84;
+    gSilkViz.stripBars[i] = nextVal;
+    if (nextVal >= gSilkViz.stripPeaks[i]) gSilkViz.stripPeaks[i] = nextVal;
+    else gSilkViz.stripPeaks[i] = Math.max(nextVal, gSilkViz.stripPeaks[i] - 0.018);
+    if (nextVal > maxEnergy) maxEnergy = nextVal;
+  }
+
+  // 2. Render Cover Artwork Live Canvas
+  if (coverCanvas) {
+    const ctx = coverCanvas.getContext('2d');
+    if (ctx) {
+      const W = coverCanvas.width, H = coverCanvas.height;
+      const cx = W / 2, cy = H / 2;
+      const isDefaultArt = stage?.classList.contains('is-default-art');
+      ctx.clearRect(0, 0, W, H);
+
+      if (isDefaultArt) {
+        // Deep cobalt silk backdrop with subtle beat-synced luminous sheen
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#1E3A8A');
+        bgGrad.addColorStop(0.52, '#172554');
+        bgGrad.addColorStop(1, '#0B1120');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        const sheenR = W * (0.62 + b * 0.14);
+        const sheen = ctx.createRadialGradient(W * 0.32, H * 0.24, 6, W * 0.36, H * 0.30, sheenR);
+        sheen.addColorStop(0, `rgba(96, 165, 250, ${(0.28 + b * 0.22).toFixed(3)})`);
+        sheen.addColorStop(0.65, `rgba(59, 130, 246, ${(0.08 + m * 0.08).toFixed(3)})`);
+        sheen.addColorStop(1, 'rgba(11, 17, 32, 0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, W, H);
+
+        // Live concentric acoustic resonance rings expanding with bass
+        for (let rIdx = 0; rIdx < 3; rIdx++) {
+          const baseR = 68 + rIdx * 34;
+          const dynR = baseR + b * (10 + rIdx * 6) + Math.sin(t * 1.8 - rIdx * 1.1) * 3.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, dynR, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(191, 219, 254, ${(0.18 - rIdx * 0.045 + b * 0.14).toFixed(3)})`;
+          ctx.lineWidth = rIdx === 0 ? 2.2 : 1.5;
+          ctx.stroke();
+        }
+
+        // Translucent acoustic core medallion
+        ctx.beginPath();
+        ctx.arc(cx, cy, 56 + b * 7, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(0.055 + b * 0.045).toFixed(3)})`;
+        ctx.fill();
+
+        // Living harmonic sine/time-domain ribbon behind the central bars
+        ctx.beginPath();
+        const wavePts = 44;
+        for (let i = 0; i <= wavePts; i++) {
+          const pct = i / wavePts;
+          const x = 32 + pct * (W - 64);
+          const env = Math.sin(pct * Math.PI);
+          let amp = 0;
+          if (hasRealSignal && gAnalyserWave) {
+            const wi = Math.floor(pct * (gAnalyserWave.length - 1));
+            amp = ((gAnalyserWave[wi] - 128) / 128) * 58 * env;
+          } else {
+            amp = (Math.sin(pct * 10 + t * 3.4) * 0.65 + Math.cos(pct * 18 - t * 2.6) * 0.35) * (14 + b * 34) * env;
+          }
+          const y = cy + amp;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(147, 197, 253, ${(0.28 + m * 0.32).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // 13 sculpted symmetrical central soundwave bars dancing to the live beat
+        const barW = 8.5, gap = 7.5;
+        const totalW = cCount * barW + (cCount - 1) * gap;
+        const startX = cx - totalW / 2;
+        const barGrad = ctx.createLinearGradient(0, cy - 88, 0, cy + 88);
+        barGrad.addColorStop(0, '#DBEAFE');
+        barGrad.addColorStop(0.5, '#FFFFFF');
+        barGrad.addColorStop(1, '#93C5FD');
+        ctx.fillStyle = barGrad;
+        for (let i = 0; i < cCount; i++) {
+          const lvl = gSilkViz.coverBars[i];
+          const barH = Math.max(14, 16 + lvl * 136);
+          const x = startX + i * (barW + gap);
+          const y = cy - barH / 2;
+          _drawRoundedBar(ctx, x, y, barW, barH, barW / 2);
+        }
+      } else {
+        // Real album photo overlay: sleek translucent bottom scrim + dancing spectrum bars
+        const scrim = ctx.createLinearGradient(0, H * 0.56, 0, H);
+        scrim.addColorStop(0, 'rgba(7, 11, 20, 0)');
+        scrim.addColorStop(0.55, 'rgba(7, 11, 20, 0.42)');
+        scrim.addColorStop(1, 'rgba(7, 11, 20, 0.78)');
+        ctx.fillStyle = scrim;
+        ctx.fillRect(0, H * 0.56, W, H * 0.44);
+
+        const padX = 28;
+        const gap = 6;
+        const barW = (W - padX * 2 - gap * (cCount - 1)) / cCount;
+        const barGrad = ctx.createLinearGradient(0, H - 108, 0, H - 16);
+        barGrad.addColorStop(0, '#E0F2FE');
+        barGrad.addColorStop(0.55, '#60A5FA');
+        barGrad.addColorStop(1, '#2563EB');
+        ctx.fillStyle = barGrad;
+        for (let i = 0; i < cCount; i++) {
+          const lvl = gSilkViz.coverBars[i];
+          const barH = Math.max(8, 10 + lvl * 88);
+          const x = padX + i * (barW + gap);
+          const y = H - 18 - barH;
+          _drawRoundedBar(ctx, x, y, barW, barH, barW / 2);
+        }
+      }
+    }
+  }
+
+  // 3. Render Precision 28-Bar Live Equalizer Strip beneath Artwork
+  if (stripCanvas) {
+    const ctx = stripCanvas.getContext('2d');
+    if (ctx) {
+      const W = stripCanvas.width, H = stripCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const gap = 5;
+      const barW = (W - gap * (sCount - 1)) / sCount;
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      if (isLight) {
+        grad.addColorStop(0, 'rgba(37, 99, 235, 0.58)');
+        grad.addColorStop(0.5, '#2563EB');
+        grad.addColorStop(1, 'rgba(37, 99, 235, 0.58)');
+      } else {
+        grad.addColorStop(0, 'rgba(59, 130, 246, 0.62)');
+        grad.addColorStop(0.5, '#93C5FD');
+        grad.addColorStop(1, 'rgba(59, 130, 246, 0.62)');
+      }
+      for (let i = 0; i < sCount; i++) {
+        const lvl = gSilkViz.stripBars[i];
+        const barH = Math.max(5, 5 + lvl * (H - 10));
+        const x = i * (barW + gap);
+        const y = (H - barH) / 2;
+        ctx.fillStyle = grad;
+        _drawRoundedBar(ctx, x, y, barW, barH, barW / 2);
+
+        if (isPlaying && gSilkViz.stripPeaks[i] > 0.14) {
+          const peakH = Math.max(5, 5 + gSilkViz.stripPeaks[i] * (H - 10));
+          const py = Math.max(1, (H - peakH) / 2 - 3);
+          ctx.fillStyle = isLight ? 'rgba(37, 99, 235, 0.65)' : 'rgba(219, 234, 254, 0.78)';
+          _drawRoundedBar(ctx, x, py, barW, 3, 1.5);
+        }
+      }
+    }
+  }
+
+  // Keep running while playing OR while smoothly decaying back to rest after pause
+  if (isPlaying || maxEnergy > 0.015) {
+    gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
+  } else {
+    _drawSilkStripResting();
+    if (stage) stage.style.setProperty('--beat-scale', '1');
+  }
+}
+
+function syncSilkAudioVisualizer(isPlaying) {
+  gSilkViz.playing = Boolean(isPlaying);
+  if (gSilkViz.playing) {
+    const src = gAudio?.src || '';
+    if (gAudioCtx || /^https?:\/\/127\.0\.0\.1/i.test(src)) {
+      _ensureAudioMoodGraph();
+    }
+    if (!gSilkViz.rafId) {
+      gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
+    }
+  } else if (!gSilkViz.rafId) {
+    _drawSilkStripResting();
+  }
+}
+window.syncSilkAudioVisualizer = syncSilkAudioVisualizer;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && gSilkViz.playing && !gSilkViz.rafId) {
+    gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
+  }
+});
+if (typeof MutationObserver !== 'undefined') {
+  new MutationObserver(() => {
+    if (!gSilkViz.playing) _drawSilkStripResting();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}
+setTimeout(() => {
+  if (!gSilkViz.playing) _drawSilkStripResting();
+}, 120);
 
 function reapplyCurrentAudioMood() {
   if (gCurrentAudioMood && gCurrentAudioMood !== 'normal') {

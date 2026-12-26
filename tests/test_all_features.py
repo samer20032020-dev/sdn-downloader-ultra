@@ -517,6 +517,11 @@ class TestAllSDNFeatures(unittest.TestCase):
         # Verify clearing URL input automatically clears fetched video preview card
         self.assertIn("function clearFetchedMediaPreview()", ui_html)
         self.assertIn("if (!hasVal && (gData || gBusy || document.getElementById('mediaCard')?.classList.contains('active')))", ui_html)
+        # Verify Silk Studio live audio-reactive visualizer + Web Audio AnalyserNode wiring
+        self.assertIn('id="silkLiveCanvas"', ui_html)
+        self.assertIn('id="silkWaveStrip"', ui_html)
+        self.assertIn("gAudioCtx.createAnalyser()", ui_html)
+        self.assertIn("function syncSilkAudioVisualizer(", ui_html)
 
         main_src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
         self.assertNotIn("frameless=True", main_src)
