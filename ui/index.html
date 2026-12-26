@@ -2597,80 +2597,65 @@ body.light-theme .now-playing-fmt {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
 }
 
-/* Museum-Grade Soft-Edge Album Artwork + Audio-Reactive Acoustic Stage */
+/* Museum-Grade Soft-Edge Album Artwork + Hypnotic 60fps Audio-Reactive Stage */
 .silk-art-wrap {
   position: relative;
-  width: 194px;
-  height: 194px;
+  width: 196px;
+  height: 196px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-.silk-pulse-ring {
-  position: absolute;
-  inset: -6px;
-  border-radius: 27px;
-  border: 1px solid rgba(96, 165, 250, 0.34);
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0.96);
-  transition: opacity 0.28s ease;
-  will-change: transform, opacity;
-}
-.silk-pulse-ring.ring-b {
-  inset: -13px;
-  border-radius: 33px;
-  border-color: rgba(147, 197, 253, 0.22);
-}
-body.light-theme .silk-pulse-ring {
-  border-color: rgba(37, 99, 235, 0.32);
-}
-body.light-theme .silk-pulse-ring.ring-b {
-  border-color: rgba(59, 130, 246, 0.20);
-}
 .silk-art-stage {
   position: relative;
-  width: 194px;
-  height: 194px;
-  border-radius: 22px;
+  width: 196px;
+  height: 196px;
+  border-radius: 24px;
   overflow: hidden;
-  background: linear-gradient(145deg, #1E3A8A 0%, #172554 52%, #0B1120 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.72);
+  background: radial-gradient(circle at 30% 22%, #172554 0%, #0A1024 62%, #050814 100%);
+  border: 1px solid rgba(147, 197, 253, 0.14);
+  box-shadow:
+    0 22px 46px -16px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   cursor: pointer;
   flex-shrink: 0;
   transform: scale(var(--beat-scale, 1));
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
   will-change: transform;
 }
 body.light-theme .silk-art-stage {
-  border-color: rgba(15, 23, 42, 0.08);
-  box-shadow: 0 20px 40px -16px rgba(15, 23, 42, 0.24);
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 20px 42px -16px rgba(15, 23, 42, 0.26);
 }
 .silk-art-stage:hover {
   transform: translateY(-2px) scale(1.018);
 }
 .silk-art-stage.playing {
-  border-color: rgba(96, 165, 250, 0.34);
-  box-shadow: 0 24px 50px -14px rgba(29, 78, 216, 0.44);
+  border-color: rgba(96, 165, 250, 0.42);
+  box-shadow:
+    0 24px 54px -14px rgba(37, 99, 235, 0.52),
+    0 0 0 1px rgba(147, 197, 253, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 body.light-theme .silk-art-stage.playing {
-  border-color: rgba(37, 99, 235, 0.30);
-  box-shadow: 0 22px 44px -14px rgba(37, 99, 235, 0.28);
+  border-color: rgba(37, 99, 235, 0.36);
+  box-shadow:
+    0 22px 48px -14px rgba(37, 99, 235, 0.34),
+    0 0 0 1px rgba(59, 130, 246, 0.16);
 }
 .vinyl-cover {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: opacity 0.32s ease;
+  transition: opacity 0.36s ease;
 }
 .silk-art-stage.playing.is-default-art .vinyl-cover {
-  opacity: 0.08;
+  opacity: 0;
 }
 .silk-art-canvas {
   position: absolute;
@@ -2679,17 +2664,57 @@ body.light-theme .silk-art-stage.playing {
   height: 100%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.32s ease;
+  transition: opacity 0.36s ease;
 }
-.silk-art-stage.playing .silk-art-canvas {
+.silk-art-stage.playing .silk-art-canvas,
+.silk-art-stage.viz-preview .silk-art-canvas {
   opacity: 1;
 }
+.silk-art-stage.viz-preview.is-default-art .vinyl-cover {
+  opacity: 0;
+}
 .silk-wave-strip {
-  width: 194px;
-  height: 28px;
+  width: 210px;
+  height: 22px;
   display: block;
   pointer-events: none;
   margin-top: -1px;
+}
+.silk-viz-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(6, 10, 20, 0.46);
+  border: 1px solid rgba(148, 163, 184, 0.10);
+  margin-top: -3px;
+}
+body.light-theme .silk-viz-switcher {
+  background: rgba(226, 232, 240, 0.65);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+.silk-viz-btn {
+  height: 20px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+.silk-viz-btn:hover { color: var(--text-main); }
+.silk-viz-btn.active {
+  background: rgba(59, 130, 246, 0.22);
+  color: #BAE6FD;
+}
+body.light-theme .silk-viz-btn.active {
+  background: #FFFFFF;
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
 }
 .silk-art-overlay {
   position: absolute;
@@ -4082,7 +4107,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.144</span>
+          <span id="updateHeaderTxt">v1.0.145</span>
         </button>
       </div>
     </header>
@@ -4479,7 +4504,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.144</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.145</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4604,17 +4629,21 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 
             <div class="studio-hero-main">
               <div class="silk-art-wrap" id="silkArtWrap">
-                <span class="silk-pulse-ring ring-a" id="silkPulseRingA" aria-hidden="true"></span>
-                <span class="silk-pulse-ring ring-b" id="silkPulseRingB" aria-hidden="true"></span>
                 <div class="silk-art-stage is-default-art" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
                   <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='52%25' stop-color='%23172554'/%3E%3Cstop offset='100%25' stop-color='%230B1120'/%3E%3C/linearGradient%3E%3CradialGradient id='silk' cx='32%25' cy='24%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2360A5FA' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230B1120' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='260' height='260' fill='url(%23bg)'/%3E%3Crect width='260' height='260' fill='url(%23silk)'/%3E%3Ccircle cx='130' cy='130' r='82' fill='none' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='58' fill='none' stroke='%23FFFFFF' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='36' fill='%23FFFFFF' fill-opacity='0.06'/%3E%3Cg fill='%23F1F5F9' fill-opacity='0.92'%3E%3Crect x='110' y='121' width='4.5' height='18' rx='2.25'/%3E%3Crect x='119' y='111' width='4.5' height='38' rx='2.25'/%3E%3Crect x='128' y='102' width='4.5' height='56' rx='2.25'/%3E%3Crect x='137' y='114' width='4.5' height='32' rx='2.25'/%3E%3Crect x='146' y='123' width='4.5' height='14' rx='2.25'/%3E%3C/g%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
-                  <canvas id="silkLiveCanvas" class="silk-art-canvas" width="388" height="388" aria-hidden="true"></canvas>
+                  <canvas id="silkLiveCanvas" class="silk-art-canvas" width="440" height="440" aria-hidden="true"></canvas>
                   <div class="silk-art-overlay" aria-hidden="true">
                     <span class="silk-art-pill"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
                   </div>
                 </div>
               </div>
-              <canvas id="silkWaveStrip" class="silk-wave-strip" width="388" height="56" aria-hidden="true"></canvas>
+              <canvas id="silkWaveStrip" class="silk-wave-strip" width="420" height="44" aria-hidden="true"></canvas>
+              <div class="silk-viz-switcher" id="silkVizSwitcher" role="group" aria-label="نمط الأنيميشن الصوتي">
+                <button type="button" class="silk-viz-btn active" data-viz="orb" onclick="setSilkVizStyle('orb')">المدار</button>
+                <button type="button" class="silk-viz-btn" data-viz="aurora" onclick="setSilkVizStyle('aurora')">شفق</button>
+                <button type="button" class="silk-viz-btn" data-viz="galaxy" onclick="setSilkVizStyle('galaxy')">مجرة</button>
+                <button type="button" class="silk-viz-btn" data-viz="vinyl" onclick="setSilkVizStyle('vinyl')">فينيل</button>
+              </div>
 
               <div class="now-playing-meta">
                 <div id="playerTrackTitle" class="now-playing-title">اختر مقطعاً صوتياً للاستماع</div>
@@ -8258,7 +8287,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.144';
+let CURRENT_VERSION = '1.0.145';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -9077,35 +9106,64 @@ function _ensureAudioMoodGraph() {
   }
 }
 
-/* ── Silk Studio 60fps Live Audio-Reactive Visualizer Engine ── */
+/* ── Silk Studio 60fps Hypnotic Audio-Reactive Engine (4 Live Worlds) ── */
 const gSilkViz = {
   rafId: null,
   playing: false,
+  previewUntil: 0,
+  style: (function() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sdn_pref_silkVizStyle') || '"orb"');
+      return ['orb', 'aurora', 'galaxy', 'vinyl'].includes(saved) ? saved : 'orb';
+    } catch (_) { return 'orb'; }
+  })(),
   phase: 0,
+  spinAngle: 0,
   smoothBass: 0,
   smoothMid: 0,
-  ringPulseA: 0,
-  ringPulseB: 0,
-  coverBars: new Float32Array(13),
-  stripBars: new Float32Array(28),
-  stripPeaks: new Float32Array(28),
+  smoothHigh: 0,
+  prevBassRaw: 0,
+  bands: new Float32Array(64),
+  shockwaves: [],
+  motes: Array.from({ length: 48 }, (_, i) => ({
+    angle: (i / 48) * Math.PI * 2 + (i % 5) * 0.27,
+    radius: 66 + (i * 29) % 136,
+    speed: (0.004 + (i % 7) * 0.0018) * (i % 2 === 0 ? 1 : -1),
+    size: 1.3 + (i % 4) * 0.72,
+    hueShift: i % 3,
+    phase: i * 1.13,
+  })),
+  galaxyPts: Array.from({ length: 78 }, (_, i) => {
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const y = 1 - (i / 77) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = golden * i;
+    return { x: Math.cos(theta) * r, y, z: Math.sin(theta) * r, band: i % 48 };
+  }),
 };
 
-function _drawRoundedBar(ctx, x, y, w, h, r) {
-  const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  ctx.lineTo(x + rad, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-  ctx.lineTo(x, y + rad);
-  ctx.quadraticCurveTo(x, y, x + rad, y);
-  ctx.closePath();
-  ctx.fill();
+function _syncSilkVizButtons() {
+  document.querySelectorAll('#silkVizSwitcher .silk-viz-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.viz === gSilkViz.style);
+  });
 }
+
+function setSilkVizStyle(styleKey) {
+  const valid = ['orb', 'aurora', 'galaxy', 'vinyl'];
+  if (!valid.includes(styleKey)) return;
+  gSilkViz.style = styleKey;
+  setPref('silkVizStyle', styleKey);
+  _syncSilkVizButtons();
+  const stage = document.getElementById('vinylDisc');
+  if (!gSilkViz.playing) {
+    gSilkViz.previewUntil = performance.now() + 2600;
+    stage?.classList.add('viz-preview');
+  }
+  if (!gSilkViz.rafId) {
+    gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
+  }
+}
+window.setSilkVizStyle = setSilkVizStyle;
 
 function _drawSilkStripResting() {
   const strip = document.getElementById('silkWaveStrip');
@@ -9115,14 +9173,452 @@ function _drawSilkStripResting() {
   const W = strip.width, H = strip.height;
   const isLight = document.body.classList.contains('light-theme');
   ctx.clearRect(0, 0, W, H);
-  const count = gSilkViz.stripBars.length;
-  const gap = 5;
-  const barW = (W - gap * (count - 1)) / count;
-  ctx.fillStyle = isLight ? 'rgba(37, 99, 235, 0.16)' : 'rgba(148, 163, 184, 0.18)';
-  for (let i = 0; i < count; i++) {
-    const x = i * (barW + gap);
-    _drawRoundedBar(ctx, x, H / 2 - 2.5, barW, 5, 2.5);
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, 'rgba(96, 165, 250, 0)');
+  grad.addColorStop(0.5, isLight ? 'rgba(37, 99, 235, 0.28)' : 'rgba(147, 197, 253, 0.26)');
+  grad.addColorStop(1, 'rgba(96, 165, 250, 0)');
+  ctx.beginPath();
+  ctx.moveTo(16, H / 2);
+  ctx.lineTo(W - 16, H / 2);
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function _drawSilkOscilloscopeStrip(stripCanvas, isPlaying, isLight, hasRealSignal, t, b, m) {
+  if (!stripCanvas) return;
+  const ctx = stripCanvas.getContext('2d');
+  if (!ctx) return;
+  const W = stripCanvas.width, H = stripCanvas.height;
+  const cy = H / 2;
+  ctx.clearRect(0, 0, W, H);
+
+  const layers = isLight
+    ? [
+        { amp: 1.0, freq: 1.0, shift: 0, width: 2.6, c1: 'rgba(37,99,235,0)', c2: 'rgba(37,99,235,0.92)', c3: 'rgba(14,165,233,0.92)' },
+        { amp: 0.72, freq: 1.35, shift: 1.4, width: 1.8, c1: 'rgba(59,130,246,0)', c2: 'rgba(14,165,233,0.55)', c3: 'rgba(99,102,241,0.55)' },
+        { amp: 0.48, freq: 0.78, shift: 2.8, width: 1.3, c1: 'rgba(99,102,241,0)', c2: 'rgba(99,102,241,0.38)', c3: 'rgba(59,130,246,0.38)' },
+      ]
+    : [
+        { amp: 1.0, freq: 1.0, shift: 0, width: 2.6, c1: 'rgba(56,189,248,0)', c2: 'rgba(224,242,254,0.95)', c3: 'rgba(56,189,248,0.92)' },
+        { amp: 0.74, freq: 1.35, shift: 1.4, width: 2.0, c1: 'rgba(59,130,246,0)', c2: 'rgba(56,189,248,0.62)', c3: 'rgba(129,140,248,0.62)' },
+        { amp: 0.50, freq: 0.76, shift: 2.9, width: 1.4, c1: 'rgba(99,102,241,0)', c2: 'rgba(99,102,241,0.44)', c3: 'rgba(59,130,246,0.44)' },
+      ];
+
+  const energy = Math.max(b * 0.9 + m * 0.5, isPlaying ? 0.14 : 0);
+  const pts = 64;
+  layers.forEach((L, idx) => {
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, L.c1);
+    grad.addColorStop(0.24, L.c3);
+    grad.addColorStop(0.5, L.c2);
+    grad.addColorStop(0.76, L.c3);
+    grad.addColorStop(1, L.c1);
+    ctx.beginPath();
+    for (let i = 0; i <= pts; i++) {
+      const pct = i / pts;
+      const x = 8 + pct * (W - 16);
+      const env = Math.pow(Math.sin(pct * Math.PI), 1.35);
+      let yOff = 0;
+      if (hasRealSignal && gAnalyserWave && idx === 0) {
+        const wi = Math.floor(pct * (gAnalyserWave.length - 1));
+        const live = ((gAnalyserWave[wi] - 128) / 128) * 18;
+        const silk = Math.sin(pct * 10 * L.freq + t * 3.4 + L.shift) * (3 + b * 9);
+        yOff = (live * 0.68 + silk * 0.52) * env;
+      } else {
+        const wA = Math.sin(pct * 11 * L.freq + t * (2.8 + idx * 0.55) + L.shift);
+        const wB = Math.cos(pct * 19 * L.freq - t * 2.1 + idx);
+        yOff = (wA * 0.65 + wB * 0.35) * (15.5 * L.amp * Math.min(1.15, energy + 0.12)) * env;
+      }
+      const y = cy + yOff;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = L.width;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  });
+}
+
+function _drawOrbWorld(ctx, W, H, t, b, m, h, bands, shockwaves, motes) {
+  const cx = W / 2, cy = H / 2;
+
+  // 1. Deep nocturnal sapphire space canvas with reactive atmospheric warmth
+  const bg = ctx.createRadialGradient(cx + Math.cos(t * 0.45) * 42, cy + Math.sin(t * 0.35) * 36, 12, cx, cy, W * 0.74);
+  bg.addColorStop(0, `rgba(30, 58, 138, ${(0.72 + b * 0.25).toFixed(3)})`);
+  bg.addColorStop(0.45, '#0C1633');
+  bg.addColorStop(1, '#040814');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // 2. Orbiting micro-stardust motes accelerating on bass
+  for (let i = 0; i < motes.length; i++) {
+    const p = motes[i];
+    p.angle += p.speed * (1 + b * 2.8);
+    const rad = p.radius + Math.sin(t * 1.4 + p.phase) * 9 + b * 18;
+    const x = cx + Math.cos(p.angle) * rad;
+    const y = cy + Math.sin(p.angle) * rad * 0.92;
+    const twinkle = 0.28 + (Math.sin(t * 2.8 + p.phase) * 0.5 + 0.5) * 0.55 + h * 0.35;
+    const sz = p.size * (0.9 + b * 0.55);
+    ctx.beginPath();
+    ctx.arc(x, y, sz, 0, Math.PI * 2);
+    ctx.fillStyle = p.hueShift === 0
+      ? `rgba(186, 230, 253, ${Math.min(0.95, twinkle).toFixed(3)})`
+      : (p.hueShift === 1
+        ? `rgba(96, 165, 250, ${Math.min(0.85, twinkle * 0.85).toFixed(3)})`
+        : `rgba(165, 180, 252, ${Math.min(0.8, twinkle * 0.78).toFixed(3)})`);
+    ctx.fill();
   }
+
+  // 3. Real beat-onset shockwave rings gliding smoothly outward
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.r += 3.2 + b * 2.4;
+    sw.alpha *= 0.94;
+    if (sw.alpha < 0.015 || sw.r > W * 0.56) {
+      shockwaves.splice(i, 1);
+      continue;
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, sw.r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(125, 211, 252, ${sw.alpha.toFixed(3)})`;
+    ctx.lineWidth = 2.0 * sw.alpha + 0.8;
+    ctx.stroke();
+  }
+
+  // 4. 72-ray precision radial prism crown around the liquid orb
+  const rays = 64;
+  const crownBase = 92 + b * 18;
+  for (let i = 0; i < rays; i++) {
+    const ang = (i / rays) * Math.PI * 2 + t * 0.18;
+    const lvl = bands[i % 48];
+    const len = 8 + lvl * (52 + b * 22);
+    const x1 = cx + Math.cos(ang) * crownBase;
+    const y1 = cy + Math.sin(ang) * crownBase;
+    const x2 = cx + Math.cos(ang) * (crownBase + len);
+    const y2 = cy + Math.sin(ang) * (crownBase + len);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = i % 2 === 0
+      ? `rgba(56, 189, 248, ${(0.24 + lvl * 0.65).toFixed(3)})`
+      : `rgba(129, 140, 248, ${(0.20 + lvl * 0.58).toFixed(3)})`;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // 5. Five layered additive liquid-plasma silk petals (Siri / Apple Spatial inspired)
+  const petals = [
+    { rBase: 86, lobes: 3, rot: t * 0.9, amp: 24, cA: 'rgba(37, 99, 235, 0.56)', cB: 'rgba(14, 165, 233, 0.14)', stroke: 'rgba(125, 211, 252, 0.55)' },
+    { rBase: 82, lobes: 4, rot: -t * 1.15 + 1.2, amp: 22, cA: 'rgba(14, 165, 233, 0.48)', cB: 'rgba(99, 102, 241, 0.14)', stroke: 'rgba(186, 230, 253, 0.62)' },
+    { rBase: 76, lobes: 5, rot: t * 1.4 + 2.4, amp: 18, cA: 'rgba(99, 102, 241, 0.46)', cB: 'rgba(56, 189, 248, 0.10)', stroke: 'rgba(199, 210, 254, 0.52)' },
+    { rBase: 66, lobes: 2, rot: -t * 0.8 + 0.5, amp: 15, cA: 'rgba(56, 189, 248, 0.52)', cB: 'rgba(255, 255, 255, 0.18)', stroke: 'rgba(224, 242, 254, 0.78)' },
+  ];
+  const steps = 90;
+  for (let pIdx = 0; pIdx < petals.length; pIdx++) {
+    const P = petals[pIdx];
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const a = (s / steps) * Math.PI * 2;
+      const bVal = bands[Math.floor((s / steps) * 36) % 36];
+      const morph = Math.sin(a * P.lobes + P.rot) * (P.amp * (0.55 + m * 0.95))
+        + Math.cos(a * (P.lobes + 2) - P.rot * 1.3) * (8 + h * 16)
+        + bVal * 22;
+      const rad = P.rBase + b * 24 + morph;
+      const x = cx + Math.cos(a) * rad;
+      const y = cy + Math.sin(a) * rad;
+      if (s === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, P.rBase + 46);
+    g.addColorStop(0, P.cA);
+    g.addColorStop(1, P.cB);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  // 6. Luminous pearl-sapphire breathing core jewel
+  const coreR = 34 + b * 18;
+  const coreG = ctx.createRadialGradient(cx - 8, cy - 10, 3, cx, cy, coreR * 1.7);
+  coreG.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+  coreG.addColorStop(0.32, 'rgba(186, 230, 253, 0.80)');
+  coreG.addColorStop(0.68, 'rgba(59, 130, 246, 0.34)');
+  coreG.addColorStop(1, 'rgba(30, 58, 138, 0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, coreR * 1.7, 0, Math.PI * 2);
+  ctx.fillStyle = coreG;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function _drawAuroraWorld(ctx, W, H, t, b, m, h, bands, motes) {
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#060D24');
+  bg.addColorStop(0.5, '#0B193D');
+  bg.addColorStop(1, '#040814');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Floating vertical stardust sparks rising gently
+  for (let i = 0; i < 32; i++) {
+    const p = motes[i];
+    const x = ((p.phase * 73 + t * 14 * (p.hueShift + 1)) % (W + 40)) - 20;
+    const y = H - ((p.radius * 2.4 + t * (18 + b * 44) * (0.7 + (i % 3) * 0.3)) % (H + 20));
+    const a = 0.25 + (Math.sin(t * 3 + p.phase) * 0.5 + 0.5) * 0.55;
+    ctx.beginPath();
+    ctx.arc(x, y, p.size * (0.85 + h * 0.6), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(186, 230, 253, ${a.toFixed(3)})`;
+    ctx.fill();
+  }
+
+  // 5 lush overlapping 3D silk aurora ribbons sweeping horizontally
+  const ribbons = [
+    { yBase: H * 0.56, amp: 58, freq: 2.1, spd: 1.1, top: 'rgba(37, 99, 235, 0.58)', bot: 'rgba(37, 99, 235, 0)', edge: 'rgba(96, 165, 250, 0.85)' },
+    { yBase: H * 0.50, amp: 66, freq: 2.8, spd: -1.35, top: 'rgba(14, 165, 233, 0.54)', bot: 'rgba(14, 165, 233, 0)', edge: 'rgba(125, 211, 252, 0.92)' },
+    { yBase: H * 0.45, amp: 54, freq: 3.4, spd: 1.65, top: 'rgba(99, 102, 241, 0.50)', bot: 'rgba(99, 102, 241, 0)', edge: 'rgba(165, 180, 252, 0.86)' },
+    { yBase: H * 0.52, amp: 46, freq: 4.1, spd: -1.9, top: 'rgba(56, 189, 248, 0.44)', bot: 'rgba(56, 189, 248, 0)', edge: 'rgba(224, 242, 254, 0.95)' },
+  ];
+  const segs = 56;
+  ribbons.forEach((R, rIdx) => {
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const pct = i / segs;
+      const x = pct * W;
+      const env = 0.28 + Math.sin(pct * Math.PI) * 0.72;
+      const bandVal = bands[Math.floor(pct * 36) % 36];
+      const wave = Math.sin(pct * Math.PI * R.freq + t * R.spd + rIdx * 1.3) * (R.amp * (0.45 + b * 0.95))
+        + Math.cos(pct * Math.PI * (R.freq * 1.7) - t * R.spd * 1.2) * (16 + m * 24)
+        - bandVal * 46;
+      pts.push({ x, y: R.yBase + wave * env });
+    }
+    // Filled luminous silk curtain
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    pts.forEach(pt => ctx.lineTo(pt.x, pt.y));
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, R.yBase - 95, 0, H);
+    g.addColorStop(0, R.top);
+    g.addColorStop(0.75, R.bot);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Crisp luminous silk crest line
+    ctx.beginPath();
+    pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+    ctx.strokeStyle = R.edge;
+    ctx.lineWidth = rIdx === 3 ? 2.6 : 2.0;
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+function _drawGalaxyWorld(ctx, W, H, t, b, m, h, bands, pts) {
+  const cx = W / 2, cy = H / 2;
+  const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, W * 0.72);
+  bg.addColorStop(0, `rgba(29, 78, 216, ${(0.42 + b * 0.30).toFixed(3)})`);
+  bg.addColorStop(0.5, '#070E24');
+  bg.addColorStop(1, '#030612');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  const rotY = t * 0.55;
+  const rotX = Math.sin(t * 0.32) * 0.42 + 0.25;
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+  const projected = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const lvl = bands[p.band];
+    const r = 104 + b * 24 + lvl * 42;
+    const px = p.x * r, py = p.y * r, pz = p.z * r;
+    const x1 = px * cosY - pz * sinY;
+    const z1 = px * sinY + pz * cosY;
+    const y2 = py * cosX - z1 * sinX;
+    const z2 = py * sinX + z1 * cosX;
+    const scale = 320 / (320 - z2);
+    projected.push({ sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2, scale, lvl });
+  }
+
+  // Constellation hairline links between nearby front-hemisphere nodes
+  for (let i = 0; i < projected.length; i++) {
+    const a = projected[i];
+    if (a.z < -30) continue;
+    for (let j = i + 1; j < projected.length; j++) {
+      const c = projected[j];
+      if (c.z < -30) continue;
+      const dx = a.sx - c.sx, dy = a.sy - c.sy;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < 2300) {
+        const alpha = (1 - d2 / 2300) * (0.28 + b * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(c.sx, c.sy);
+        ctx.strokeStyle = `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Tilted 3D planetary waveform ring orbiting the sphere
+  ctx.beginPath();
+  const ringSteps = 80;
+  for (let i = 0; i <= ringSteps; i++) {
+    const a = (i / ringSteps) * Math.PI * 2 + t * 0.65;
+    const lvl = bands[i % 48];
+    const rr = 152 + b * 18 + lvl * 26;
+    const rx = Math.cos(a) * rr;
+    const ry = Math.sin(a) * rr * 0.34;
+    const tilt = -0.32;
+    const sx = cx + rx * Math.cos(tilt) - ry * Math.sin(tilt);
+    const sy = cy + rx * Math.sin(tilt) + ry * Math.cos(tilt);
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.strokeStyle = `rgba(125, 211, 252, ${(0.45 + m * 0.45).toFixed(3)})`;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Render glowing 3D star nodes sorted back-to-front
+  projected.sort((u, v) => u.z - v.z);
+  for (let i = 0; i < projected.length; i++) {
+    const n = projected[i];
+    const depth = Math.max(0.18, Math.min(1, (n.z + 150) / 300));
+    const rad = (2.1 + n.lvl * 4.2) * n.scale;
+    ctx.beginPath();
+    ctx.arc(n.sx, n.sy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = n.lvl > 0.48
+      ? `rgba(224, 242, 254, ${(depth * 0.95).toFixed(3)})`
+      : `rgba(56, 189, 248, ${(depth * 0.85).toFixed(3)})`;
+    ctx.fill();
+  }
+
+  // Core heart pulse
+  const core = ctx.createRadialGradient(cx, cy, 4, cx, cy, 56 + b * 28);
+  core.addColorStop(0, 'rgba(224, 242, 254, 0.78)');
+  core.addColorStop(0.45, 'rgba(59, 130, 246, 0.32)');
+  core.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, 56 + b * 28, 0, Math.PI * 2);
+  ctx.fillStyle = core;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function _drawVinylWorld(ctx, W, H, t, spin, b, m, bands) {
+  const cx = W / 2, cy = H / 2;
+  const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, W * 0.72);
+  bg.addColorStop(0, '#172554');
+  bg.addColorStop(0.55, '#091024');
+  bg.addColorStop(1, '#040712');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer 64-ray luminous prism ring around the spinning vinyl
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const rays = 64;
+  const rInner = 140 + b * 5;
+  for (let i = 0; i < rays; i++) {
+    const ang = (i / rays) * Math.PI * 2 + spin * 0.25;
+    const lvl = bands[i % 48];
+    const len = 6 + lvl * (42 + b * 18);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * rInner, cy + Math.sin(ang) * rInner);
+    ctx.lineTo(cx + Math.cos(ang) * (rInner + len), cy + Math.sin(ang) * (rInner + len));
+    ctx.strokeStyle = `rgba(96, 165, 250, ${(0.28 + lvl * 0.68).toFixed(3)})`;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Spinning obsidian vinyl body
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(spin);
+  const discR = 132 + b * 4;
+  const discGrad = ctx.createRadialGradient(0, 0, 26, 0, 0, discR);
+  discGrad.addColorStop(0, '#111827');
+  discGrad.addColorStop(0.45, '#090D18');
+  discGrad.addColorStop(1, '#1E293B');
+  ctx.beginPath();
+  ctx.arc(0, 0, discR, 0, Math.PI * 2);
+  ctx.fillStyle = discGrad;
+  ctx.fill();
+  ctx.strokeStyle = `rgba(147, 197, 253, ${(0.25 + b * 0.35).toFixed(3)})`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Concentric metallic micro-grooves
+  for (let r = 56; r < discR - 6; r += 8.5) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  // Dual sweeping specular reflections
+  for (const angOff of [0.35, Math.PI + 0.35]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, discR - 2, angOff, angOff + 0.55);
+    ctx.closePath();
+    const spec = ctx.createRadialGradient(0, 0, 42, 0, 0, discR);
+    spec.addColorStop(0, 'rgba(147, 197, 253, 0)');
+    spec.addColorStop(0.55, `rgba(147, 197, 253, ${(0.14 + m * 0.14).toFixed(3)})`);
+    spec.addColorStop(1, 'rgba(147, 197, 253, 0)');
+    ctx.fillStyle = spec;
+    ctx.fill();
+  }
+
+  // Cobalt satin center label with rotating accent mark
+  const lblG = ctx.createLinearGradient(-44, -44, 44, 44);
+  lblG.addColorStop(0, '#38BDF8');
+  lblG.addColorStop(0.5, '#2563EB');
+  lblG.addColorStop(1, '#1E3A8A');
+  ctx.beginPath();
+  ctx.arc(0, 0, 44 + b * 4, 0, Math.PI * 2);
+  ctx.fillStyle = lblG;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 29, 0.2, Math.PI * 1.35);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Glowing center spindle
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#0B1120';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fill();
+  ctx.restore();
 }
 
 function _renderSilkVizFrame() {
@@ -9130,266 +9626,143 @@ function _renderSilkVizFrame() {
   const viewActive = document.getElementById('viewMusicPlayer')?.classList.contains('active');
   if (document.hidden || !viewActive) return;
 
-  const isPlaying = gSilkViz.playing;
+  const now = performance.now();
+  const isPreview = !gSilkViz.playing && now < gSilkViz.previewUntil;
+  const isActive = gSilkViz.playing || isPreview;
   const isLight = document.body.classList.contains('light-theme');
   const stage = document.getElementById('vinylDisc');
-  const ringA = document.getElementById('silkPulseRingA');
-  const ringB = document.getElementById('silkPulseRingB');
   const coverCanvas = document.getElementById('silkLiveCanvas');
   const stripCanvas = document.getElementById('silkWaveStrip');
 
-  gSilkViz.phase += isPlaying ? 0.068 : 0.025;
+  if (!isPreview && !gSilkViz.playing) {
+    stage?.classList.remove('viz-preview');
+  }
+
+  gSilkViz.phase += isActive ? 0.052 : 0.020;
+  gSilkViz.spinAngle += isActive ? (0.022 + gSilkViz.smoothBass * 0.026) : 0.004;
   const t = gSilkViz.phase;
 
-  // Sample real live audio spectrum from AnalyserNode when available
+  // Sample live Web Audio FFT + waveform from AnalyserNode
   let hasRealSignal = false;
-  let bassRaw = 0, midRaw = 0;
-  if (isPlaying && gAnalyserNode && gAnalyserFreq && gAnalyserWave) {
+  let bassRaw = 0, midRaw = 0, highRaw = 0;
+  if (gSilkViz.playing && gAnalyserNode && gAnalyserFreq && gAnalyserWave) {
     try {
       gAnalyserNode.getByteFrequencyData(gAnalyserFreq);
       gAnalyserNode.getByteTimeDomainData(gAnalyserWave);
       let sum = 0;
-      for (let i = 0; i < 40; i++) sum += gAnalyserFreq[i];
-      if (sum > 45) {
+      for (let i = 0; i < 48; i++) sum += gAnalyserFreq[i];
+      if (sum > 42) {
         hasRealSignal = true;
         bassRaw = (gAnalyserFreq[1] + gAnalyserFreq[2] + gAnalyserFreq[3] + gAnalyserFreq[4] + gAnalyserFreq[5]) / (5 * 255);
         midRaw = (gAnalyserFreq[10] + gAnalyserFreq[14] + gAnalyserFreq[18] + gAnalyserFreq[22]) / (4 * 255);
+        highRaw = (gAnalyserFreq[28] + gAnalyserFreq[34] + gAnalyserFreq[40] + gAnalyserFreq[46]) / (4 * 255);
       }
     } catch (_) {}
   }
 
-  // Smooth harmonic fallback if audio is non-CORS or previewing
-  if (isPlaying && !hasRealSignal) {
-    const beatPulse = Math.pow(Math.max(0, Math.sin(t * 2.15)), 4) * 0.62;
-    const groove = (Math.sin(t * 1.07 + 0.6) * 0.5 + 0.5) * 0.28;
-    bassRaw = Math.min(1, 0.22 + beatPulse + groove * 0.5);
-    midRaw = Math.min(1, 0.28 + Math.abs(Math.sin(t * 1.7 + 1.2)) * 0.45);
+  // Musical harmonic synthesizer fallback when previewing or non-CORS audio
+  if (isActive && !hasRealSignal) {
+    const kick = Math.pow(Math.max(0, Math.sin(t * 2.25)), 5) * 0.68;
+    const groove = (Math.sin(t * 1.12 + 0.5) * 0.5 + 0.5) * 0.28;
+    bassRaw = Math.min(1, 0.20 + kick + groove * 0.45);
+    midRaw = Math.min(1, 0.26 + Math.abs(Math.sin(t * 1.75 + 1.1)) * 0.48);
+    highRaw = Math.min(1, 0.22 + Math.abs(Math.cos(t * 2.9 + 0.4)) * 0.42);
   }
 
-  // Exponential smoothing for silky physical inertia
-  const targetBass = isPlaying ? bassRaw : 0;
-  const targetMid = isPlaying ? midRaw : 0;
-  gSilkViz.smoothBass += (targetBass - gSilkViz.smoothBass) * (targetBass > gSilkViz.smoothBass ? 0.36 : 0.14);
-  gSilkViz.smoothMid += (targetMid - gSilkViz.smoothMid) * (targetMid > gSilkViz.smoothMid ? 0.30 : 0.14);
+  // Detect real bass kick transients to spawn luminous shockwaves
+  if (isActive && (bassRaw - gSilkViz.prevBassRaw) > 0.075 && gSilkViz.shockwaves.length < 5) {
+    gSilkViz.shockwaves.push({ r: 78 + bassRaw * 16, alpha: 0.55 + bassRaw * 0.35 });
+  }
+  gSilkViz.prevBassRaw = bassRaw;
+
+  const targetBass = isActive ? bassRaw : 0;
+  const targetMid = isActive ? midRaw : 0;
+  const targetHigh = isActive ? highRaw : 0;
+  gSilkViz.smoothBass += (targetBass - gSilkViz.smoothBass) * (targetBass > gSilkViz.smoothBass ? 0.38 : 0.13);
+  gSilkViz.smoothMid += (targetMid - gSilkViz.smoothMid) * (targetMid > gSilkViz.smoothMid ? 0.32 : 0.13);
+  gSilkViz.smoothHigh += (targetHigh - gSilkViz.smoothHigh) * (targetHigh > gSilkViz.smoothHigh ? 0.32 : 0.13);
 
   const b = gSilkViz.smoothBass;
   const m = gSilkViz.smoothMid;
+  const h = gSilkViz.smoothHigh;
 
-  // 1. Subtle beat-synced micro-breathing & crisp 1px outer pulse rings on artwork
-  if (stage) {
-    const scaleVal = isPlaying ? (1 + b * 0.032) : 1;
-    stage.style.setProperty('--beat-scale', scaleVal.toFixed(4));
-  }
-  if (ringA && ringB) {
-    if (isPlaying) {
-      gSilkViz.ringPulseA = (gSilkViz.ringPulseA + 0.014 + b * 0.022) % 1;
-      gSilkViz.ringPulseB = (gSilkViz.ringPulseA + 0.5) % 1;
-      const pA = gSilkViz.ringPulseA;
-      const pB = gSilkViz.ringPulseB;
-      const alphaScale = 0.30 + b * 0.58;
-      ringA.style.opacity = ((1 - pA) * alphaScale).toFixed(3);
-      ringA.style.transform = `scale(${(0.98 + pA * (0.09 + b * 0.05)).toFixed(4)})`;
-      ringB.style.opacity = ((1 - pB) * alphaScale * 0.72).toFixed(3);
-      ringB.style.transform = `scale(${(0.98 + pB * (0.11 + b * 0.06)).toFixed(4)})`;
-    } else {
-      ringA.style.opacity = '0';
-      ringB.style.opacity = '0';
-    }
-  }
-
-  // Compute symmetrical frequency levels for cover (13 bars) and bottom strip (28 bars)
+  // Update 64 smoothed frequency bands
   let maxEnergy = b;
-  const cCount = gSilkViz.coverBars.length;
-  const cMid = (cCount - 1) / 2;
-  for (let i = 0; i < cCount; i++) {
-    const dist = Math.abs(i - cMid) / cMid;
+  for (let i = 0; i < 64; i++) {
     let tgt = 0;
-    if (isPlaying) {
+    if (isActive) {
       if (hasRealSignal) {
-        const bin = Math.min(gAnalyserFreq.length - 1, Math.floor(2 + dist * 28));
-        const val = (gAnalyserFreq[bin] + gAnalyserFreq[Math.min(gAnalyserFreq.length - 1, bin + 1)]) / 510;
-        tgt = Math.min(1, Math.pow(val, 0.92) * (1.18 - dist * 0.26));
+        const bin = Math.min(gAnalyserFreq.length - 1, Math.floor(1 + (i / 64) * 52));
+        tgt = Math.pow(gAnalyserFreq[bin] / 255, 0.92);
       } else {
-        const wave = Math.sin(t * (2.6 + i * 0.34) + i * 0.85) * 0.5 + 0.5;
-        const kick = Math.pow(Math.max(0, Math.sin(t * 2.15 - dist * 0.7)), 3) * (1 - dist * 0.45);
-        tgt = Math.min(1, (0.18 + wave * 0.46 + kick * 0.44) * (1.08 - dist * 0.28));
+        const w1 = Math.sin(t * 2.5 + i * 0.42) * 0.5 + 0.5;
+        const w2 = Math.cos(t * 3.8 - i * 0.27) * 0.5 + 0.5;
+        tgt = Math.min(1, 0.14 + w1 * 0.44 + w2 * 0.22 + b * 0.32);
       }
     }
-    const prev = gSilkViz.coverBars[i];
-    gSilkViz.coverBars[i] = tgt > prev ? prev + (tgt - prev) * 0.44 : prev * 0.84;
-    if (gSilkViz.coverBars[i] > maxEnergy) maxEnergy = gSilkViz.coverBars[i];
+    const prev = gSilkViz.bands[i];
+    gSilkViz.bands[i] = tgt > prev ? prev + (tgt - prev) * 0.44 : prev * 0.85;
+    if (gSilkViz.bands[i] > maxEnergy) maxEnergy = gSilkViz.bands[i];
   }
 
-  const sCount = gSilkViz.stripBars.length;
-  const sMid = (sCount - 1) / 2;
-  for (let i = 0; i < sCount; i++) {
-    const dist = Math.abs(i - sMid) / sMid;
-    let tgt = 0;
-    if (isPlaying) {
-      if (hasRealSignal) {
-        const bin = Math.min(gAnalyserFreq.length - 1, Math.floor(1 + dist * 38));
-        tgt = Math.min(1, (gAnalyserFreq[bin] / 255) * (1.12 - dist * 0.18));
-      } else {
-        const w1 = Math.sin(t * (2.1 + dist * 2.3) + i * 0.55) * 0.5 + 0.5;
-        const w2 = Math.cos(t * 3.4 - i * 0.42) * 0.5 + 0.5;
-        tgt = Math.min(1, (0.14 + w1 * 0.45 + w2 * 0.25 + b * 0.32) * (1.05 - dist * 0.32));
-      }
-    }
-    const prev = gSilkViz.stripBars[i];
-    const nextVal = tgt > prev ? prev + (tgt - prev) * 0.46 : prev * 0.84;
-    gSilkViz.stripBars[i] = nextVal;
-    if (nextVal >= gSilkViz.stripPeaks[i]) gSilkViz.stripPeaks[i] = nextVal;
-    else gSilkViz.stripPeaks[i] = Math.max(nextVal, gSilkViz.stripPeaks[i] - 0.018);
-    if (nextVal > maxEnergy) maxEnergy = nextVal;
+  // Subtle physical beat breathing on the stage frame
+  if (stage) {
+    stage.style.setProperty('--beat-scale', (isActive ? (1 + b * 0.026) : 1).toFixed(4));
   }
 
-  // 2. Render Cover Artwork Live Canvas
+  // Render active visual world inside cover canvas
   if (coverCanvas) {
     const ctx = coverCanvas.getContext('2d');
     if (ctx) {
       const W = coverCanvas.width, H = coverCanvas.height;
-      const cx = W / 2, cy = H / 2;
       const isDefaultArt = stage?.classList.contains('is-default-art');
       ctx.clearRect(0, 0, W, H);
 
       if (isDefaultArt) {
-        // Deep cobalt silk backdrop with subtle beat-synced luminous sheen
-        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        bgGrad.addColorStop(0, '#1E3A8A');
-        bgGrad.addColorStop(0.52, '#172554');
-        bgGrad.addColorStop(1, '#0B1120');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
+        if (gSilkViz.style === 'aurora') {
+          _drawAuroraWorld(ctx, W, H, t, b, m, h, gSilkViz.bands, gSilkViz.motes);
+        } else if (gSilkViz.style === 'galaxy') {
+          _drawGalaxyWorld(ctx, W, H, t, b, m, h, gSilkViz.bands, gSilkViz.galaxyPts);
+        } else if (gSilkViz.style === 'vinyl') {
+          _drawVinylWorld(ctx, W, H, t, gSilkViz.spinAngle, b, m, gSilkViz.bands);
+        } else {
+          _drawOrbWorld(ctx, W, H, t, b, m, h, gSilkViz.bands, gSilkViz.shockwaves, gSilkViz.motes);
+        }
+      } else {
+        // Real album photo present: elegant silk aurora sheen + luminous bottom wave ribbon
+        const scrim = ctx.createLinearGradient(0, H * 0.54, 0, H);
+        scrim.addColorStop(0, 'rgba(5, 9, 20, 0)');
+        scrim.addColorStop(0.6, 'rgba(5, 9, 20, 0.42)');
+        scrim.addColorStop(1, 'rgba(5, 9, 20, 0.80)');
+        ctx.fillStyle = scrim;
+        ctx.fillRect(0, H * 0.54, W, H * 0.46);
 
-        const sheenR = W * (0.62 + b * 0.14);
-        const sheen = ctx.createRadialGradient(W * 0.32, H * 0.24, 6, W * 0.36, H * 0.30, sheenR);
-        sheen.addColorStop(0, `rgba(96, 165, 250, ${(0.28 + b * 0.22).toFixed(3)})`);
-        sheen.addColorStop(0.65, `rgba(59, 130, 246, ${(0.08 + m * 0.08).toFixed(3)})`);
-        sheen.addColorStop(1, 'rgba(11, 17, 32, 0)');
-        ctx.fillStyle = sheen;
-        ctx.fillRect(0, 0, W, H);
-
-        // Live concentric acoustic resonance rings expanding with bass
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (let rIdx = 0; rIdx < 3; rIdx++) {
-          const baseR = 68 + rIdx * 34;
-          const dynR = baseR + b * (10 + rIdx * 6) + Math.sin(t * 1.8 - rIdx * 1.1) * 3.5;
           ctx.beginPath();
-          ctx.arc(cx, cy, dynR, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(191, 219, 254, ${(0.18 - rIdx * 0.045 + b * 0.14).toFixed(3)})`;
-          ctx.lineWidth = rIdx === 0 ? 2.2 : 1.5;
+          for (let i = 0; i <= 48; i++) {
+            const pct = i / 48;
+            const x = pct * W;
+            const env = Math.sin(pct * Math.PI);
+            const lvl = gSilkViz.bands[Math.floor(pct * 32)];
+            const y = H - 44 - rIdx * 10 - (Math.sin(pct * 9 + t * (2.6 + rIdx * 0.7)) * (10 + b * 24) + lvl * 34) * env;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = rIdx === 0 ? 'rgba(224, 242, 254, 0.92)' : (rIdx === 1 ? 'rgba(56, 189, 248, 0.68)' : 'rgba(129, 140, 248, 0.55)');
+          ctx.lineWidth = rIdx === 0 ? 2.8 : 2.0;
           ctx.stroke();
         }
-
-        // Translucent acoustic core medallion
-        ctx.beginPath();
-        ctx.arc(cx, cy, 56 + b * 7, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${(0.055 + b * 0.045).toFixed(3)})`;
-        ctx.fill();
-
-        // Living harmonic sine/time-domain ribbon behind the central bars
-        ctx.beginPath();
-        const wavePts = 44;
-        for (let i = 0; i <= wavePts; i++) {
-          const pct = i / wavePts;
-          const x = 32 + pct * (W - 64);
-          const env = Math.sin(pct * Math.PI);
-          let amp = 0;
-          if (hasRealSignal && gAnalyserWave) {
-            const wi = Math.floor(pct * (gAnalyserWave.length - 1));
-            amp = ((gAnalyserWave[wi] - 128) / 128) * 58 * env;
-          } else {
-            amp = (Math.sin(pct * 10 + t * 3.4) * 0.65 + Math.cos(pct * 18 - t * 2.6) * 0.35) * (14 + b * 34) * env;
-          }
-          const y = cy + amp;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = `rgba(147, 197, 253, ${(0.28 + m * 0.32).toFixed(3)})`;
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-
-        // 13 sculpted symmetrical central soundwave bars dancing to the live beat
-        const barW = 8.5, gap = 7.5;
-        const totalW = cCount * barW + (cCount - 1) * gap;
-        const startX = cx - totalW / 2;
-        const barGrad = ctx.createLinearGradient(0, cy - 88, 0, cy + 88);
-        barGrad.addColorStop(0, '#DBEAFE');
-        barGrad.addColorStop(0.5, '#FFFFFF');
-        barGrad.addColorStop(1, '#93C5FD');
-        ctx.fillStyle = barGrad;
-        for (let i = 0; i < cCount; i++) {
-          const lvl = gSilkViz.coverBars[i];
-          const barH = Math.max(14, 16 + lvl * 136);
-          const x = startX + i * (barW + gap);
-          const y = cy - barH / 2;
-          _drawRoundedBar(ctx, x, y, barW, barH, barW / 2);
-        }
-      } else {
-        // Real album photo overlay: sleek translucent bottom scrim + dancing spectrum bars
-        const scrim = ctx.createLinearGradient(0, H * 0.56, 0, H);
-        scrim.addColorStop(0, 'rgba(7, 11, 20, 0)');
-        scrim.addColorStop(0.55, 'rgba(7, 11, 20, 0.42)');
-        scrim.addColorStop(1, 'rgba(7, 11, 20, 0.78)');
-        ctx.fillStyle = scrim;
-        ctx.fillRect(0, H * 0.56, W, H * 0.44);
-
-        const padX = 28;
-        const gap = 6;
-        const barW = (W - padX * 2 - gap * (cCount - 1)) / cCount;
-        const barGrad = ctx.createLinearGradient(0, H - 108, 0, H - 16);
-        barGrad.addColorStop(0, '#E0F2FE');
-        barGrad.addColorStop(0.55, '#60A5FA');
-        barGrad.addColorStop(1, '#2563EB');
-        ctx.fillStyle = barGrad;
-        for (let i = 0; i < cCount; i++) {
-          const lvl = gSilkViz.coverBars[i];
-          const barH = Math.max(8, 10 + lvl * 88);
-          const x = padX + i * (barW + gap);
-          const y = H - 18 - barH;
-          _drawRoundedBar(ctx, x, y, barW, barH, barW / 2);
-        }
+        ctx.restore();
       }
     }
   }
 
-  // 3. Render Precision 28-Bar Live Equalizer Strip beneath Artwork
-  if (stripCanvas) {
-    const ctx = stripCanvas.getContext('2d');
-    if (ctx) {
-      const W = stripCanvas.width, H = stripCanvas.height;
-      ctx.clearRect(0, 0, W, H);
-      const gap = 5;
-      const barW = (W - gap * (sCount - 1)) / sCount;
-      const grad = ctx.createLinearGradient(0, 0, W, 0);
-      if (isLight) {
-        grad.addColorStop(0, 'rgba(37, 99, 235, 0.58)');
-        grad.addColorStop(0.5, '#2563EB');
-        grad.addColorStop(1, 'rgba(37, 99, 235, 0.58)');
-      } else {
-        grad.addColorStop(0, 'rgba(59, 130, 246, 0.62)');
-        grad.addColorStop(0.5, '#93C5FD');
-        grad.addColorStop(1, 'rgba(59, 130, 246, 0.62)');
-      }
-      for (let i = 0; i < sCount; i++) {
-        const lvl = gSilkViz.stripBars[i];
-        const barH = Math.max(5, 5 + lvl * (H - 10));
-        const x = i * (barW + gap);
-        const y = (H - barH) / 2;
-        ctx.fillStyle = grad;
-        _drawRoundedBar(ctx, x, y, barW, barH, barW / 2);
+  // Render sleek 3-thread silk oscilloscope wave underneath artwork
+  _drawSilkOscilloscopeStrip(stripCanvas, isActive, isLight, hasRealSignal, t, b, m);
 
-        if (isPlaying && gSilkViz.stripPeaks[i] > 0.14) {
-          const peakH = Math.max(5, 5 + gSilkViz.stripPeaks[i] * (H - 10));
-          const py = Math.max(1, (H - peakH) / 2 - 3);
-          ctx.fillStyle = isLight ? 'rgba(37, 99, 235, 0.65)' : 'rgba(219, 234, 254, 0.78)';
-          _drawRoundedBar(ctx, x, py, barW, 3, 1.5);
-        }
-      }
-    }
-  }
-
-  // Keep running while playing OR while smoothly decaying back to rest after pause
-  if (isPlaying || maxEnergy > 0.015) {
+  if (isActive || maxEnergy > 0.015 || gSilkViz.shockwaves.length > 0) {
     gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
   } else {
     _drawSilkStripResting();
@@ -9400,6 +9773,8 @@ function _renderSilkVizFrame() {
 function syncSilkAudioVisualizer(isPlaying) {
   gSilkViz.playing = Boolean(isPlaying);
   if (gSilkViz.playing) {
+    gSilkViz.previewUntil = 0;
+    document.getElementById('vinylDisc')?.classList.remove('viz-preview');
     const src = gAudio?.src || '';
     if (gAudioCtx || /^https?:\/\/127\.0\.0\.1/i.test(src)) {
       _ensureAudioMoodGraph();
@@ -9422,6 +9797,7 @@ if (typeof MutationObserver !== 'undefined') {
     if (!gSilkViz.playing) _drawSilkStripResting();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
+_syncSilkVizButtons();
 setTimeout(() => {
   if (!gSilkViz.playing) _drawSilkStripResting();
 }, 120);

@@ -522,6 +522,8 @@ class TestAllSDNFeatures(unittest.TestCase):
         self.assertIn('id="silkWaveStrip"', ui_html)
         self.assertIn("gAudioCtx.createAnalyser()", ui_html)
         self.assertIn("function syncSilkAudioVisualizer(", ui_html)
+        self.assertIn('id="silkVizSwitcher"', ui_html)
+        self.assertIn("function setSilkVizStyle(", ui_html)
         # Verify persistent audio library + resilient post-update hydration + non-vanishing History
         self.assertIn("get_audio_library_state", ui_html)
         self.assertIn("save_audio_library_state", ui_html)
