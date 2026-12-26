@@ -53,6 +53,25 @@
   --radius: 13px;
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.26);
   --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.44);
+  /* Customizable Omnibar Luminous Edge Tokens */
+  --bar-edge-rgb: 248, 250, 252;
+  --bar-edge-accent: #F8FAFC;
+  --bar-edge-soft: rgba(248, 250, 252, 0.09);
+  --bar-edge-border: rgba(248, 250, 252, 0.24);
+  --bar-edge-ring-a: rgba(248, 250, 252, 0.90);
+  --bar-edge-ring-b: rgba(248, 250, 252, 0.34);
+  --bar-edge-ring-c: rgba(248, 250, 252, 0.66);
+  --bar-edge-glow: rgba(248, 250, 252, 0.24);
+  --bar-edge-glow-focus: rgba(248, 250, 252, 0.38);
+}
+
+@property --edge-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes edgeOrbit {
+  to { --edge-angle: 360deg; }
 }
 
 body.light-theme {
@@ -825,71 +844,101 @@ body.light-theme .platform-rail-btn.brand-ig i { color: #DB2777; }
 }
 
 /* ==========================================================================
-   SINGLE-SURFACE SPOTLIGHT OMNIBAR + TACTILE UTILITY STRIP
-   Zero double-boxes, zero neon glow, precision industrial craft
+   SINGLE-SURFACE SPOTLIGHT OMNIBAR + PRECISION LUMINOUS EDGE FRAME
+   Concentric Apple-grade geometry + user-customizable colored perimeter
    ========================================================================== */
 .azure-command-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
   background: transparent;
   border: none;
   box-shadow: none;
   overflow: visible;
 }
 
+.omnibar-edge-shell {
+  position: relative;
+  padding: 1.5px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bar-edge-ring-a) 0%, var(--bar-edge-ring-b) 48%, var(--bar-edge-ring-c) 100%);
+  box-shadow:
+    0 0 0 1px rgba(var(--bar-edge-rgb), 0.14),
+    0 0 26px -8px var(--bar-edge-glow),
+    0 16px 34px -14px rgba(0, 0, 0, 0.65);
+  transition: box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease;
+}
+.omnibar-edge-shell:hover {
+  box-shadow:
+    0 0 0 1px rgba(var(--bar-edge-rgb), 0.24),
+    0 0 32px -7px var(--bar-edge-glow-focus),
+    0 18px 38px -14px rgba(0, 0, 0, 0.7);
+}
+.omnibar-edge-shell:focus-within {
+  box-shadow:
+    0 0 0 2.5px rgba(var(--bar-edge-rgb), 0.22),
+    0 0 36px -6px var(--bar-edge-glow-focus),
+    0 20px 40px -14px rgba(0, 0, 0, 0.72);
+}
+body.light-theme .omnibar-edge-shell {
+  box-shadow:
+    0 0 0 1px rgba(var(--bar-edge-rgb), 0.16),
+    0 8px 24px -10px var(--bar-edge-glow),
+    0 8px 20px -10px rgba(15, 23, 42, 0.10);
+}
+body.light-theme .omnibar-edge-shell:focus-within {
+  box-shadow:
+    0 0 0 3px rgba(var(--bar-edge-rgb), 0.16),
+    0 10px 28px -10px var(--bar-edge-glow-focus),
+    0 10px 24px -12px rgba(15, 23, 42, 0.12);
+}
+
+/* Optional subtle Apple-style rotating spectrum perimeter mode */
+.omnibar-edge-shell.is-spectrum {
+  background: conic-gradient(from var(--edge-angle), #3B82F6, #EF4444, #F8FAFC, #06B6D4, #8B5CF6, #3B82F6);
+  animation: edgeOrbit 7s linear infinite;
+}
+
 .master-input-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 8px 12px 8px 8px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #171F2E 0%, #131A26 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.065);
-  transition: border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
-}
-.master-input-bar:hover {
-  border-color: rgba(148, 163, 184, 0.25);
+  gap: 9px;
+  min-height: 60px;
+  padding: 7px 9px 7px 7px;
+  border-radius: 16.5px;
+  background: linear-gradient(180deg, #131926 0%, #0E131E 100%);
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  transition: background 0.18s ease;
 }
 .master-input-bar:focus-within {
-  border-color: rgba(59, 130, 246, 0.72);
-  box-shadow: 0 0 0 3.5px rgba(59, 130, 246, 0.13), 0 16px 36px -12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, #151C2B 0%, #101622 100%);
 }
 body.light-theme .master-input-bar {
   background: #FFFFFF;
-  border-color: rgba(15, 23, 42, 0.11);
-  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.05);
-}
-body.light-theme .master-input-bar:hover {
-  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 body.light-theme .master-input-bar:focus-within {
   background: #FFFFFF;
-  border-color: rgba(37, 99, 235, 0.65);
-  box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.11), 0 10px 28px -10px rgba(15, 23, 42, 0.12);
 }
 
 .cmd-input-prefix {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--primary-soft);
-  border: 1px solid rgba(59, 130, 246, 0.16);
-  color: var(--primary-bright);
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--bar-edge-soft);
+  border: 1px solid var(--bar-edge-border);
+  color: var(--bar-edge-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 .master-input-bar:focus-within .cmd-input-prefix {
-  background: rgba(59, 130, 246, 0.18);
-  border-color: rgba(59, 130, 246, 0.34);
+  transform: scale(1.03);
 }
-body.light-theme .cmd-input-prefix { color: var(--primary); }
 
 .master-input-field { flex: 1; min-width: 0; padding: 0 4px; }
 .master-input-field input {
@@ -898,7 +947,7 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
   outline: none;
   background: transparent;
   color: var(--text-main);
-  font-size: 0.96rem;
+  font-size: 0.97rem;
   font-weight: 500;
   padding: 10px 4px;
 }
@@ -911,10 +960,10 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
 /* Contextual clear button — only visible when input contains text */
 .master-clear-btn {
   width: 0;
-  height: 30px;
+  height: 32px;
   padding: 0;
   margin: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -929,7 +978,7 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
   transition: width 0.16s ease, opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
 }
 .master-input-bar.has-value .master-clear-btn {
-  width: 30px;
+  width: 32px;
   opacity: 1;
   pointer-events: auto;
 }
@@ -943,11 +992,11 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
 }
 
 .master-paste-btn {
-  height: 44px;
+  height: 42px;
   padding: 0 13px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.025);
   color: var(--text-sub);
   font-size: 0.82rem;
   font-weight: 600;
@@ -958,6 +1007,9 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
+body.light-theme .master-paste-btn {
+  background: rgba(15, 23, 42, 0.03);
+}
 .master-paste-btn:hover {
   background: var(--surface-soft);
   border-color: var(--card-border);
@@ -965,10 +1017,10 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
 }
 .paste-kbd-hint {
   font-family: 'Outfit', monospace;
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   font-weight: 600;
   color: var(--muted);
-  background: rgba(148, 163, 184, 0.08);
+  background: rgba(148, 163, 184, 0.09);
   border: 1px solid var(--border-subtle);
   border-radius: 5px;
   padding: 2px 5px;
@@ -976,12 +1028,12 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
 }
 
 .master-fetch-btn {
-  height: 46px;
+  height: 44px;
   padding: 0 24px;
   border-radius: 11px;
   border: none;
   background: linear-gradient(180deg, #4B91FF 0%, #2563EB 100%);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.26);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 800;
@@ -994,11 +1046,130 @@ body.light-theme .cmd-input-prefix { color: var(--primary); }
   transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
 .master-fetch-btn:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  filter: brightness(1.07);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.30);
 }
 .master-fetch-btn:active { transform: translateY(1px) scale(0.99); }
 .master-fetch-btn:disabled { opacity: 0.58; cursor: wait; filter: none; }
+
+/* Settings — Omnibar Edge Color Picker Swatches & Live Preview */
+.edge-picker-row {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 12px !important;
+}
+.edge-picker-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.edge-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.edge-swatch {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, border-color 0.15s ease;
+}
+body.light-theme .edge-swatch {
+  border-color: rgba(15, 23, 42, 0.14);
+}
+.edge-swatch:hover { transform: scale(1.12); }
+.edge-swatch.active {
+  transform: scale(1.12);
+  border-color: var(--text-main);
+  box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--text-main);
+}
+.edge-swatch.sw-red { background: #EF4444; }
+.edge-swatch.sw-white { background: linear-gradient(135deg, #FFFFFF 0%, #CBD5E1 100%); }
+.edge-swatch.sw-blue { background: #3B82F6; }
+.edge-swatch.sw-cyan { background: #06B6D4; }
+.edge-swatch.sw-green { background: #10B981; }
+.edge-swatch.sw-amber { background: #F59E0B; }
+.edge-swatch.sw-violet { background: #8B5CF6; }
+.edge-swatch.sw-spectrum {
+  background: conic-gradient(#3B82F6, #EF4444, #F59E0B, #10B981, #06B6D4, #8B5CF6, #3B82F6);
+}
+.edge-custom-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.edge-swatch.sw-custom {
+  background: var(--surface-soft);
+  color: var(--text-sub);
+  font-size: 0.7rem;
+}
+.edge-swatch.sw-custom input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.edge-mini-preview-shell {
+  padding: 1.5px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--bar-edge-ring-a) 0%, var(--bar-edge-ring-b) 48%, var(--bar-edge-ring-c) 100%);
+  box-shadow: 0 0 18px -6px var(--bar-edge-glow);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.edge-mini-preview-shell.is-spectrum {
+  background: conic-gradient(from var(--edge-angle), #3B82F6, #EF4444, #F8FAFC, #06B6D4, #8B5CF6, #3B82F6);
+  animation: edgeOrbit 7s linear infinite;
+}
+.edge-mini-preview-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 10.5px;
+  background: var(--input-bg);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+body.light-theme .edge-mini-preview-inner {
+  background: #FFFFFF;
+}
+.edge-mini-preview-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.edge-mini-preview-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--bar-edge-soft);
+  border: 1px solid var(--bar-edge-border);
+  color: var(--bar-edge-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+}
+.edge-mini-preview-btn {
+  padding: 4px 12px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #4B91FF 0%, #2563EB 100%);
+  color: #FFFFFF;
+  font-size: 0.71rem;
+  font-weight: 800;
+}
 
 /* Tactile 3-Tile Workflow Strip directly beneath the Spotlight Omnibar */
 .command-foot-row {
@@ -3542,7 +3713,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.127</span>
+          <span id="updateHeaderTxt">v1.0.128</span>
         </button>
         <div class="hero-status-pill" title="محرك التحميل جاهز لاستقبال الروابط">
           <span class="hero-live-dot" aria-hidden="true"></span>
@@ -3575,24 +3746,26 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             </div>
           </div>
 
-          <!-- Single-Surface Spotlight Omnibar + Tactile Workflow Strip -->
+          <!-- Single-Surface Spotlight Omnibar + Precision Luminous Edge Frame -->
           <section class="azure-command-card">
-            <div class="master-input-bar" id="masterInputBar">
-              <span class="cmd-input-prefix" aria-hidden="true">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              </span>
-              <div class="master-input-field">
-                <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط فيديو، صوت، أو قائمة تشغيل هنا" autocomplete="off" spellcheck="false">
+            <div class="omnibar-edge-shell" id="omnibarEdgeShell">
+              <div class="master-input-bar" id="masterInputBar">
+                <span class="cmd-input-prefix" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </span>
+                <div class="master-input-field">
+                  <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط فيديو، صوت، أو قائمة تشغيل هنا" autocomplete="off" spellcheck="false">
+                </div>
+                <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
+                <span class="omnibar-sep" aria-hidden="true"></span>
+                <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة (Ctrl+V)">
+                  <i class="fas fa-clipboard"></i><span>لصق</span><kbd class="paste-kbd-hint" dir="ltr">Ctrl+V</kbd>
+                </button>
+                <button id="fetchBtn" class="master-fetch-btn" type="button">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.75H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span id="fetchTxt">تنزيل</span>
+                </button>
               </div>
-              <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
-              <span class="omnibar-sep" aria-hidden="true"></span>
-              <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة (Ctrl+V)">
-                <i class="fas fa-clipboard"></i><span>لصق</span><kbd class="paste-kbd-hint" dir="ltr">Ctrl+V</kbd>
-              </button>
-              <button id="fetchBtn" class="master-fetch-btn" type="button">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.75H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span id="fetchTxt">تنزيل</span>
-              </button>
             </div>
 
             <div class="command-foot-row" id="heroSection">
@@ -3810,6 +3983,43 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                   <div class="settings-control"><label class="toggle-switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label></div>
                 </div>
 
+                <div class="settings-row edge-picker-row">
+                  <div class="edge-picker-top">
+                    <div class="row-info">
+                      <div class="row-icon" id="barEdgeSettingsIcon" style="color:var(--bar-edge-accent);"><i class="fas fa-palette"></i></div>
+                      <div class="row-texts">
+                        <div class="row-title">لون حافة شريط الرابط <span class="yt-status-badge" id="barEdgeBadgeText">أحمر</span></div>
+                        <div class="row-desc">اختر لون الإطار المضيء حول خانة لصق الرابط أو حدّد لونك الخاص</div>
+                      </div>
+                    </div>
+                    <div class="edge-color-swatches" id="barEdgeSwatches" role="radiogroup" aria-label="لون حافة شريط الرابط">
+                      <button type="button" class="edge-swatch sw-red" data-edge="red" onclick="setBarEdgeColor('red', true)" title="أحمر ياقوتي" aria-label="أحمر"></button>
+                      <button type="button" class="edge-swatch sw-white" data-edge="white" onclick="setBarEdgeColor('white', true)" title="أبيض نقي" aria-label="أبيض"></button>
+                      <button type="button" class="edge-swatch sw-blue" data-edge="blue" onclick="setBarEdgeColor('blue', true)" title="أزرق استوديو" aria-label="أزرق"></button>
+                      <button type="button" class="edge-swatch sw-cyan" data-edge="cyan" onclick="setBarEdgeColor('cyan', true)" title="سماوي جليدي" aria-label="سماوي"></button>
+                      <button type="button" class="edge-swatch sw-green" data-edge="green" onclick="setBarEdgeColor('green', true)" title="أخضر زمردي" aria-label="أخضر"></button>
+                      <button type="button" class="edge-swatch sw-amber" data-edge="amber" onclick="setBarEdgeColor('amber', true)" title="ذهبي كهرماني" aria-label="ذهبي"></button>
+                      <button type="button" class="edge-swatch sw-violet" data-edge="violet" onclick="setBarEdgeColor('violet', true)" title="بنفسجي ملكي" aria-label="بنفسجي"></button>
+                      <button type="button" class="edge-swatch sw-spectrum" data-edge="spectrum" onclick="setBarEdgeColor('spectrum', true)" title="طيف متحرّك" aria-label="طيف متحرك"></button>
+                      <span class="edge-custom-wrap" title="اختيار لون مخصص">
+                        <button type="button" class="edge-swatch sw-custom" id="customBarEdgeBtn" data-edge="custom" aria-label="لون مخصص">
+                          <i class="fas fa-eye-dropper"></i>
+                          <input type="color" id="customBarEdgeInput" value="#ef4444" aria-label="اختيار لون مخصص" oninput="setBarEdgeColor(this.value, false)" onchange="setBarEdgeColor(this.value, true)">
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="edge-mini-preview-shell" id="edgeMiniPreviewShell" aria-hidden="true">
+                    <div class="edge-mini-preview-inner">
+                      <span class="edge-mini-preview-left">
+                        <span class="edge-mini-preview-ico"><i class="fas fa-link"></i></span>
+                        <span>معاينة حافة شريط الرابط المباشرة...</span>
+                      </span>
+                      <span class="edge-mini-preview-btn">تنزيل</span>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="settings-row">
                   <div class="row-info">
                     <div class="row-icon" style="color:var(--green);"><i class="fas fa-folder"></i></div>
@@ -3907,7 +4117,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.127</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.128</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5443,7 +5653,104 @@ function applyTheme(light) {
   });
   const sideThemeLbl = document.getElementById('sideThemeLabel');
   if (sideThemeLbl) sideThemeLbl.innerText = light ? 'الوضع الداكن' : 'الوضع الفاتح';
+  if (typeof applyBarEdgeColor === 'function') {
+    applyBarEdgeColor(getPref('barEdgeColor', 'red'));
+  }
 }
+
+/* ── Customizable Omnibar Luminous Edge Color Engine ── */
+const BAR_EDGE_PRESETS = {
+  red:      { label: 'أحمر',      hex: '#EF4444', lightHex: '#DC2626' },
+  white:    { label: 'أبيض',      hex: '#F8FAFC', lightHex: '#334155' },
+  blue:     { label: 'أزرق',      hex: '#3B82F6', lightHex: '#2563EB' },
+  cyan:     { label: 'سماوي',     hex: '#06B6D4', lightHex: '#0891B2' },
+  green:    { label: 'أخضر',      hex: '#10B981', lightHex: '#059669' },
+  amber:    { label: 'ذهبي',      hex: '#F59E0B', lightHex: '#D97706' },
+  violet:   { label: 'بنفسجي',    hex: '#8B5CF6', lightHex: '#7C3AED' },
+  spectrum: { label: 'طيف متحرك', hex: '#3B82F6', lightHex: '#2563EB', spectrum: true }
+};
+
+function _hexToRgbParts(hex) {
+  const clean = String(hex || '').replace('#', '').trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return [239, 68, 68];
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16)
+  ];
+}
+
+function applyBarEdgeColor(choice) {
+  const key = String(choice || 'red').trim();
+  const isLight = document.body.classList.contains('light-theme');
+  const root = document.documentElement;
+  const shell = document.getElementById('omnibarEdgeShell');
+  const previewShell = document.getElementById('edgeMiniPreviewShell');
+  const badge = document.getElementById('barEdgeBadgeText');
+  const customInp = document.getElementById('customBarEdgeInput');
+  const customBtn = document.getElementById('customBarEdgeBtn');
+
+  let hex = '#EF4444';
+  let label = 'أحمر';
+  let isSpectrum = false;
+  let activeKey = key;
+
+  if (BAR_EDGE_PRESETS[key]) {
+    const preset = BAR_EDGE_PRESETS[key];
+    hex = isLight ? preset.lightHex : preset.hex;
+    label = preset.label;
+    isSpectrum = Boolean(preset.spectrum);
+  } else if (/^#[0-9a-fA-F]{6}$/.test(key)) {
+    hex = key;
+    label = key.toUpperCase();
+    activeKey = 'custom';
+  } else {
+    hex = isLight ? BAR_EDGE_PRESETS.red.lightHex : BAR_EDGE_PRESETS.red.hex;
+    label = BAR_EDGE_PRESETS.red.label;
+    activeKey = 'red';
+  }
+
+  const [r, g, b] = _hexToRgbParts(hex);
+  const rgb = `${r}, ${g}, ${b}`;
+  root.style.setProperty('--bar-edge-rgb', rgb);
+  root.style.setProperty('--bar-edge-accent', hex);
+  root.style.setProperty('--bar-edge-soft', `rgba(${rgb}, ${isLight ? 0.09 : 0.12})`);
+  root.style.setProperty('--bar-edge-border', `rgba(${rgb}, ${isLight ? 0.24 : 0.28})`);
+  root.style.setProperty('--bar-edge-ring-a', `rgba(${rgb}, ${isLight ? 0.86 : 0.94})`);
+  root.style.setProperty('--bar-edge-ring-b', `rgba(${rgb}, ${isLight ? 0.28 : 0.36})`);
+  root.style.setProperty('--bar-edge-ring-c', `rgba(${rgb}, ${isLight ? 0.62 : 0.72})`);
+  root.style.setProperty('--bar-edge-glow', `rgba(${rgb}, ${isLight ? 0.22 : 0.38})`);
+  root.style.setProperty('--bar-edge-glow-focus', `rgba(${rgb}, ${isLight ? 0.34 : 0.54})`);
+
+  if (shell) shell.classList.toggle('is-spectrum', isSpectrum);
+  if (previewShell) previewShell.classList.toggle('is-spectrum', isSpectrum);
+  if (badge) badge.textContent = label;
+  if (customInp && /^#[0-9a-fA-F]{6}$/.test(hex)) customInp.value = hex;
+  if (customBtn) {
+    if (activeKey === 'custom') {
+      customBtn.style.background = hex;
+      customBtn.style.color = (r * 0.299 + g * 0.587 + b * 0.114) > 160 ? '#0F172A' : '#FFFFFF';
+    } else {
+      customBtn.style.background = '';
+      customBtn.style.color = '';
+    }
+  }
+  document.querySelectorAll('#barEdgeSwatches .edge-swatch').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.edge === activeKey);
+  });
+}
+
+function setBarEdgeColor(choice, notify) {
+  setPref('barEdgeColor', choice);
+  applyBarEdgeColor(choice);
+  if (notify) {
+    const preset = BAR_EDGE_PRESETS[choice];
+    toast(`تم تغيير لون حافة الشريط إلى ${preset ? preset.label : choice}`, 'info');
+  }
+}
+window.setBarEdgeColor = setBarEdgeColor;
+window.applyBarEdgeColor = applyBarEdgeColor;
+applyBarEdgeColor(getPref('barEdgeColor', 'red'));
 function quickToggleTheme() {
   const next = !document.body.classList.contains('light-theme');
   applyTheme(next);
@@ -7391,7 +7698,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.127';
+let CURRENT_VERSION = '1.0.128';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
