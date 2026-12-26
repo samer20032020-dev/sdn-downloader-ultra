@@ -1979,8 +1979,22 @@ body.light-theme .clean-empty-icon { color: var(--primary); box-shadow: 0 6px 16
 }
 .recent-card-item:hover { border-color: var(--border-strong); background: var(--card-bg-hover); }
 .recent-card-item.file-missing {
-  opacity: 0;
-  pointer-events: none;
+  opacity: 0.78;
+}
+.recent-card-item.file-missing .item-title {
+  color: var(--text-sub);
+}
+.history-moved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-sub);
+  margin-right: 4px;
 }
 
 .recent-card-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
@@ -4022,7 +4036,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.142</span>
+          <span id="updateHeaderTxt">v1.0.143</span>
         </button>
       </div>
     </header>
@@ -4416,7 +4430,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.142</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.143</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4881,12 +4895,24 @@ function syncDesktopBackendState() {
       }).catch(() => {});
     }
     if (typeof refreshHistoryUI === 'function') refreshHistoryUI();
+    if (typeof refreshAudioPlaylist === 'function') refreshAudioPlaylist();
   }
   checkYouTubeLoginStatus();
   checkUnfinishedPlaylistSession();
 }
 window.addEventListener('pywebviewready', syncDesktopBackendState);
-setTimeout(() => { if (window.pywebview?.api) syncDesktopBackendState(); }, 450);
+// Resilient hydration loop so post-update WebView2 cold boots never miss History or Audio loading
+(function _pollDesktopBridgeReady() {
+  let tries = 0;
+  const tick = () => {
+    if (window.pywebview?.api) {
+      syncDesktopBackendState();
+      return;
+    }
+    if (++tries < 32) setTimeout(tick, 250);
+  };
+  setTimeout(tick, 200);
+})();
 setTimeout(checkYouTubeLoginStatus, 400);
 setTimeout(checkYouTubeLoginStatus, 1500);
 setTimeout(() => { if (window.pywebview?.api?.get_unfinished_playlist_session) checkUnfinishedPlaylistSession(); }, 1000);
@@ -5599,9 +5625,10 @@ function closeMiniPlayer() {
   document.getElementById('larkMiniPlayer')?.classList.remove('active');
 }
 
-/* ── Persistent Audio Clear / Hidden-Tracks Guard (Prevents deleted tracks from coming back!) ── */
+/* ── Persistent Audio Library & Clear/Hidden-Tracks Guard (Survives Updates & Restarts!) ── */
 const AUDIO_CLEARED_KEY = 'sdn_audio_cleared_all';
 const AUDIO_HIDDEN_KEY  = 'sdn_audio_hidden_paths';
+const AUDIO_MANUAL_KEY  = 'sdn_audio_manual_tracks';
 
 function normAudioKey(trackOrPath) {
   const raw = typeof trackOrPath === 'string'
@@ -5634,28 +5661,99 @@ function setAudioPlaylistCleared(val) {
   try { localStorage.setItem(AUDIO_CLEARED_KEY, val ? '1' : '0'); } catch (_) {}
 }
 
+function getPinnedManualTracksPayload() {
+  const cleared = isAudioPlaylistCleared();
+  const seen = new Set();
+  const list = [];
+  gPlaylist.forEach(t => {
+    const fp = t?.filepath || '';
+    if (!fp) return;
+    const isPinned = Boolean(t._pinned || t.uploader === 'مضافة يدوياً' || cleared);
+    if (!isPinned) return;
+    const k = normAudioKey(fp);
+    if (k && !seen.has(k)) {
+      seen.add(k);
+      list.push({ filepath: fp, uploader: t.uploader || 'مضافة يدوياً' });
+    }
+  });
+  return list;
+}
+
+function persistAudioLibraryState() {
+  const cleared = isAudioPlaylistCleared();
+  const hidden = Array.from(getHiddenAudioSet()).slice(-2000);
+  const manual = getPinnedManualTracksPayload();
+  try { localStorage.setItem(AUDIO_MANUAL_KEY, JSON.stringify(manual)); } catch (_) {}
+  if (window.pywebview?.api?.save_audio_library_state) {
+    try {
+      window.pywebview.api.save_audio_library_state({
+        manual_tracks: manual,
+        cleared_all: cleared,
+        hidden_paths: hidden,
+      }).catch?.(() => {});
+    } catch (_) {}
+  }
+}
+
 function saveHistoryAudioTrack(item) {
   if (item) addTracksToPlaylist([item]);
 }
 
-function refreshAudioPlaylist() {
+async function refreshAudioPlaylist() {
+  let savedTracks = [];
+  if (window.pywebview?.api?.get_audio_library_state) {
+    try {
+      const diskState = await window.pywebview.api.get_audio_library_state();
+      if (diskState) {
+        if (diskState.has_saved_state) {
+          setAudioPlaylistCleared(Boolean(diskState.cleared_all));
+          saveHiddenAudioSet(new Set(Array.isArray(diskState.hidden_paths) ? diskState.hidden_paths : []));
+        }
+        if (Array.isArray(diskState.tracks)) {
+          savedTracks = diskState.tracks.map(t => ({ ...t, _pinned: true }));
+        }
+      }
+    } catch (_) {}
+  }
+
+  const hiddenSet = getHiddenAudioSet();
+  const prevPlayingKey = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex])
+    ? normAudioKey(gPlaylist[gCurrentTrackIndex])
+    : '';
+
   if (isAudioPlaylistCleared()) {
-    // Respect user's explicit clear — keep only tracks explicitly added/downloaded after clearing!
+    // Respect user's explicit clear of auto-scanned folder, while preserving all manually added / post-clear tracks!
+    const merged = [];
+    const seen = new Set();
+    [...savedTracks, ...gPlaylist].forEach(t => {
+      const k = normAudioKey(t);
+      if (k && !seen.has(k) && !hiddenSet.has(k)) {
+        seen.add(k);
+        merged.push({ ...t, _pinned: true });
+      }
+    });
+    gPlaylist = merged;
+    if (prevPlayingKey) {
+      gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
+    }
     renderPlaylistUI();
     return;
   }
-  const hiddenSet = getHiddenAudioSet();
+
   scanMusicLibrary().then(res => {
     const scanned = (res && res.tracks) ? res.tracks : [];
     const visibleScanned = scanned.filter(t => !hiddenSet.has(normAudioKey(t)));
     const scannedKeys = new Set(visibleScanned.map(normAudioKey));
-    const manualOnly = gPlaylist.filter(t => {
+    const manualCandidates = [...savedTracks, ...gPlaylist.filter(t => t._pinned || t.uploader === 'مضافة يدوياً')];
+    const manualOnly = [];
+    const seenManual = new Set();
+    manualCandidates.forEach(t => {
       const k = normAudioKey(t);
-      return k && t.uploader === 'مضافة يدوياً' && !scannedKeys.has(k) && !hiddenSet.has(k);
+      if (k && !scannedKeys.has(k) && !seenManual.has(k) && !hiddenSet.has(k)) {
+        seenManual.add(k);
+        manualOnly.push({ ...t, _pinned: true });
+      }
     });
-    const prevPlayingKey = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex])
-      ? normAudioKey(gPlaylist[gCurrentTrackIndex])
-      : '';
     gPlaylist = [...visibleScanned, ...manualOnly];
     if (prevPlayingKey) {
       gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
@@ -5667,7 +5765,12 @@ function refreshAudioPlaylist() {
       badge.title = res.folder;
     }
     renderPlaylistUI();
-  }).catch(() => { renderPlaylistUI(); });
+  }).catch(() => {
+    if (savedTracks.length > 0 && gPlaylist.length === 0) {
+      gPlaylist = savedTracks;
+    }
+    renderPlaylistUI();
+  });
 }
 
 function addTracksToPlaylist(tracks) {
@@ -5675,6 +5778,7 @@ function addTracksToPlaylist(tracks) {
   const hiddenSet = getHiddenAudioSet();
   let hiddenChanged = false;
   const existing = new Set(gPlaylist.map(normAudioKey));
+  const shouldPin = isAudioPlaylistCleared();
   tracks.forEach(t => {
     const key = normAudioKey(t);
     if (key && hiddenSet.has(key)) {
@@ -5682,11 +5786,12 @@ function addTracksToPlaylist(tracks) {
       hiddenChanged = true;
     }
     if (key && !existing.has(key)) {
-      gPlaylist.push(t);
+      gPlaylist.push({ ...t, _pinned: Boolean(t._pinned || t.uploader === 'مضافة يدوياً' || shouldPin) });
       existing.add(key);
     }
   });
   if (hiddenChanged) saveHiddenAudioSet(hiddenSet);
+  persistAudioLibraryState();
   renderPlaylistUI();
 }
 
@@ -5702,8 +5807,9 @@ function onScanMusicFolder() {
       if (icon) icon.className = 'fas fa-arrows-rotate';
       if (res && res.tracks) {
         const scanKeys = new Set(res.tracks.map(normAudioKey));
-        const manualOnly = gPlaylist.filter(t => t.uploader === 'مضافة يدوياً' && !scanKeys.has(normAudioKey(t)));
+        const manualOnly = gPlaylist.filter(t => (t._pinned || t.uploader === 'مضافة يدوياً') && !scanKeys.has(normAudioKey(t)));
         gPlaylist = [...res.tracks, ...manualOnly];
+        persistAudioLibraryState();
         renderPlaylistUI();
         const badge = document.getElementById('musicFolderBadge');
         if (badge && res.folder) {
@@ -5727,7 +5833,7 @@ function onAddMusicFiles() {
     toast('اختر الملفات الصوتية لإضافتها إلى المشغّل', 'info');
     window.pywebview.api.add_music_files().then(res => {
       if (res && res.tracks && res.tracks.length > 0) {
-        addTracksToPlaylist(res.tracks);
+        addTracksToPlaylist(res.tracks.map(t => ({ ...t, _pinned: true })));
         const preparedCount = res.tracks.filter(track => track.playback_transcoded).length;
         toast(preparedCount > 0
           ? `تمت إضافة ${res.tracks.length} مقطع وتجهيزها للتشغيل`
@@ -5768,6 +5874,7 @@ function removePlaylistTrackAtIndex(idx) {
     gCurrentTrackIndex--;
   }
   gPlaylist.splice(idx, 1);
+  persistAudioLibraryState();
   renderPlaylistUI();
   return true;
 }
@@ -5859,6 +5966,7 @@ function clearPlaylistNow() {
   resetAudioProgressUI();
   gPlaylist = [];
   gCurrentTrackIndex = -1;
+  persistAudioLibraryState();
   document.getElementById('playerTrackTitle').innerText = 'اختر مقطعاً صوتياً للاستماع';
   document.getElementById('playerArtistTitle').innerText = 'SDN Audio';
   document.getElementById('playerCoverImg').src = DEFAULT_AUDIO_COVER_SVG;
@@ -7523,14 +7631,13 @@ function formatHistoryDate(dateStr) {
   }
 }
 
-function createRecentCard(title, quality, type, filepath, date = '', fileExists = true) {
+function createRecentCard(title, quality, type, filepath, date = '', fileExists = true, sourceUrl = '') {
   const item = document.createElement('div');
   item.className = 'recent-card-item' + (!fileExists ? ' file-missing' : '');
   if (filepath) {
     item.setAttribute('data-filepath', filepath);
     item.setAttribute('data-normpath', (filepath || '').replace(/\\/g, '/').toLowerCase());
   }
-  if (!fileExists) item.style.display = 'none';
 
   const left = document.createElement('div');
   left.className = 'recent-card-left';
@@ -7551,8 +7658,10 @@ function createRecentCard(title, quality, type, filepath, date = '', fileExists 
   meta.className = 'item-meta';
   const qText = quality || (type === 'audio' ? 'صوت MP3' : 'فيديو MP4');
   const dateFormatted = formatHistoryDate(date);
+  const movedTag = !fileExists ? '<span class="history-moved-badge"><i class="fas fa-folder-minus"></i> نُقل أو حُذف من القرص</span>' : '';
   meta.innerHTML = `<span style="font-weight:700;">${escapeHtml(qText)}</span>` +
-    (dateFormatted ? ` • <span style="opacity:0.78; font-size:0.73rem;"><i class="far fa-clock" style="margin-left:3px;"></i>${escapeHtml(dateFormatted)}</span>` : '');
+    (dateFormatted ? ` • <span style="opacity:0.78; font-size:0.73rem;"><i class="far fa-clock" style="margin-left:3px;"></i>${escapeHtml(dateFormatted)}</span>` : '') +
+    movedTag;
 
   details.append(titleEl, meta);
   left.append(iconWrap, details);
@@ -7561,7 +7670,7 @@ function createRecentCard(title, quality, type, filepath, date = '', fileExists 
   const actionsWrap = document.createElement('div');
   actionsWrap.style.cssText = 'display:flex; align-items:center; gap:6px; margin-right:auto; flex-shrink:0;';
 
-  if (filepath) {
+  if (filepath && fileExists) {
     const playButton = document.createElement('button');
     playButton.type = 'button';
     playButton.className = 'open-folder-btn play-item-btn';
@@ -7609,6 +7718,23 @@ function createRecentCard(title, quality, type, filepath, date = '', fileExists 
     });
 
     actionsWrap.append(playButton, magicBtn, openButton);
+  } else if (!fileExists && sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
+    const redlBtn = document.createElement('button');
+    redlBtn.type = 'button';
+    redlBtn.className = 'open-folder-btn play-item-btn';
+    redlBtn.title = 'إعادة تحميل هذا الرابط مجدداً';
+    redlBtn.innerHTML = '<i class="fas fa-rotate-right"></i> إعادة تنزيل';
+    redlBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      const inp = document.getElementById('urlInp');
+      if (inp) {
+        inp.value = sourceUrl;
+        if (typeof syncUrlInputState === 'function') syncUrlInputState();
+      }
+      if (typeof switchMainView === 'function') switchMainView('viewHome');
+      setTimeout(() => { if (typeof doFetch === 'function') doFetch(); }, 180);
+    });
+    actionsWrap.appendChild(redlBtn);
   }
 
   const deleteBtn = document.createElement('button');
@@ -7675,7 +7801,7 @@ function buildHistoryFeed(items) {
   const normDir = p => (p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 
   for (const item of (Array.isArray(items) ? items : [])) {
-    if (!item || item.file_exists === false) continue;
+    if (!item) continue;
     const isPl = Boolean(item.is_playlist_item && item.playlist_dir);
     if (isPl) {
       const key = normDir(item.playlist_dir);
@@ -7836,7 +7962,8 @@ function createPlaylistGroupCard(group, forceExpand = false) {
       tr.type === 'audio' ? 'audio' : 'video',
       tr.filepath || '',
       tr.date || '',
-      tr.file_exists !== false
+      tr.file_exists !== false,
+      tr.url || ''
     ));
   });
   wrap.appendChild(tracksBox);
@@ -7846,20 +7973,18 @@ function createPlaylistGroupCard(group, forceExpand = false) {
 function updateEmptyStates() {
   const recentList = document.getElementById('recentList');
   if (recentList) {
-    const visibleRecent = recentList.querySelectorAll('.recent-card-item:not(.file-missing), .history-playlist-group');
+    const visibleRecent = recentList.querySelectorAll('.recent-card-item, .history-playlist-group');
     const emptyRecent = document.getElementById('emptyRecent');
     if (emptyRecent) emptyRecent.style.display = visibleRecent.length === 0 ? 'flex' : 'none';
   }
   const hist = document.getElementById('fullHistoryList');
   if (hist) {
-    const visibleItems = hist.querySelectorAll('.recent-card-item:not(.file-missing)');
+    const visibleItems = hist.querySelectorAll('.recent-card-item');
     const visibleGroups = hist.querySelectorAll('.history-playlist-group');
     const emptyHist = document.getElementById('emptyHistory');
     if (emptyHist) emptyHist.style.display = (visibleItems.length === 0 && visibleGroups.length === 0) ? 'flex' : 'none';
-    const totalAlive = gAllHistoryItems.length
-      ? gAllHistoryItems.filter(it => it && it.file_exists !== false).length
-      : visibleItems.length;
-    syncHistoryCountBadge(totalAlive);
+    const totalCount = gAllHistoryItems.length ? gAllHistoryItems.length : visibleItems.length;
+    syncHistoryCountBadge(totalCount);
   }
 }
 window.updateEmptyStates = updateEmptyStates;
@@ -7898,7 +8023,8 @@ function renderHistoryFromCache() {
         item.type === 'audio' ? 'audio' : 'video',
         item.filepath || '',
         item.date || '',
-        item.file_exists !== false
+        item.file_exists !== false,
+        item.url || ''
       ));
     }
   }
@@ -7932,7 +8058,11 @@ function renderRecentAndHistory(items) {
 
   if (recentList) {
     recentList.querySelectorAll('.recent-card-item, .history-playlist-group').forEach(c => c.remove());
-    feed.slice(0, 8).forEach(entry => {
+    const existingFirst = feed.filter(entry => entry.kind === 'playlist'
+      ? entry.tracks.some(t => t.file_exists !== false)
+      : entry.item.file_exists !== false);
+    const recentSource = existingFirst.length > 0 ? existingFirst : feed;
+    recentSource.slice(0, 8).forEach(entry => {
       if (entry.kind === 'playlist') {
         recentList.appendChild(createPlaylistGroupCard(entry, false));
       } else {
@@ -7943,7 +8073,8 @@ function renderRecentAndHistory(items) {
           item.type === 'audio' ? 'audio' : 'video',
           item.filepath || '',
           item.date || '',
-          item.file_exists !== false
+          item.file_exists !== false,
+          item.url || ''
         ));
       }
     });
@@ -7977,42 +8108,8 @@ document.addEventListener('visibilitychange', () => {
 
 window.onHistoryFileStateChange = function(states) {
   if (!states || typeof states !== 'object') return;
-  const norm = p => (p || '').replace(/\\/g, '/').toLowerCase();
-  const normStates = {};
-  for (const k of Object.keys(states)) normStates[norm(k)] = states[k];
-
-  const allCards = document.querySelectorAll('.recent-card-item[data-normpath]');
-  let unrenderedRestored = false;
-  for (const [normPath, exists] of Object.entries(normStates)) {
-    if (exists) {
-      let found = false;
-      allCards.forEach(card => { if (card.getAttribute('data-normpath') === normPath) found = true; });
-      if (!found) { unrenderedRestored = true; break; }
-    }
-  }
-  if (unrenderedRestored) { refreshHistoryUI(); return; }
-
-  allCards.forEach(card => {
-    const cardPath = card.getAttribute('data-normpath');
-    if (cardPath && cardPath in normStates) {
-      const exists = !!normStates[cardPath];
-      if (exists) {
-        if (card.classList.contains('file-missing')) {
-          card.style.display = '';
-          requestAnimationFrame(() => { card.classList.remove('file-missing'); updateEmptyStates(); });
-        }
-      } else if (!card.classList.contains('file-missing')) {
-        card.classList.add('file-missing');
-        setTimeout(() => {
-          if (card.classList.contains('file-missing')) {
-            card.style.display = 'none';
-            updateEmptyStates();
-          }
-        }, 320);
-      }
-    }
-  });
-  updateEmptyStates();
+  // Re-render cleanly from backend history so file-moved badges / re-download buttons stay accurate
+  refreshHistoryUI();
 };
 
 function addRecentItem(title, quality, type, filepath, playableUrl = '', date = '') {
@@ -8080,19 +8177,19 @@ window.syncHistoryCountBadge = syncHistoryCountBadge;
 
 function initDlCounter() {
   const hist = document.getElementById('fullHistoryList');
-  const count = hist ? hist.querySelectorAll('.recent-card-item:not(.file-missing)').length : 0;
+  const count = gAllHistoryItems.length ? gAllHistoryItems.length : (hist ? hist.querySelectorAll('.recent-card-item').length : 0);
   syncHistoryCountBadge(count, false);
 }
 
 function incrementDlCounter() {
   const hist = document.getElementById('fullHistoryList');
-  const count = hist ? hist.querySelectorAll('.recent-card-item:not(.file-missing)').length : 0;
+  const count = gAllHistoryItems.length ? gAllHistoryItems.length : (hist ? hist.querySelectorAll('.recent-card-item').length : 0);
   syncHistoryCountBadge(count, true);
 }
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.142';
+let CURRENT_VERSION = '1.0.143';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';

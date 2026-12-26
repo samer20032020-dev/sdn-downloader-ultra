@@ -2936,6 +2936,7 @@ class DownloaderBridgeAPI:
         self._media_tokens = {}
         self._media_path_tokens = {}
         self._media_prepare_lock = threading.Lock()
+        self._audio_lib_lock = threading.RLock()
         self._media_cache_dir = None
         self._auto_update_enabled = True
         self._sniffer_lock = threading.Lock()
@@ -4277,8 +4278,91 @@ class DownloaderBridgeAPI:
         return ""
 
     # ================================================================
-    # Music Player APIs
+    # Music Player APIs (Disk-Persisted Across Restarts & Updates)
     # ================================================================
+    def _audio_library_path(self):
+        return os.path.join(os.path.expanduser("~"), ".sdn_audio_library.json")
+
+    def _read_audio_library_raw(self):
+        path = self._audio_library_path()
+        default = {'manual_tracks': [], 'cleared_all': False, 'hidden_paths': []}
+        try:
+            with self._audio_lib_lock:
+                if os.path.exists(path):
+                    with open(path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    if isinstance(data, dict):
+                        return {
+                            'manual_tracks': data.get('manual_tracks') if isinstance(data.get('manual_tracks'), list) else [],
+                            'cleared_all': bool(data.get('cleared_all', False)),
+                            'hidden_paths': data.get('hidden_paths') if isinstance(data.get('hidden_paths'), list) else [],
+                        }
+        except Exception as e:
+            _log.debug(f"Audio library state read skipped: {e}")
+        return default
+
+    def get_audio_library_state(self):
+        """Return persisted manual/saved audio tracks (with fresh playable URLs) + clear/hidden flags."""
+        raw = self._read_audio_library_raw()
+        tracks = []
+        seen = set()
+        for entry in raw.get('manual_tracks') or []:
+            fp = entry.get('filepath') if isinstance(entry, dict) else (str(entry) if entry else '')
+            uploader = (entry.get('uploader') if isinstance(entry, dict) else None) or 'مضافة يدوياً'
+            if not fp:
+                continue
+            try:
+                p_obj = Path(fp).resolve()
+                norm = os.path.normcase(str(p_obj))
+                if norm in seen or not p_obj.is_file():
+                    continue
+                seen.add(norm)
+                tracks.append(self._build_audio_track(p_obj, uploader))
+            except Exception as err:
+                _log.debug(f"Skipped missing persisted audio track {fp}: {err}")
+        return {
+            'tracks': tracks,
+            'cleared_all': bool(raw.get('cleared_all', False)),
+            'hidden_paths': [str(p) for p in (raw.get('hidden_paths') or []) if p],
+            'has_saved_state': os.path.exists(self._audio_library_path()),
+        }
+
+    def save_audio_library_state(self, state):
+        """Persist manual/pinned audio tracks and clear/hidden state to ~/.sdn_audio_library.json."""
+        if not isinstance(state, dict):
+            return {'ok': False}
+        clean_manual = []
+        seen = set()
+        for entry in (state.get('manual_tracks') or []):
+            fp = entry.get('filepath') if isinstance(entry, dict) else (str(entry) if entry else '')
+            uploader = (entry.get('uploader') if isinstance(entry, dict) else None) or 'مضافة يدوياً'
+            if not fp:
+                continue
+            norm = os.path.normcase(os.path.normpath(str(fp)))
+            if norm in seen:
+                continue
+            seen.add(norm)
+            clean_manual.append({'filepath': os.path.normpath(str(fp)), 'uploader': str(uploader)})
+        clean_hidden = []
+        seen_h = set()
+        for hp in (state.get('hidden_paths') or [])[-2000:]:
+            s = str(hp or '').strip()
+            if s and s not in seen_h:
+                seen_h.add(s)
+                clean_hidden.append(s)
+        payload = {
+            'manual_tracks': clean_manual[:2000],
+            'cleared_all': bool(state.get('cleared_all', False)),
+            'hidden_paths': clean_hidden,
+        }
+        try:
+            with self._audio_lib_lock:
+                self._atomic_write_json(self._audio_library_path(), payload)
+            return {'ok': True, 'count': len(clean_manual)}
+        except Exception as e:
+            _log.warning(f"Failed to save audio library state: {e}")
+            return {'ok': False, 'error': str(e)}
+
     def scan_music_folder(self, folder_path=None):
         """Recursively scan the download folder and return playable local tracks."""
         scan_dir = folder_path or self.save_dir
@@ -4331,6 +4415,23 @@ class DownloaderBridgeAPI:
                             tracks.append(self._build_audio_track(path_obj, 'مضافة يدوياً'))
                     except Exception as file_err:
                         _log.debug(f"Skipped unreadable picked file {fpath}: {file_err}")
+                if tracks:
+                    try:
+                        cur_state = self._read_audio_library_raw()
+                        existing_manual = list(cur_state.get('manual_tracks') or [])
+                        existing_hidden = set(str(x) for x in (cur_state.get('hidden_paths') or []))
+                        for tr in tracks:
+                            fp_str = tr.get('filepath') or ''
+                            if fp_str:
+                                existing_manual.append({'filepath': fp_str, 'uploader': tr.get('uploader') or 'مضافة يدوياً'})
+                                existing_hidden.discard(fp_str.replace('\\', '/').strip().lower())
+                        self.save_audio_library_state({
+                            'manual_tracks': existing_manual,
+                            'cleared_all': bool(cur_state.get('cleared_all', False)),
+                            'hidden_paths': list(existing_hidden),
+                        })
+                    except Exception as save_err:
+                        _log.debug(f"Persist picked audio tracks skipped: {save_err}")
                 return {'tracks': tracks}
         return {'tracks': []}
 

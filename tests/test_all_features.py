@@ -522,6 +522,11 @@ class TestAllSDNFeatures(unittest.TestCase):
         self.assertIn('id="silkWaveStrip"', ui_html)
         self.assertIn("gAudioCtx.createAnalyser()", ui_html)
         self.assertIn("function syncSilkAudioVisualizer(", ui_html)
+        # Verify persistent audio library + resilient post-update hydration + non-vanishing History
+        self.assertIn("get_audio_library_state", ui_html)
+        self.assertIn("save_audio_library_state", ui_html)
+        self.assertIn("_pollDesktopBridgeReady", ui_html)
+        self.assertIn("history-moved-badge", ui_html)
 
         main_src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
         self.assertNotIn("frameless=True", main_src)
@@ -558,6 +563,55 @@ class TestAllSDNFeatures(unittest.TestCase):
             _webview.initialize = orig_init
             if guilib_mod is not None and orig_guilib_init is not None:
                 guilib_mod.initialize = orig_guilib_init
+
+    def test_14_persistent_audio_library_survives_restarts(self):
+        """Test disk-persisted audio library state (~/.sdn_audio_library.json) across updates/restarts."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            song_a = os.path.join(tmp_dir, "song_a.mp3")
+            song_b = os.path.join(tmp_dir, "song_b.mp3")
+            missing_song = os.path.join(tmp_dir, "deleted_song.mp3")
+            for p in (song_a, song_b):
+                with open(p, "wb") as f:
+                    f.write(b"ID3" + b"\x00" * 512)
+
+            api1 = object.__new__(main.DownloaderBridgeAPI)
+            api1._audio_lib_lock = threading.RLock()
+            api1._media_lock = threading.Lock()
+            api1._media_tokens = {}
+            api1._media_path_tokens = {}
+            api1._media_port = 51111
+
+            with mock.patch("os.path.expanduser", return_value=tmp_dir):
+                init_state = api1.get_audio_library_state()
+                self.assertFalse(init_state["has_saved_state"])
+                self.assertEqual(init_state["tracks"], [])
+
+                save_res = api1.save_audio_library_state({
+                    "manual_tracks": [
+                        {"filepath": song_a, "uploader": "مضافة يدوياً"},
+                        {"filepath": song_b, "uploader": "SDN Audio"},
+                        {"filepath": missing_song, "uploader": "مضافة يدوياً"},
+                    ],
+                    "cleared_all": True,
+                    "hidden_paths": ["/some/hidden.mp3"],
+                })
+                self.assertTrue(save_res["ok"])
+
+                # Simulate fresh restart after app update with a brand-new local media server port
+                api2 = object.__new__(main.DownloaderBridgeAPI)
+                api2._audio_lib_lock = threading.RLock()
+                api2._media_lock = threading.Lock()
+                api2._media_tokens = {}
+                api2._media_path_tokens = {}
+                api2._media_port = 62222
+
+                restored = api2.get_audio_library_state()
+                self.assertTrue(restored["has_saved_state"])
+                self.assertTrue(restored["cleared_all"])
+                self.assertEqual(restored["hidden_paths"], ["/some/hidden.mp3"])
+                self.assertEqual(len(restored["tracks"]), 2)
+                self.assertIn("127.0.0.1:62222", restored["tracks"][0]["playable_url"])
+                self.assertEqual(restored["tracks"][0]["uploader"], "مضافة يدوياً")
 
 
 if __name__ == "__main__":
