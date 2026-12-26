@@ -2910,7 +2910,7 @@ class MediaDownloader:
                 postprocessors.append({"key": "EmbedThumbnail"})
 
         if option.get("split_chapters"):
-            postprocessors.append({"key": "SplitChapters", "force_keyframes": bool(option.get("force_keyframes_at_cuts", False))})
+            postprocessors.append({"key": "FFmpegSplitChapters", "force_keyframes": bool(option.get("force_keyframes_at_cuts", False))})
             ydl_options["outtmpl"] = {
                 "default": template,
                 "chapter": os.path.join(target_save_dir, "%(title).100B - %(section_number)03d %(section_title).80B.%(ext)s"),

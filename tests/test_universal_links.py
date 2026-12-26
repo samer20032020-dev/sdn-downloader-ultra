@@ -464,9 +464,14 @@ class UniversalLinksTests(unittest.TestCase):
             pp_keys = [p["key"] for p in captured_opts.get("postprocessors", [])]
             self.assertIn("SponsorBlock", pp_keys)
             self.assertIn("ModifyChapters", pp_keys)
-            self.assertIn("SplitChapters", pp_keys)
+            self.assertIn("FFmpegSplitChapters", pp_keys)
             self.assertIn("EmbedThumbnail", pp_keys)
             self.assertIn("FFmpegEmbedSubtitle", pp_keys)
+            # Validate every postprocessor key & kwarg against real yt_dlp.YoutubeDL
+            real_opts = dict(captured_opts)
+            real_opts["quiet"] = True
+            with downloader.yt_dlp.YoutubeDL(real_opts) as real_ydl:
+                self.assertIsNotNone(real_ydl)
             self.assertTrue(captured_opts.get("force_keyframes_at_cuts"))
             self.assertNotIn("exec", captured_opts)
             self.assertEqual(captured_opts.get("extractor_args", {}).get("youtube", {}).get("po_token"), ["web+TESTTOKEN"])
