@@ -861,37 +861,37 @@ body.light-theme .platform-rail-btn.brand-ig i { color: #DB2777; }
 .omnibar-edge-shell {
   position: relative;
   padding: 1.5px;
-  border-radius: 18px;
+  border-radius: 16px;
   background: linear-gradient(135deg, var(--bar-edge-ring-a) 0%, var(--bar-edge-ring-b) 48%, var(--bar-edge-ring-c) 100%);
   box-shadow:
     0 0 0 1px rgba(var(--bar-edge-rgb), 0.14),
-    0 0 26px -8px var(--bar-edge-glow),
-    0 16px 34px -14px rgba(0, 0, 0, 0.65);
+    0 0 24px -8px var(--bar-edge-glow),
+    0 14px 30px -14px rgba(0, 0, 0, 0.62);
   transition: box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease;
 }
 .omnibar-edge-shell:hover {
   box-shadow:
     0 0 0 1px rgba(var(--bar-edge-rgb), 0.24),
-    0 0 32px -7px var(--bar-edge-glow-focus),
-    0 18px 38px -14px rgba(0, 0, 0, 0.7);
+    0 0 30px -7px var(--bar-edge-glow-focus),
+    0 16px 34px -14px rgba(0, 0, 0, 0.68);
 }
 .omnibar-edge-shell:focus-within {
   box-shadow:
     0 0 0 2.5px rgba(var(--bar-edge-rgb), 0.22),
-    0 0 36px -6px var(--bar-edge-glow-focus),
-    0 20px 40px -14px rgba(0, 0, 0, 0.72);
+    0 0 34px -6px var(--bar-edge-glow-focus),
+    0 18px 36px -14px rgba(0, 0, 0, 0.70);
 }
 body.light-theme .omnibar-edge-shell {
   box-shadow:
     0 0 0 1px rgba(var(--bar-edge-rgb), 0.16),
-    0 8px 24px -10px var(--bar-edge-glow),
-    0 8px 20px -10px rgba(15, 23, 42, 0.10);
+    0 8px 22px -10px var(--bar-edge-glow),
+    0 8px 18px -10px rgba(15, 23, 42, 0.10);
 }
 body.light-theme .omnibar-edge-shell:focus-within {
   box-shadow:
     0 0 0 3px rgba(var(--bar-edge-rgb), 0.16),
-    0 10px 28px -10px var(--bar-edge-glow-focus),
-    0 10px 24px -12px rgba(15, 23, 42, 0.12);
+    0 10px 26px -10px var(--bar-edge-glow-focus),
+    0 10px 22px -12px rgba(15, 23, 42, 0.12);
 }
 
 /* Optional subtle Apple-style rotating spectrum perimeter mode */
@@ -903,13 +903,13 @@ body.light-theme .omnibar-edge-shell:focus-within {
 .master-input-bar {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 60px;
-  padding: 7px 9px 7px 7px;
-  border-radius: 16.5px;
+  gap: 7px;
+  min-height: 50px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 14.5px;
   background: linear-gradient(180deg, #131926 0%, #0E131E 100%);
   border: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: background 0.18s ease;
 }
 .master-input-bar:focus-within {
@@ -924,9 +924,9 @@ body.light-theme .master-input-bar:focus-within {
 }
 
 .cmd-input-prefix {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: var(--bar-edge-soft);
   border: 1px solid var(--bar-edge-border);
   color: var(--bar-edge-accent);
@@ -947,9 +947,9 @@ body.light-theme .master-input-bar:focus-within {
   outline: none;
   background: transparent;
   color: var(--text-main);
-  font-size: 0.97rem;
+  font-size: 0.92rem;
   font-weight: 500;
-  padding: 10px 4px;
+  padding: 7px 4px;
 }
 .master-input-field input::placeholder { color: var(--muted); }
 .master-input-field input:placeholder-shown {
@@ -960,10 +960,10 @@ body.light-theme .master-input-bar:focus-within {
 /* Contextual clear button — only visible when input contains text */
 .master-clear-btn {
   width: 0;
-  height: 32px;
+  height: 28px;
   padding: 0;
   margin: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -978,7 +978,7 @@ body.light-theme .master-input-bar:focus-within {
   transition: width 0.16s ease, opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
 }
 .master-input-bar.has-value .master-clear-btn {
-  width: 32px;
+  width: 28px;
   opacity: 1;
   pointer-events: auto;
 }
@@ -986,71 +986,62 @@ body.light-theme .master-input-bar:focus-within {
 
 .omnibar-sep {
   width: 1px;
-  height: 22px;
-  background: var(--border-subtle);
+  height: 18px;
+  background: rgba(148, 163, 184, 0.15);
   flex-shrink: 0;
 }
 
 .master-paste-btn {
-  height: 42px;
-  padding: 0 13px;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.025);
+  background: transparent;
   color: var(--text-sub);
-  font-size: 0.82rem;
+  font-size: 0.79rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-body.light-theme .master-paste-btn {
-  background: rgba(15, 23, 42, 0.03);
-}
+.master-paste-btn svg { opacity: 0.78; transition: opacity 0.15s ease; }
 .master-paste-btn:hover {
-  background: var(--surface-soft);
-  border-color: var(--card-border);
+  background: rgba(148, 163, 184, 0.10);
   color: var(--text-main);
 }
-.paste-kbd-hint {
-  font-family: 'Outfit', monospace;
-  font-size: 0.64rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: rgba(148, 163, 184, 0.09);
-  border: 1px solid var(--border-subtle);
-  border-radius: 5px;
-  padding: 2px 5px;
-  line-height: 1.1;
+.master-paste-btn:hover svg { opacity: 1; }
+body.light-theme .master-paste-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
 }
 
 .master-fetch-btn {
-  height: 44px;
-  padding: 0 24px;
-  border-radius: 11px;
-  border: none;
-  background: linear-gradient(180deg, #4B91FF 0%, #2563EB 100%);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #2563EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 0.81rem;
+  font-weight: 700;
+  letter-spacing: 0.1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
 .master-fetch-btn:hover {
-  filter: brightness(1.07);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  background: #3B82F6;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-.master-fetch-btn:active { transform: translateY(1px) scale(0.99); }
-.master-fetch-btn:disabled { opacity: 0.58; cursor: wait; filter: none; }
+.master-fetch-btn:active { transform: translateY(0.5px) scale(0.985); }
+.master-fetch-btn:disabled { opacity: 0.58; cursor: wait; }
 
 /* Settings — Omnibar Edge Color Picker Swatches & Live Preview */
 .edge-picker-row {
@@ -1163,12 +1154,13 @@ body.light-theme .edge-mini-preview-inner {
   font-size: 0.72rem;
 }
 .edge-mini-preview-btn {
-  padding: 4px 12px;
-  border-radius: 7px;
-  background: linear-gradient(180deg, #4B91FF 0%, #2563EB 100%);
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #2563EB;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #FFFFFF;
-  font-size: 0.71rem;
-  font-weight: 800;
+  font-size: 0.69rem;
+  font-weight: 700;
 }
 
 /* Tactile 3-Tile Workflow Strip directly beneath the Spotlight Omnibar */
@@ -3713,7 +3705,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.128</span>
+          <span id="updateHeaderTxt">v1.0.129</span>
         </button>
         <div class="hero-status-pill" title="محرك التحميل جاهز لاستقبال الروابط">
           <span class="hero-live-dot" aria-hidden="true"></span>
@@ -3751,7 +3743,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             <div class="omnibar-edge-shell" id="omnibarEdgeShell">
               <div class="master-input-bar" id="masterInputBar">
                 <span class="cmd-input-prefix" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 </span>
                 <div class="master-input-field">
                   <input type="text" id="urlInp" dir="auto" placeholder="ألصق رابط فيديو، صوت، أو قائمة تشغيل هنا" autocomplete="off" spellcheck="false">
@@ -3759,10 +3751,11 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 <button id="clearBtn" class="master-clear-btn" type="button" title="مسح الحقل"><i class="fas fa-xmark"></i></button>
                 <span class="omnibar-sep" aria-hidden="true"></span>
                 <button id="pasteBtn" class="master-paste-btn" type="button" title="لصق الرابط من الحافظة (Ctrl+V)">
-                  <i class="fas fa-clipboard"></i><span>لصق</span><kbd class="paste-kbd-hint" dir="ltr">Ctrl+V</kbd>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                  <span>لصق</span>
                 </button>
                 <button id="fetchBtn" class="master-fetch-btn" type="button">
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5V11M8 11L4.5 7.5M8 11L11.5 7.5M3 13.75H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5V10.75M8 10.75L4.75 7.5M8 10.75L11.25 7.5M3.25 13.5H12.75" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   <span id="fetchTxt">تنزيل</span>
                 </button>
               </div>
@@ -4117,7 +4110,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.128</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.129</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -7698,7 +7691,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.128';
+let CURRENT_VERSION = '1.0.129';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
