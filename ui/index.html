@@ -2639,38 +2639,35 @@ body.light-theme .now-playing-fmt {
   position: relative;
   width: 242px;
   height: 242px;
-  border-radius: 30px;
+  border-radius: 32px;
   overflow: hidden;
-  background: radial-gradient(circle at 30% 22%, #131D35 0%, #080D1B 64%, #040711 100%);
-  border: 1px solid rgba(147, 197, 253, 0.16);
+  background: radial-gradient(circle at 38% 28%, #141D31 0%, #0B101D 62%, #070B14 100%);
+  border: 1px solid rgba(148, 163, 184, 0.11);
   box-shadow:
-    0 28px 58px -18px rgba(0, 0, 0, 0.80),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    0 22px 48px -18px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
   cursor: pointer;
   flex-shrink: 0;
   transform: scale(var(--beat-scale, 1));
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.32s ease;
   will-change: transform;
 }
 body.light-theme .silk-art-stage {
-  border-color: rgba(15, 23, 42, 0.10);
-  box-shadow: 0 24px 50px -16px rgba(15, 23, 42, 0.28);
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 18px 42px -16px rgba(15, 23, 42, 0.22);
 }
 .silk-art-stage:hover {
-  transform: translateY(-2px) scale(1.018);
+  transform: translateY(-2px) scale(1.012);
 }
 .silk-art-stage.playing {
-  border-color: rgba(96, 165, 250, 0.46);
+  border-color: rgba(147, 197, 253, 0.24);
   box-shadow:
-    0 28px 64px -14px rgba(37, 99, 235, 0.54),
-    0 0 0 1px rgba(147, 197, 253, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 24px 52px -16px rgba(15, 35, 80, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 body.light-theme .silk-art-stage.playing {
-  border-color: rgba(37, 99, 235, 0.36);
-  box-shadow:
-    0 26px 56px -14px rgba(37, 99, 235, 0.36),
-    0 0 0 1px rgba(59, 130, 246, 0.16);
+  border-color: rgba(37, 99, 235, 0.22);
+  box-shadow: 0 22px 46px -16px rgba(30, 58, 138, 0.26);
 }
 .vinyl-cover {
   position: absolute;
@@ -4561,7 +4558,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.151</span>
+          <span id="updateHeaderTxt">v1.0.152</span>
         </button>
       </div>
     </header>
@@ -4958,7 +4955,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.151</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.152</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -8874,7 +8871,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.151';
+let CURRENT_VERSION = '1.0.152';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -9786,148 +9783,168 @@ function _drawSilkOscilloscopeStrip(stripCanvas, isPlaying, isLight, hasRealSign
 }
 
 function _drawLuxuryTurntableVinyl(ctx, W, H, t, spin, armEngage, b, m, h, bands, shockwaves, coverImg) {
-  // Platter positioned slightly left-down so the signature top-right precision tonearm breathes with gallery poise
-  const cx = 204, cy = 230;
-  const discR = 136 + b * 2.6;
+  // Calm, poised turntable platter with subtle breathing space for the slender top-right tonearm
+  const cx = 208, cy = 226;
+  const energy = Math.min(1, b * 0.55 + m * 0.30 + h * 0.15);
+  const discR = 138 + b * 1.4;
 
-  // 1. Deep nocturnal Hi-Fi turntable plinth backdrop with reactive sapphire aura
-  const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, W * 0.78);
-  bg.addColorStop(0, `rgba(29, 78, 216, ${(0.20 + b * 0.28).toFixed(3)})`);
-  bg.addColorStop(0.50, '#0B1224');
-  bg.addColorStop(1, '#040712');
+  // 1. Velvety deep-slate plinth backdrop with whisper-soft sapphire depth
+  const bg = ctx.createRadialGradient(cx - 14, cy - 18, 22, cx, cy, W * 0.78);
+  bg.addColorStop(0, `rgba(37, 99, 235, ${(0.12 + energy * 0.16).toFixed(3)})`);
+  bg.addColorStop(0.52, '#0B1120');
+  bg.addColorStop(1, '#060A14');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle corner acoustic vignette hairline
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(10, 10, W - 20, H - 20);
-
-  // 2. Soft expanding bass kick shockwave rings
+  // 2. Gossamer expanding silk pulse rings on bass beats (whisper-soft, never harsh)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
-    sw.r += 2.6 + b * 2.0;
-    sw.alpha *= 0.935;
-    if (sw.alpha < 0.015 || sw.r > 224) {
+    sw.r += 1.65 + b * 1.25;
+    sw.alpha *= 0.945;
+    if (sw.alpha < 0.01 || sw.r > 206) {
       shockwaves.splice(i, 1);
       continue;
     }
     ctx.beginPath();
     ctx.arc(cx, cy, sw.r, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(96, 165, 250, ${(sw.alpha * 0.75).toFixed(3)})`;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = `rgba(147, 197, 253, ${(sw.alpha * 0.34).toFixed(3)})`;
+    ctx.lineWidth = 1.15;
     ctx.stroke();
   }
 
-  // 3. 72-Bar Precision Circular Acoustic Corona hugging the vinyl platter
-  const bars = 72;
-  const rBase = discR + 7;
-  for (let i = 0; i < bars; i++) {
-    const ang = (i / bars) * Math.PI * 2 - Math.PI / 2 + spin * 0.14;
-    const lvl = bands[i % 64];
-    const barLen = 2.5 + lvl * (34 + b * 18);
-    const x1 = cx + Math.cos(ang) * rBase;
-    const y1 = cy + Math.sin(ang) * rBase;
-    const x2 = cx + Math.cos(ang) * (rBase + barLen);
-    const y2 = cy + Math.sin(ang) * (rBase + barLen);
+  // 3. Soft Organic Liquid-Silk Audio Halo (smooth flowing harmonic ribbons — zero jagged spikes!)
+  const haloBaseR = discR + 12;
+  if (energy > 0.012) {
+    const layers = [
+      { amp: 11 + b * 13, phaseOff: 0, speed: 0.75, freq1: 3, freq2: 5, lw: 1.75, color: `rgba(96, 165, 250, ${(0.18 + m * 0.28).toFixed(3)})`, fill: `rgba(59, 130, 246, ${(0.045 + b * 0.075).toFixed(3)})` },
+      { amp: 7.5 + m * 10, phaseOff: 2.1, speed: -0.58, freq1: 4, freq2: 7, lw: 1.15, color: `rgba(191, 219, 254, ${(0.16 + h * 0.32).toFixed(3)})`, fill: null },
+    ];
+    const pts = 96;
+    for (const ly of layers) {
+      ctx.beginPath();
+      for (let i = 0; i <= pts; i++) {
+        const u = (i % pts) / pts;
+        const ang = u * Math.PI * 2;
+        // Sample smoothed neighboring frequency band softly
+        const bIdx = Math.floor(u * 32) % 32;
+        const bNext = (bIdx + 1) % 32;
+        const frac = (u * 32) - Math.floor(u * 32);
+        const bandVal = (bands[bIdx] * (1 - frac) + bands[bNext] * frac) * 0.55;
+        const wave =
+          Math.sin(ang * ly.freq1 + t * ly.speed + ly.phaseOff) * 0.48 +
+          Math.cos(ang * ly.freq2 - t * (ly.speed * 0.8) + ly.phaseOff * 0.6) * 0.30 +
+          bandVal * 0.65;
+        const rr = haloBaseR + (wave * 0.5 + 0.5) * ly.amp * Math.min(1, energy * 1.45);
+        const px = cx + Math.cos(ang) * rr;
+        const py = cy + Math.sin(ang) * rr;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      if (ly.fill) {
+        ctx.fillStyle = ly.fill;
+        ctx.fill();
+      }
+      ctx.strokeStyle = ly.color;
+      ctx.lineWidth = ly.lw;
+      ctx.stroke();
+    }
+  } else {
+    // Serene resting whisper orbit
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.strokeStyle = lvl > 0.58
-      ? `rgba(186, 230, 253, ${(0.42 + lvl * 0.56).toFixed(3)})`
-      : `rgba(59, 130, 246, ${(0.18 + lvl * 0.68).toFixed(3)})`;
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
+    ctx.arc(cx, cy, haloBaseR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.085)';
+    ctx.lineWidth = 1.0;
     ctx.stroke();
   }
   ctx.restore();
 
-  // 4. Grounded platter drop shadow (zero-cost radial gradient instead of heavy 60fps Gaussian blur filter)
-  const shR = discR + 18;
-  const shG = ctx.createRadialGradient(cx, cy + 8, discR * 0.72, cx, cy + 8, shR);
-  shG.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
-  shG.addColorStop(0.68, 'rgba(0, 0, 0, 0.34)');
+  // 4. Soft diffused elevation shadow beneath the platter
+  const shR = discR + 22;
+  const shG = ctx.createRadialGradient(cx, cy + 10, discR * 0.68, cx, cy + 10, shR);
+  shG.addColorStop(0, 'rgba(0, 0, 0, 0.56)');
+  shG.addColorStop(0.66, 'rgba(0, 0, 0, 0.24)');
   shG.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.beginPath();
-  ctx.arc(cx, cy + 8, shR, 0, Math.PI * 2);
+  ctx.arc(cx, cy + 10, shR, 0, Math.PI * 2);
   ctx.fillStyle = shG;
   ctx.fill();
 
-  // 5. Spinning Sculpted Jet-Obsidian Vinyl Record
+  // 5. Satin-Finish Sculpted Obsidian Vinyl Record
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(spin);
 
-  const discG = ctx.createRadialGradient(-28, -28, 20, 0, 0, discR);
-  discG.addColorStop(0, '#161E31');
-  discG.addColorStop(0.38, '#080B14');
-  discG.addColorStop(0.86, '#05070E');
-  discG.addColorStop(1, '#1A2438');
+  const discG = ctx.createRadialGradient(-34, -34, 16, 0, 0, discR);
+  discG.addColorStop(0, '#1B2438');
+  discG.addColorStop(0.36, '#0C111E');
+  discG.addColorStop(0.84, '#070A13');
+  discG.addColorStop(1, '#141D30');
   ctx.beginPath();
   ctx.arc(0, 0, discR, 0, Math.PI * 2);
   ctx.fillStyle = discG;
   ctx.fill();
 
-  // Outer machined rim highlight
+  // Whisper-fine machined outer edge rim
   ctx.beginPath();
-  ctx.arc(0, 0, discR - 1, 0, Math.PI * 2);
-  ctx.strokeStyle = `rgba(186, 230, 253, ${(0.22 + b * 0.36).toFixed(3)})`;
-  ctx.lineWidth = 2.2;
+  ctx.arc(0, 0, discR - 0.8, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(203, 213, 225, ${(0.15 + energy * 0.16).toFixed(3)})`;
+  ctx.lineWidth = 1.25;
   ctx.stroke();
 
-  // Fine concentric micro-grooves
-  for (let r = 56; r < discR - 7; r += 6.5) {
+  // Delicate audiophile micro-pressed concentric grooves
+  for (let r = 56; r < discR - 6; r += 5.5) {
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.strokeStyle = (Math.floor(r) % 2 === 0) ? 'rgba(255, 255, 255, 0.055)' : 'rgba(148, 163, 184, 0.035)';
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = (Math.floor(r) % 2 === 0) ? 'rgba(255, 255, 255, 0.036)' : 'rgba(148, 163, 184, 0.022)';
+    ctx.lineWidth = 0.8;
     ctx.stroke();
   }
 
-  // Sweeping satin cone specular sheen (gives tactile real-vinyl depth as it turns)
-  for (const coneA of [-2.45, 0.68]) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, discR - 2, coneA, coneA + 0.62);
-    ctx.closePath();
-    const sheen = ctx.createRadialGradient(0, 0, 48, 0, 0, discR);
-    sheen.addColorStop(0, 'rgba(186, 230, 253, 0)');
-    sheen.addColorStop(0.55, `rgba(147, 197, 253, ${(0.11 + m * 0.14).toFixed(3)})`);
-    sheen.addColorStop(1, 'rgba(186, 230, 253, 0)');
-    ctx.fillStyle = sheen;
-    ctx.fill();
+  // Dreamy feathered dual-axis satin specular sheen (3 layered soft wedges = zero hard pie-slice edge!)
+  for (const centerA of [-2.08, 1.06]) {
+    for (const [halfSpan, alphaScale] of [[0.56, 0.28], [0.34, 0.42], [0.16, 0.50]]) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, discR - 2, centerA - halfSpan, centerA + halfSpan);
+      ctx.closePath();
+      const sheen = ctx.createRadialGradient(0, 0, 50, 0, 0, discR);
+      sheen.addColorStop(0, 'rgba(224, 242, 254, 0)');
+      sheen.addColorStop(0.54, `rgba(186, 230, 253, ${((0.07 + m * 0.06) * alphaScale).toFixed(4)})`);
+      sheen.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fill();
+    }
   }
 
-  // Signature Iconic 3-Arc Luminous Groove Reflections (Upper-Left & Lower-Right — inspired by classic vinyl iconography!)
-  const arcGlow = 0.56 + m * 0.30 + h * 0.16;
-  const arcRadii = [115, 100, 85];
-  const arcSpans = [
-    { start: Math.PI * 1.04, end: Math.PI * 1.38 },
-    { start: Math.PI * 0.06, end: Math.PI * 0.39 },
-  ];
-  arcSpans.forEach((span, sIdx) => {
-    arcRadii.forEach((rr, rIdx) => {
-      const trim = rIdx * 0.035;
-      const a0 = span.start + trim;
-      const a1 = span.end - trim;
-      const lvl = bands[(sIdx * 16 + rIdx * 7) % 48];
-      const op = Math.min(0.96, arcGlow * (0.88 - rIdx * 0.12) + lvl * 0.25);
-      ctx.beginPath();
-      ctx.arc(0, 0, rr, a0, a1);
-      ctx.strokeStyle = `rgba(241, 245, 249, ${op.toFixed(3)})`;
-      ctx.lineWidth = 4.2 - rIdx * 0.45 + b * 0.9;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    });
-  });
+  // Soft minimal hairline groove glints (refined whisper highlights instead of harsh thick white bars)
+  const glintOp = 0.22 + m * 0.16 + h * 0.10;
+  for (const span of [
+    { start: Math.PI * 1.09, end: Math.PI * 1.34 },
+    { start: Math.PI * 0.09, end: Math.PI * 0.34 },
+  ]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 112, span.start, span.end);
+    ctx.strokeStyle = `rgba(226, 232, 240, ${glintOp.toFixed(3)})`;
+    ctx.lineWidth = 1.35;
+    ctx.lineCap = 'round';
+    ctx.stroke();
 
-  // Sculpted Center Vinyl Label (with crisp white collar + optional real album art inside!)
-  const labelR = 46 + b * 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 96, span.start + 0.05, span.end - 0.05);
+    ctx.strokeStyle = `rgba(203, 213, 225, ${(glintOp * 0.62).toFixed(3)})`;
+    ctx.lineWidth = 1.05;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Refined Silk Center Vinyl Label (soft pearl hairline collar + crisp album art or satin sapphire disc)
+  const labelR = 47 + b * 0.9;
   ctx.beginPath();
   ctx.arc(0, 0, labelR + 3.2, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(241, 245, 249, 0.94)';
+  ctx.fillStyle = 'rgba(4, 7, 14, 0.72)';
   ctx.fill();
 
   const hasPhoto = coverImg && coverImg.complete && coverImg.naturalWidth > 0 &&
@@ -9935,132 +9952,132 @@ function _drawLuxuryTurntableVinyl(ctx, W, H, t, spin, armEngage, b, m, h, bands
   if (hasPhoto) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(0, 0, labelR - 0.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, labelR, 0, Math.PI * 2);
     ctx.clip();
     ctx.drawImage(coverImg, -labelR, -labelR, labelR * 2, labelR * 2);
     ctx.restore();
   } else {
     const lblG = ctx.createLinearGradient(-labelR, -labelR, labelR, labelR);
-    lblG.addColorStop(0, '#38BDF8');
-    lblG.addColorStop(0.50, '#2563EB');
-    lblG.addColorStop(1, '#1E3A8A');
+    lblG.addColorStop(0, '#60A5FA');
+    lblG.addColorStop(0.52, '#2563EB');
+    lblG.addColorStop(1, '#172554');
     ctx.beginPath();
-    ctx.arc(0, 0, labelR - 0.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, labelR, 0, Math.PI * 2);
     ctx.fillStyle = lblG;
     ctx.fill();
 
-    // Subtle rotating studio press ring so 33 RPM spin reads cleanly
+    // Soft glass inner sheen on label
+    const lblHighlight = ctx.createRadialGradient(-14, -14, 4, 0, 0, labelR);
+    lblHighlight.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+    lblHighlight.addColorStop(0.65, 'rgba(255, 255, 255, 0)');
     ctx.beginPath();
-    ctx.arc(0, 0, 31, 0.25, Math.PI * 1.32);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.stroke();
+    ctx.arc(0, 0, labelR, 0, Math.PI * 2);
+    ctx.fillStyle = lblHighlight;
+    ctx.fill();
 
+    // Single whisper-thin rotation cue arc
     ctx.beginPath();
-    ctx.arc(0, 0, 22, Math.PI * 1.15, Math.PI * 1.85);
-    ctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
-    ctx.lineWidth = 1.6;
+    ctx.arc(0, 0, 32, 0.35, Math.PI * 1.18);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 1.25;
     ctx.lineCap = 'round';
     ctx.stroke();
   }
 
-  // Deep obsidian spindle recess + brushed silver center pin
+  // Ultra-delicate hairline rim around center label
   ctx.beginPath();
-  ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, labelR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Minimalist obsidian spindle well + brushed platinum center pin
+  ctx.beginPath();
+  ctx.arc(0, 0, 11, 0, Math.PI * 2);
   ctx.fillStyle = '#070B14';
   ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 1.0;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
-  ctx.fillStyle = '#E2E8F0';
+  ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+  ctx.fillStyle = '#CBD5E1';
   ctx.fill();
 
   ctx.restore(); // end vinyl rotation
 
-  // 6. Precision Animated Brushed-Silver Tonearm (Top-Right Pivot — Iconic Angled Arm + Circular Stylus Head!)
-  const pivotX = 368, pivotY = 66;
+  // 6. Slender Bang & Olufsen Brushed-Platinum Tonearm (graceful, minimal, zero bulk)
+  const pivotX = 368, pivotY = 72;
   const trackPct = (gAudio && gAudio.duration > 0) ? Math.min(1, Math.max(0, gAudio.currentTime / gAudio.duration)) : 0.25;
-  // Rest angle = -0.52 rad (parked cleanly off platter); Play angle = +0.06 -> +0.24 rad across record grooves
-  const restAng = -0.52;
-  const playAng = 0.06 + trackPct * 0.18 + Math.sin(t * 6.5) * (0.004 + b * 0.008);
+  const restAng = -0.48;
+  const playAng = 0.06 + trackPct * 0.18 + Math.sin(t * 5.2) * (0.0025 + b * 0.004);
   const armAng = restAng + (playAng - restAng) * armEngage;
 
   ctx.save();
   ctx.translate(pivotX, pivotY);
 
-  // Machined metallic tonearm pivot pedestal
-  const baseG = ctx.createRadialGradient(-4, -4, 3, 0, 0, 22);
-  baseG.addColorStop(0, '#475569');
-  baseG.addColorStop(0.55, '#1E293B');
-  baseG.addColorStop(1, '#0B1120');
+  // Subtle recessed metallic gimbal pivot pedestal
+  const baseG = ctx.createRadialGradient(-3, -3, 2, 0, 0, 15);
+  baseG.addColorStop(0, '#334155');
+  baseG.addColorStop(0.6, '#151E2E');
+  baseG.addColorStop(1, '#090E1A');
   ctx.beginPath();
-  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
   ctx.fillStyle = baseG;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.22)';
+  ctx.lineWidth = 1.1;
   ctx.stroke();
 
   // Rotate arm assembly around pivot
   ctx.rotate(armAng);
 
-  // Two-segment iconic bent arm path (vertical drop -> diagonal angle onto vinyl groove)
-  const elbowX = 0, elbowY = 60;
-  const tipX = -76, tipY = 128;
+  // Graceful smooth S-bend tonearm curve
+  const elbowX = -2, elbowY = 66;
+  const tipX = -72, tipY = 128;
 
-  // Soft elevation shadow beneath tonearm
+  // Delicate floating drop shadow beneath arm
   ctx.save();
-  ctx.translate(-3, 7);
+  ctx.translate(-2, 6);
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(elbowX, elbowY);
-  ctx.lineTo(tipX, tipY);
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.lineWidth = 9.5;
+  ctx.quadraticCurveTo(elbowX + 2, elbowY + 6, tipX, tipY);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
+  ctx.lineWidth = 5.2;
   ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   ctx.stroke();
   ctx.restore();
 
-  // Brushed pearl-silver precision tonearm shaft
+  // Slender brushed-platinum tonearm shaft
   const armG = ctx.createLinearGradient(0, 0, tipX, tipY);
-  armG.addColorStop(0, '#E2E8F0');
-  armG.addColorStop(0.5, '#FFFFFF');
+  armG.addColorStop(0, '#94A3B8');
+  armG.addColorStop(0.45, '#E2E8F0');
   armG.addColorStop(1, '#CBD5E1');
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(elbowX, elbowY);
-  ctx.lineTo(tipX, tipY);
+  ctx.quadraticCurveTo(elbowX + 2, elbowY + 6, tipX, tipY);
   ctx.strokeStyle = armG;
-  ctx.lineWidth = 7.4;
+  ctx.lineWidth = 3.4;
   ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   ctx.stroke();
 
-  // Crisp inner metallic sheen core
+  // Whisper specular highlight filament on arm
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(elbowX, elbowY);
-  ctx.lineTo(tipX, tipY);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.lineWidth = 2.2;
+  ctx.quadraticCurveTo(elbowX + 2, elbowY + 6, tipX, tipY);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+  ctx.lineWidth = 1.0;
   ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   ctx.stroke();
 
-  // Iconic Circular Stylus / Cartridge Ring at tip (with live sonic sapphire glow when tracking!)
-  if (armEngage > 0.45 && (b > 0.04 || m > 0.04)) {
+  // Soft serene sapphire pinpoint aura where diamond stylus reads the groove
+  if (armEngage > 0.45 && energy > 0.025) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const sparkR = 24 + b * 20 + h * 10;
-    const sparkG = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, sparkR);
-    sparkG.addColorStop(0, `rgba(186, 230, 253, ${(0.72 * armEngage).toFixed(3)})`);
-    sparkG.addColorStop(0.45, `rgba(56, 189, 248, ${(0.36 * armEngage).toFixed(3)})`);
+    const sparkR = 18 + b * 14 + h * 6;
+    const sparkG = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, sparkR);
+    sparkG.addColorStop(0, `rgba(186, 230, 253, ${(0.44 * armEngage).toFixed(3)})`);
+    sparkG.addColorStop(0.5, `rgba(56, 189, 248, ${(0.18 * armEngage).toFixed(3)})`);
     sparkG.addColorStop(1, 'rgba(37, 99, 235, 0)');
     ctx.beginPath();
     ctx.arc(tipX, tipY, sparkR, 0, Math.PI * 2);
@@ -10069,28 +10086,36 @@ function _drawLuxuryTurntableVinyl(ctx, W, H, t, spin, armEngage, b, m, h, bands
     ctx.restore();
   }
 
-  // Dark cartridge well + luminous white outer ring (mirrors the iconic vinyl tonearm silhouette!)
+  // Sleek minimalist cartridge headshell capsule (angled cleanly along the stylus vector)
+  ctx.save();
+  ctx.translate(tipX, tipY);
+  ctx.rotate(0.76);
   ctx.beginPath();
-  ctx.arc(tipX, tipY, 17, 0, Math.PI * 2);
-  ctx.fillStyle = '#090E1C';
+  if (ctx.roundRect) {
+    ctx.roundRect(-5.5, -10, 11, 20, 5.5);
+  } else {
+    ctx.rect(-5.5, -10, 11, 20);
+  }
+  ctx.fillStyle = '#0E1525';
   ctx.fill();
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 5.4;
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Active sapphire stylus core dot
+  // Tiny calm stylus jewel indicator dot
   ctx.beginPath();
-  ctx.arc(tipX, tipY, 4.4 + b * 1.4, 0, Math.PI * 2);
-  ctx.fillStyle = armEngage > 0.5 ? '#38BDF8' : '#64748B';
+  ctx.arc(0, 3.5, 2.3 + b * 0.6, 0, Math.PI * 2);
+  ctx.fillStyle = armEngage > 0.5 ? '#7DD3FC' : 'rgba(148, 163, 184, 0.55)';
   ctx.fill();
+  ctx.restore();
 
-  // Pivot cap screw
+  // Subtle brushed pivot cap screw
   ctx.beginPath();
-  ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#E2E8F0';
+  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#CBD5E1';
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+  ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
   ctx.fillStyle = '#0F172A';
   ctx.fill();
 
@@ -10186,7 +10211,7 @@ function _renderSilkVizFrame() {
   }
 
   if (stage) {
-    stage.style.setProperty('--beat-scale', (isActive ? (1 + b * 0.022) : 1).toFixed(4));
+    stage.style.setProperty('--beat-scale', (isActive ? (1 + b * 0.009) : 1).toFixed(4));
   }
 
   // Skip hidden canvas drawing completely while Lyrics stage is covering the vinyl (~0% GPU)
