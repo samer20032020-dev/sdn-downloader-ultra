@@ -2937,6 +2937,7 @@ class DownloaderBridgeAPI:
         self._media_path_tokens = {}
         self._media_prepare_lock = threading.Lock()
         self._audio_lib_lock = threading.RLock()
+        self._lyrics_lock = threading.RLock()
         self._media_cache_dir = None
         self._auto_update_enabled = True
         self._sniffer_lock = threading.Lock()
@@ -4362,6 +4363,338 @@ class DownloaderBridgeAPI:
         except Exception as e:
             _log.warning(f"Failed to save audio library state: {e}")
             return {'ok': False, 'error': str(e)}
+
+    # ── Multi-Source Synced & Plain Lyrics Engine ─────────────────────────────
+    @staticmethod
+    def _lyrics_cache_path():
+        return os.path.join(os.path.expanduser('~'), '.sdn_lyrics_cache.json')
+
+    @staticmethod
+    def _normalize_lyrics_text(text):
+        s = str(text or '').lower()
+        # Strip Arabic diacritics/tashkeel & tatweel
+        s = re.sub(r'[\u064b-\u065f\u0670\u0640]', '', s)
+        s = s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
+        s = re.sub(r'[^\w\u0600-\u06ff]+', ' ', s)
+        return re.sub(r'\s+', ' ', s).strip()
+
+    @staticmethod
+    def _build_lyrics_candidates(raw_title, raw_artist='', custom_query=''):
+        cq = str(custom_query or '').strip()
+        if cq:
+            return [cq]
+
+        s = str(raw_title or '').strip()
+        # Strip file extension if accidentally passed
+        s = re.sub(r'\.(?:mp3|m4a|aac|flac|ogg|wav|opus|wma)$', '', s, flags=re.IGNORECASE)
+        # Strip YouTube bracket IDs, format tags, and leading/trailing playlist numbers
+        s = re.sub(r'\s*\[[a-zA-Z0-9_-]{10,12}\]\s*', ' ', s)
+        s = re.sub(r'\s*\[(?:MP3|M4A|OPUS|FLAC|WAV|Best|1080p|720p|4K|\d{8}-\d{6}(?:-[a-z0-9-]+)?)\]\s*', ' ', s, flags=re.IGNORECASE)
+        s = re.sub(r'^\d{1,3}\s*[-–—._]\s*', '', s)
+        s = re.sub(r'\s*[-–—]\s*\d{2,3}\s*$', '', s)
+        # Strip noisy release descriptors & years
+        noise_pat = (
+            r'[\(\[\{]\s*(?:official\s*(?:music\s*)?(?:video|lyrics?\s*video|audio|visualizer|hd|4k)|'
+            r'music\s*video|lyrics?\s*video|lyric\s*video|audio|video|hd|hq|4k|live|remix|cover|'
+            r'حصريا|حصرياً|فيديو\s*كليب|كليب|بالكلمات|كلمات|أغنية|اغنية|\d{4})\s*[\)\]\}]'
+        )
+        s = re.sub(noise_pat, ' ', s, flags=re.IGNORECASE)
+        s = re.sub(r'\b(?:official\s*(?:music\s*)?(?:video|lyrics?\s*video|audio)|lyrics?\s*video|حصرياً|حصريا|فيديو\s*كليب|بالكلمات)\b', ' ', s, flags=re.IGNORECASE)
+        s = re.sub(r'\s{2,}', ' ', s).strip(' -–—|')
+
+        generic_artists = {'', 'sdn audio', 'صوتيات', 'مجلد التنزيلات', 'مضافة يدوياً', 'unknown', 'unknown artist'}
+        artist_clean = str(raw_artist or '').strip()
+        if artist_clean.lower() in generic_artists:
+            artist_clean = ''
+
+        candidates = []
+        seen_norm = set()
+
+        def _add(cand):
+            c = re.sub(r'\s{2,}', ' ', str(cand or '')).strip(' -–—|')
+            c = re.sub(r'\b(?:19\d{2}|20\d{2})\b', '', c).strip(' -–—|')
+            c = re.sub(r'\s{2,}', ' ', c).strip()
+            if len(c) < 2:
+                return
+            nk = DownloaderBridgeAPI._normalize_lyrics_text(c)
+            if nk and nk not in seen_norm:
+                seen_norm.add(nk)
+                candidates.append(c)
+
+        pipe_chunks = [p.strip() for p in re.split(r'\s*[|丨｜]\s*', s) if p.strip()]
+        # Pattern like: "شيرين | على بالي | ليالي سعودية مصرية | 2024"
+        if len(pipe_chunks) >= 2 and not re.search(r'\s[-–—]\s', pipe_chunks[0]) and not re.search(r'\s[-–—]\s', pipe_chunks[1]):
+            _add(f"{pipe_chunks[0]} {pipe_chunks[1]}")
+            _add(pipe_chunks[1])
+
+        # Bilingual or dash-separated chunks: "تامر عاشور - هيجيلي موجوع | Tamer Ashour - Haygely Mawgow3"
+        for chunk in pipe_chunks[:2]:
+            dash_parts = [d.strip() for d in re.split(r'\s+[-–—]\s+', chunk) if d.strip()]
+            if len(dash_parts) >= 2:
+                _add(f"{dash_parts[0]} {dash_parts[1]}")
+                _add(dash_parts[1])  # Song title alone handles mixed-script catalog entries (e.g. English artist + Arabic title)
+            else:
+                _add(chunk)
+
+        if artist_clean and pipe_chunks:
+            _add(f"{artist_clean} {pipe_chunks[0]}")
+        _add(re.sub(r'\s*[-–—|]\s*', ' ', s))
+        return candidates[:5]
+
+    @staticmethod
+    def _read_local_lyrics(filepath):
+        """Check sidecar .lrc/.txt files and embedded mutagen audio tags."""
+        fp = str(filepath or '').strip()
+        if not fp or not os.path.isfile(fp):
+            return None
+        base = os.path.splitext(fp)[0]
+        for ext in ('.lrc', '.txt'):
+            sidecar = base + ext
+            if os.path.isfile(sidecar):
+                try:
+                    raw = Path(sidecar).read_text(encoding='utf-8', errors='replace').strip()
+                    if raw:
+                        is_synced = bool(re.search(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]', raw))
+                        return {
+                            'synced_lyrics': raw if is_synced else '',
+                            'plain_lyrics': re.sub(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]\s*', '', raw).strip() if is_synced else raw,
+                            'source': 'ملف محلي',
+                        }
+                except Exception:
+                    pass
+        try:
+            import mutagen
+            audio = mutagen.File(fp)
+            if audio and getattr(audio, 'tags', None):
+                tags = audio.tags
+                text = ''
+                # MP3 ID3 USLT frames
+                for k, v in tags.items():
+                    kl = str(k).lower()
+                    if kl.startswith('uslt') or kl in ('©lyr', 'lyrics', 'unsyncedlyrics'):
+                        val = getattr(v, 'text', v)
+                        if isinstance(val, (list, tuple)):
+                            val = '\n'.join(str(x) for x in val if x)
+                        text = str(val or '').strip()
+                        if text:
+                            break
+                if text:
+                    is_synced = bool(re.search(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]', text))
+                    return {
+                        'synced_lyrics': text if is_synced else '',
+                        'plain_lyrics': re.sub(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]\s*', '', text).strip() if is_synced else text,
+                        'source': 'وسوم الملف',
+                    }
+        except Exception:
+            pass
+        return None
+
+    def _read_lyrics_cache(self):
+        path = self._lyrics_cache_path()
+        try:
+            if os.path.isfile(path):
+                with open(path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
+        return {}
+
+    def _write_lyrics_cache_entry(self, key, entry):
+        if not key or not isinstance(entry, dict):
+            return
+        lock = getattr(self, '_lyrics_lock', None)
+        if lock is None:
+            lock = threading.RLock()
+            self._lyrics_lock = lock
+        try:
+            with lock:
+                cache = self._read_lyrics_cache()
+                cache[key] = entry
+                if len(cache) > 250:
+                    # Drop oldest keys while preserving recent entries
+                    for old_k in list(cache.keys())[:-250]:
+                        cache.pop(old_k, None)
+                self._atomic_write_json(self._lyrics_cache_path(), cache)
+        except Exception as e:
+            _log.debug(f"Lyrics cache save skipped: {e}")
+
+    @staticmethod
+    def _score_lrclib_hit(item, candidate_norm, duration_sec=0.0):
+        if not isinstance(item, dict):
+            return -1
+        synced = str(item.get('syncedLyrics') or '').strip()
+        plain = str(item.get('plainLyrics') or '').strip()
+        if not synced and not plain:
+            return -1
+        score = 0.0
+        if synced:
+            score += 22.0
+        item_text = DownloaderBridgeAPI._normalize_lyrics_text(
+            f"{item.get('artistName') or ''} {item.get('trackName') or ''}"
+        )
+        cand_tokens = [w for w in candidate_norm.split() if len(w) >= 2]
+        item_tokens = set(item_text.split())
+        if cand_tokens:
+            matches = sum(1 for w in cand_tokens if w in item_tokens or w in item_text)
+            score += (matches / len(cand_tokens)) * 45.0
+        try:
+            item_dur = float(item.get('duration') or 0)
+            if duration_sec and duration_sec > 15 and item_dur > 15:
+                diff = abs(item_dur - duration_sec)
+                if diff <= 8:
+                    score += 30.0
+                elif diff <= 20:
+                    score += 18.0
+                elif diff <= 40:
+                    score += 6.0
+        except Exception:
+            pass
+        return score
+
+    def fetch_song_lyrics(self, title='', artist='', duration=0, filepath='', custom_query='', force_refresh=False):
+        """Fetch synced (LRC) or plain lyrics from local tags, disk cache, LRCLIB, or Lyrics.ovh."""
+        title_str = str(title or '').strip()
+        artist_str = str(artist or '').strip()
+        custom_str = str(custom_query or '').strip()
+        try:
+            dur_sec = float(duration or 0)
+        except Exception:
+            dur_sec = 0.0
+
+        # Tier 0: Local sidecar / embedded lyrics (unless user explicitly ran a custom online query)
+        if not custom_str and not force_refresh:
+            local_hit = self._read_local_lyrics(filepath)
+            if local_hit:
+                return {
+                    'ok': True,
+                    'found': True,
+                    'synced': bool(local_hit.get('synced_lyrics')),
+                    'synced_lyrics': local_hit.get('synced_lyrics', ''),
+                    'plain_lyrics': local_hit.get('plain_lyrics', ''),
+                    'track_name': title_str,
+                    'artist_name': artist_str,
+                    'source': local_hit.get('source', 'ملف محلي'),
+                    'query_used': title_str,
+                }
+
+        cache_key = self._normalize_lyrics_text(custom_str or title_str)
+        # Tier 1: Local persistent disk cache (~/.sdn_lyrics_cache.json)
+        if cache_key and not force_refresh:
+            cached = self._read_lyrics_cache().get(cache_key)
+            if isinstance(cached, dict) and (cached.get('synced_lyrics') or cached.get('plain_lyrics')):
+                return {
+                    'ok': True,
+                    'found': True,
+                    'synced': bool(cached.get('synced_lyrics')),
+                    'synced_lyrics': str(cached.get('synced_lyrics') or ''),
+                    'plain_lyrics': str(cached.get('plain_lyrics') or ''),
+                    'track_name': str(cached.get('track_name') or title_str),
+                    'artist_name': str(cached.get('artist_name') or artist_str),
+                    'source': str(cached.get('source') or 'LRCLIB'),
+                    'query_used': str(cached.get('query_used') or custom_str or title_str),
+                    'cached': True,
+                }
+
+        candidates = self._build_lyrics_candidates(title_str, artist_str, custom_str)
+        if not candidates:
+            return {'ok': True, 'found': False, 'message': 'يرجى تشغيل أغنية أولاً للبحث عن كلماتها.'}
+
+        import urllib.request
+        headers = {'User-Agent': f'SDN-Downloader-Ultra/{CURRENT_APP_VERSION}', 'Accept': 'application/json'}
+
+        def _http_get_json(url, timeout=7):
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if getattr(resp, 'status', 200) != 200:
+                    return None
+                return json.loads(resp.read().decode('utf-8', errors='replace'))
+
+        best_item = None
+        best_score = -1.0
+        best_query = candidates[0]
+
+        # Tier 2: LRCLIB multi-candidate search (free, high Arabic & English synced coverage)
+        for cand in candidates:
+            try:
+                q_url = 'https://lrclib.net/api/search?' + urllib.parse.urlencode({'q': cand})
+                items = _http_get_json(q_url, timeout=7)
+                if not isinstance(items, list):
+                    continue
+                cand_norm = self._normalize_lyrics_text(cand)
+                for item in items[:15]:
+                    sc = self._score_lrclib_hit(item, cand_norm, dur_sec)
+                    if sc > best_score:
+                        best_score = sc
+                        best_item = item
+                        best_query = cand
+                # Early exit on a strong synced hit to keep latency snappy
+                if best_item and best_item.get('syncedLyrics') and best_score >= 58.0:
+                    break
+            except Exception as e:
+                _log.debug(f"LRCLIB search failed for '{cand}': {e}")
+
+        if best_item:
+            synced_txt = str(best_item.get('syncedLyrics') or '').strip()
+            plain_txt = str(best_item.get('plainLyrics') or '').strip()
+            if not plain_txt and synced_txt:
+                plain_txt = re.sub(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]\s*', '', synced_txt).strip()
+            result_entry = {
+                'synced_lyrics': synced_txt,
+                'plain_lyrics': plain_txt,
+                'track_name': str(best_item.get('trackName') or title_str),
+                'artist_name': str(best_item.get('artistName') or artist_str),
+                'source': 'LRCLIB',
+                'query_used': best_query,
+            }
+            if cache_key:
+                self._write_lyrics_cache_entry(cache_key, result_entry)
+            return {
+                'ok': True,
+                'found': True,
+                'synced': bool(synced_txt),
+                **result_entry,
+            }
+
+        # Tier 3: Lyrics.ovh fallback when Artist - Title structure is present
+        ovh_source = custom_str or title_str
+        dash_split = [p.strip() for p in re.split(r'\s+[-–—]\s+', ovh_source.split('|')[0]) if p.strip()]
+        if len(dash_split) >= 2:
+            a_part, t_part = dash_split[0], dash_split[1]
+            try:
+                ovh_url = f"https://api.lyrics.ovh/v1/{urllib.parse.quote(a_part)}/{urllib.parse.quote(t_part)}"
+                payload = _http_get_json(ovh_url, timeout=6)
+                lyr = str((payload or {}).get('lyrics') or '').strip()
+                if lyr:
+                    result_entry = {
+                        'synced_lyrics': '',
+                        'plain_lyrics': lyr,
+                        'track_name': t_part,
+                        'artist_name': a_part,
+                        'source': 'Lyrics.ovh',
+                        'query_used': f"{a_part} - {t_part}",
+                    }
+                    if cache_key:
+                        self._write_lyrics_cache_entry(cache_key, result_entry)
+                    return {
+                        'ok': True,
+                        'found': True,
+                        'synced': False,
+                        **result_entry,
+                    }
+            except Exception as e:
+                _log.debug(f"Lyrics.ovh fallback failed: {e}")
+
+        return {
+            'ok': True,
+            'found': False,
+            'synced': False,
+            'synced_lyrics': '',
+            'plain_lyrics': '',
+            'query_used': candidates[0],
+            'message': 'لم يتم العثور على كلمات مطابقة لهذه الأغنية تلقائياً. يمكنك تعديل الاسم والبحث مجدداً.',
+        }
 
     def scan_music_folder(self, folder_path=None):
         """Recursively scan the download folder and return playable local tracks."""

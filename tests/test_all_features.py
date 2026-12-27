@@ -517,13 +517,20 @@ class TestAllSDNFeatures(unittest.TestCase):
         # Verify clearing URL input automatically clears fetched video preview card
         self.assertIn("function clearFetchedMediaPreview()", ui_html)
         self.assertIn("if (!hasVal && (gData || gBusy || document.getElementById('mediaCard')?.classList.contains('active')))", ui_html)
-        # Verify Silk Studio / Atelier Sonore grand centered stage + live visualizer + clean titles
+        # Verify Atelier Sonore luxury turntable vinyl + synced lyrics + layout toggle
         self.assertIn('id="silkLiveCanvas"', ui_html)
         self.assertIn('id="silkWaveStrip"', ui_html)
         self.assertIn("gAudioCtx.createAnalyser()", ui_html)
         self.assertIn("function syncSilkAudioVisualizer(", ui_html)
-        self.assertIn('id="silkVizSwitcher"', ui_html)
-        self.assertIn("function setSilkVizStyle(", ui_html)
+        self.assertIn("function _drawLuxuryTurntableVinyl(", ui_html)
+        self.assertNotIn('id="silkVizSwitcher"', ui_html)
+        self.assertIn('id="lyricsToggleBtn"', ui_html)
+        self.assertIn('id="silkLyricsStage"', ui_html)
+        self.assertIn("function toggleAudioLyrics(", ui_html)
+        self.assertIn("function syncActiveLyricLine(", ui_html)
+        self.assertIn('id="audioLayoutToggleBtn"', ui_html)
+        self.assertIn("function toggleAudioPlayerLayout(", ui_html)
+        self.assertIn(".music-panel.layout-split", ui_html)
         self.assertIn('class="atelier-control-dock"', ui_html)
         self.assertIn('class="silk-top-start"', ui_html)
         self.assertIn("function formatCleanTrackTitle(", ui_html)
@@ -621,6 +628,66 @@ class TestAllSDNFeatures(unittest.TestCase):
                 self.assertEqual(len(restored["tracks"]), 2)
                 self.assertIn("127.0.0.1:62222", restored["tracks"][0]["playable_url"])
                 self.assertEqual(restored["tracks"][0]["uploader"], "مضافة يدوياً")
+
+    def test_15_lyrics_engine_and_caching(self):
+        """Test multi-source lyrics query cleaning, local .lrc sidecar, LRCLIB scoring, and disk cache."""
+        cands1 = main.DownloaderBridgeAPI._build_lyrics_candidates(
+            "009 - شيرين | على بالي | ليالي سعودية مصرية | 2024 [IBGvkEYk2IU] [MP3]",
+            "مجلد التنزيلات",
+        )
+        self.assertTrue(any("شيرين" in c and "على بالي" in c for c in cands1))
+
+        cands2 = main.DownloaderBridgeAPI._build_lyrics_candidates(
+            "041 - تامر عاشور - هيجيلي موجوع | Tamer Ashour - Haygely Mawgow3"
+        )
+        self.assertIn("هيجيلي موجوع", cands2)
+
+        api = object.__new__(main.DownloaderBridgeAPI)
+        api._lyrics_lock = threading.RLock()
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            # 1. Local sidecar .lrc hit (instant, offline)
+            mp3_path = os.path.join(tmp_dir, "demo.mp3")
+            lrc_path = os.path.join(tmp_dir, "demo.lrc")
+            with open(mp3_path, "wb") as f:
+                f.write(b"ID3" + b"\x00" * 64)
+            with open(lrc_path, "w", encoding="utf-8") as f:
+                f.write("[00:10.00] سطر أول تجريبي\n[00:15.50] سطر ثاني تجريبي\n")
+
+            with mock.patch("os.path.expanduser", return_value=tmp_dir):
+                local_res = api.fetch_song_lyrics(title="Demo", filepath=mp3_path)
+                self.assertTrue(local_res["ok"])
+                self.assertTrue(local_res["found"])
+                self.assertTrue(local_res["synced"])
+                self.assertIn("سطر أول تجريبي", local_res["synced_lyrics"])
+                self.assertEqual(local_res["source"], "ملف محلي")
+
+                # 2. Online LRCLIB mocked response + persistent disk cache verification
+                fake_payload = json.dumps([
+                    {"trackName": "على بالي", "artistName": "شيرين", "duration": 120, "plainLyrics": "نسخة غير متزامنة"},
+                    {"trackName": "على بالي", "artistName": "شيرين", "duration": 274, "syncedLyrics": "[00:12.00] على بالي ولا انت داري", "plainLyrics": "على بالي ولا انت داري"},
+                ]).encode("utf-8")
+
+                class _FakeResp:
+                    status = 200
+                    def __enter__(self): return self
+                    def __exit__(self, *a): return False
+                    def read(self): return fake_payload
+
+                with mock.patch("urllib.request.urlopen", return_value=_FakeResp()) as m_open:
+                    online_res = api.fetch_song_lyrics(title="شيرين - على بالي [MP3]", duration=274)
+                    self.assertTrue(online_res["found"])
+                    self.assertTrue(online_res["synced"])
+                    self.assertIn("على بالي ولا انت داري", online_res["synced_lyrics"])
+                    self.assertEqual(online_res["source"], "LRCLIB")
+                    self.assertGreaterEqual(m_open.call_count, 1)
+
+                    # Second call must come from ~/.sdn_lyrics_cache.json with zero network calls
+                    m_open.reset_mock()
+                    cached_res = api.fetch_song_lyrics(title="شيرين - على بالي [MP3]", duration=274)
+                    self.assertTrue(cached_res["found"])
+                    self.assertTrue(cached_res.get("cached"))
+                    self.assertEqual(m_open.call_count, 0)
 
 
 if __name__ == "__main__":

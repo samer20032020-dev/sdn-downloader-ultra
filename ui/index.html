@@ -2630,7 +2630,7 @@ body.light-theme .now-playing-fmt {
   height: 242px;
   border-radius: 30px;
   overflow: hidden;
-  background: radial-gradient(circle at 30% 22%, #172554 0%, #0A1024 62%, #050814 100%);
+  background: radial-gradient(circle at 30% 22%, #131D35 0%, #080D1B 64%, #040711 100%);
   border: 1px solid rgba(147, 197, 253, 0.16);
   box-shadow:
     0 28px 58px -18px rgba(0, 0, 0, 0.80),
@@ -2662,14 +2662,14 @@ body.light-theme .silk-art-stage.playing {
     0 0 0 1px rgba(59, 130, 246, 0.16);
 }
 .vinyl-cover {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: opacity 0.36s ease;
-}
-.silk-art-stage.playing.is-default-art .vinyl-cover {
   opacity: 0;
+  pointer-events: none;
 }
 .silk-art-canvas {
   position: absolute;
@@ -2677,15 +2677,7 @@ body.light-theme .silk-art-stage.playing {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.36s ease;
-}
-.silk-art-stage.playing .silk-art-canvas,
-.silk-art-stage.viz-preview .silk-art-canvas {
   opacity: 1;
-}
-.silk-art-stage.viz-preview.is-default-art .vinyl-cover {
-  opacity: 0;
 }
 .silk-wave-strip {
   width: 340px;
@@ -2695,41 +2687,461 @@ body.light-theme .silk-art-stage.playing {
   pointer-events: none;
   margin-top: -2px;
 }
-.silk-viz-switcher {
+
+/* Single Refined "كلمات" Pill Trigger */
+.silk-stage-pills {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2.5px;
-  border-radius: 999px;
-  background: rgba(6, 10, 20, 0.48);
-  border: 1px solid rgba(148, 163, 184, 0.11);
+  justify-content: center;
+  gap: 8px;
   margin-top: -4px;
 }
-body.light-theme .silk-viz-switcher {
-  background: rgba(226, 232, 240, 0.72);
-  border-color: rgba(15, 23, 42, 0.08);
-}
-.silk-viz-btn {
-  height: 22px;
-  padding: 0 11px;
-  border: none;
+.silk-lyrics-toggle {
+  height: 30px;
+  padding: 0 16px;
   border-radius: 999px;
-  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(8, 13, 25, 0.56);
+  color: var(--text-sub);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+.silk-lyrics-toggle i { font-size: 0.72rem; opacity: 0.85; }
+.silk-lyrics-toggle:hover {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: var(--text-main);
+  transform: translateY(-1px);
+}
+.silk-lyrics-toggle.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.26) 0%, rgba(14, 165, 233, 0.18) 100%);
+  border-color: rgba(96, 165, 250, 0.48);
+  color: #E0F2FE;
+  box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.55);
+}
+body.light-theme .silk-lyrics-toggle {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.11);
+  color: var(--text-sub);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+body.light-theme .silk-lyrics-toggle:hover {
+  background: #F1F5FD;
+  border-color: rgba(37, 99, 235, 0.28);
+  color: var(--primary);
+}
+body.light-theme .silk-lyrics-toggle.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45);
+}
+
+/* Integrated Apple-Music-Grade Synced Lyrics Stage */
+.studio-hero-deck.lyrics-open .silk-art-wrap,
+.studio-hero-deck.lyrics-open .silk-wave-strip {
+  display: none;
+}
+.silk-lyrics-stage {
+  display: none;
+  width: 100%;
+  max-width: 720px;
+  height: 274px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(8, 13, 26, 0.72) 0%, rgba(11, 17, 32, 0.86) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeIn 0.24s ease;
+}
+.studio-hero-deck.lyrics-open .silk-lyrics-stage {
+  display: flex;
+}
+body.light-theme .silk-lyrics-stage {
+  background: linear-gradient(180deg, #F8FAFD 0%, #EFF4FB 100%);
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: inset 0 1px 0 #FFFFFF;
+}
+.lyrics-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+  flex-shrink: 0;
+}
+body.light-theme .lyrics-stage-head {
+  border-bottom-color: rgba(15, 23, 42, 0.07);
+}
+.lyrics-head-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lyrics-badge-pill {
+  font-size: 0.69rem;
+  font-weight: 800;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #93C5FD;
+  white-space: nowrap;
+}
+body.light-theme .lyrics-badge-pill {
+  background: rgba(37, 99, 235, 0.10);
+  color: var(--primary);
+}
+.lyrics-src-tag {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.67rem;
+  font-weight: 700;
   color: var(--muted);
-  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lyrics-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.lyrics-mini-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-sub);
+  font-size: 0.70rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.lyrics-mini-btn:hover {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.34);
+  color: var(--text-main);
+}
+body.light-theme .lyrics-mini-btn {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.09);
+}
+.lyrics-search-row {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+  background: rgba(0, 0, 0, 0.16);
+  flex-shrink: 0;
+}
+.lyrics-search-row.open { display: flex; }
+body.light-theme .lyrics-search-row { background: rgba(15, 23, 42, 0.03); }
+.lyrics-search-inp {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(6, 10, 20, 0.65);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  outline: none;
+}
+.lyrics-search-inp:focus { border-color: var(--primary-bright); }
+body.light-theme .lyrics-search-inp {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+.lyrics-search-go {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: none;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease;
+  white-space: nowrap;
 }
-.silk-viz-btn:hover { color: var(--text-main); }
-.silk-viz-btn.active {
-  background: rgba(59, 130, 246, 0.24);
-  color: #BAE6FD;
+.lyrics-search-go:hover { filter: brightness(1.08); }
+.lyrics-scroll-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 58px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  scroll-behavior: smooth;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
 }
-body.light-theme .silk-viz-btn.active {
-  background: #FFFFFF;
+.lyrics-scroll-body::-webkit-scrollbar { width: 5px; }
+.lyrics-scroll-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+.lyric-line {
+  width: 100%;
+  max-width: 600px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.72;
+  color: rgba(203, 213, 225, 0.56);
+  padding: 3px 10px;
+  border-radius: 10px;
+  transition: color 0.22s ease, transform 0.22s ease, background 0.22s ease, opacity 0.22s ease;
+}
+body.light-theme .lyric-line { color: rgba(30, 41, 59, 0.50); }
+.lyric-line.synced { cursor: pointer; }
+.lyric-line.synced:hover {
+  color: var(--text-main);
+  background: rgba(59, 130, 246, 0.08);
+}
+.lyric-line.past-line { opacity: 0.52; }
+.lyric-line.active-line {
+  color: #FFFFFF;
+  font-size: 1.12rem;
+  font-weight: 900;
+  opacity: 1;
+  transform: scale(1.03);
+  text-shadow: 0 2px 18px rgba(59, 130, 246, 0.45);
+}
+body.light-theme .lyric-line.active-line {
   color: var(--primary);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+  text-shadow: none;
+}
+.lyric-line.plain {
+  color: var(--text-main);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.88;
+  opacity: 0.92;
+}
+.lyrics-state-box {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  max-width: 380px;
+  line-height: 1.7;
+}
+.lyrics-shimmer-lines {
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.lyrics-shimmer-bar {
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(148,163,184,0.10) 25%, rgba(96,165,250,0.22) 50%, rgba(148,163,184,0.10) 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.35s linear infinite;
+}
+@keyframes shimmerSlide {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Small Square Top Layout Switcher Button (Centered <-> Classic Split) */
+.layout-switch-sq {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+.layout-switch-sq:hover {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: var(--text-main);
+  transform: translateY(-1px);
+}
+.layout-switch-sq:active { transform: scale(0.92); }
+.layout-switch-sq.is-split {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.40);
+  color: var(--primary-bright);
+}
+body.light-theme .layout-switch-sq {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.11);
+  color: var(--text-sub);
+}
+body.light-theme .layout-switch-sq:hover,
+body.light-theme .layout-switch-sq.is-split {
+  background: rgba(37, 99, 235, 0.09);
+  border-color: rgba(37, 99, 235, 0.30);
+  color: var(--primary);
+}
+.layout-switch-sq svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+/* CLASSIC SIDE-BY-SIDE LAYOUT MODE (#viewMusicPlayer.layout-split) */
+.music-panel.layout-split {
+  max-width: 1120px;
+  height: calc(100vh - 102px);
+  min-height: 550px;
+  max-height: 700px;
+  padding: 0;
+  gap: 18px;
+}
+.music-panel.layout-split.active {
+  display: grid !important;
+  grid-template-columns: 368px minmax(0, 1fr);
+  align-items: stretch;
+}
+.music-panel.layout-split .studio-hero-deck {
+  padding: 15px 18px 16px;
+  gap: 10px;
+  border-radius: 24px;
+  justify-content: space-between;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.music-panel.layout-split .studio-hero-deck::-webkit-scrollbar { display: none; }
+.music-panel.layout-split .silk-deck-top {
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.music-panel.layout-split .silk-util-bar .sleep-timer-row span,
+.music-panel.layout-split .silk-util-bar .deck-util-btn span,
+.music-panel.layout-split .silk-util-sep {
+  display: none;
+}
+.music-panel.layout-split .sleep-timer-row,
+.music-panel.layout-split .deck-util-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+}
+.music-panel.layout-split .studio-hero-main {
+  gap: 9px;
+}
+.music-panel.layout-split .silk-art-wrap,
+.music-panel.layout-split .silk-art-stage {
+  width: 184px;
+  height: 184px;
+  border-radius: 24px;
+}
+.music-panel.layout-split .silk-wave-strip {
+  width: 210px;
+  height: 18px;
+}
+.music-panel.layout-split .silk-lyrics-stage {
+  height: 216px;
+  border-radius: 18px;
+}
+.music-panel.layout-split .lyrics-scroll-body {
+  padding: 46px 14px 60px;
+}
+.music-panel.layout-split .lyric-line { font-size: 0.86rem; }
+.music-panel.layout-split .lyric-line.active-line { font-size: 0.98rem; }
+.music-panel.layout-split .now-playing-title {
+  font-size: 0.98rem;
+}
+.music-panel.layout-split .now-playing-sub {
+  font-size: 0.76rem;
+}
+.music-panel.layout-split .studio-transport-col {
+  gap: 10px;
+  margin-top: 0;
+}
+.music-panel.layout-split .atelier-control-dock {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 10px;
+}
+.music-panel.layout-split .ctrl-buttons-row {
+  order: 1;
+  gap: 10px;
+}
+.music-panel.layout-split .ctrl-btn.big-play {
+  width: 50px;
+  height: 50px;
+  font-size: 1.04rem;
+}
+.music-panel.layout-split .volume-inline-row {
+  order: 2;
+  justify-self: stretch;
+  max-width: none;
+  padding: 0 2px;
+}
+.music-panel.layout-split .audio-mood-strip {
+  order: 3;
+  justify-self: stretch;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.music-panel.layout-split .mood-pill {
+  padding: 0 4px;
+  font-size: 0.68rem;
+}
+.music-panel.layout-split .studio-library-panel {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 16px 18px 12px;
+  border-radius: 24px;
+  gap: 12px;
+}
+.music-panel.layout-split .playlist-search-wrap {
+  order: 3;
+  flex: 1 0 100%;
+  max-width: none;
+}
+.music-panel.layout-split .studio-library-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 8px;
+}
+.music-panel.layout-split .studio-library-body::-webkit-scrollbar { width: 5px; }
+.music-panel.layout-split .studio-library-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.20);
+  border-radius: 999px;
+}
+.music-panel.layout-split .audio-queue-scroll {
+  padding-left: 4px;
 }
 .silk-art-overlay {
   position: absolute;
@@ -3841,6 +4253,12 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
   .topbar-folder-chip { display: none; }
 }
 @media (max-width: 820px) {
+  .music-panel.layout-split.active {
+    display: flex !important;
+    flex-direction: column;
+    height: auto;
+    max-height: none;
+  }
   .studio-hero-deck { padding: 18px 18px 20px; }
   .atelier-control-dock {
     grid-template-columns: 1fr;
@@ -4117,7 +4535,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.146</span>
+          <span id="updateHeaderTxt">v1.0.147</span>
         </button>
       </div>
     </header>
@@ -4514,7 +4932,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.146</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.147</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -4638,14 +5056,21 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 </div>
               </div>
               <div class="silk-util-bar">
-                <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()">
+                <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()" title="مؤقت النوم">
                   <i class="fas fa-moon"></i>
                   <span>مؤقت النوم: إيقاف</span>
                 </button>
                 <span class="silk-util-sep" aria-hidden="true"></span>
-                <button type="button" id="musicFolderBadge" class="deck-util-btn" onclick="openDownloadFolder('')">
+                <button type="button" id="musicFolderBadge" class="deck-util-btn" onclick="openDownloadFolder('')" title="مجلد الصوتيات">
                   <i class="fas fa-folder-open"></i>
                   <span>مجلد الصوتيات</span>
+                </button>
+                <span class="silk-util-sep" aria-hidden="true"></span>
+                <button type="button" id="audioLayoutToggleBtn" class="layout-switch-sq" onclick="toggleAudioPlayerLayout()" title="تبديل تصميم المشغّل (عمودي / جانبي)" aria-label="تبديل تصميم المشغّل">
+                  <svg id="audioLayoutIconSvg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="12" height="12" rx="2.5"></rect>
+                    <line x1="9.5" y1="2.4" x2="9.5" y2="13.6"></line>
+                  </svg>
                 </button>
               </div>
             </div>
@@ -4653,7 +5078,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
             <div class="studio-hero-main">
               <div class="silk-art-wrap" id="silkArtWrap">
                 <div class="silk-art-stage is-default-art" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
-                  <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231E3A8A'/%3E%3Cstop offset='52%25' stop-color='%23172554'/%3E%3Cstop offset='100%25' stop-color='%230B1120'/%3E%3C/linearGradient%3E%3CradialGradient id='silk' cx='32%25' cy='24%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%2360A5FA' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230B1120' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='260' height='260' fill='url(%23bg)'/%3E%3Crect width='260' height='260' fill='url(%23silk)'/%3E%3Ccircle cx='130' cy='130' r='82' fill='none' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='58' fill='none' stroke='%23FFFFFF' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Ccircle cx='130' cy='130' r='36' fill='%23FFFFFF' fill-opacity='0.06'/%3E%3Cg fill='%23F1F5F9' fill-opacity='0.92'%3E%3Crect x='110' y='121' width='4.5' height='18' rx='2.25'/%3E%3Crect x='119' y='111' width='4.5' height='38' rx='2.25'/%3E%3Crect x='128' y='102' width='4.5' height='56' rx='2.25'/%3E%3Crect x='137' y='114' width='4.5' height='32' rx='2.25'/%3E%3Crect x='146' y='123' width='4.5' height='14' rx='2.25'/%3E%3C/g%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
+                  <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Crect width='260' height='260' fill='%23090E1C'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
                   <canvas id="silkLiveCanvas" class="silk-art-canvas" width="484" height="484" aria-hidden="true"></canvas>
                   <div class="silk-art-overlay" aria-hidden="true">
                     <span class="silk-art-pill"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
@@ -4661,11 +5086,38 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 </div>
               </div>
               <canvas id="silkWaveStrip" class="silk-wave-strip" width="520" height="48" aria-hidden="true"></canvas>
-              <div class="silk-viz-switcher" id="silkVizSwitcher" role="group" aria-label="نمط الأنيميشن الصوتي">
-                <button type="button" class="silk-viz-btn active" data-viz="orb" onclick="setSilkVizStyle('orb')">المدار</button>
-                <button type="button" class="silk-viz-btn" data-viz="aurora" onclick="setSilkVizStyle('aurora')">شفق</button>
-                <button type="button" class="silk-viz-btn" data-viz="galaxy" onclick="setSilkVizStyle('galaxy')">مجرة</button>
-                <button type="button" class="silk-viz-btn" data-viz="vinyl" onclick="setSilkVizStyle('vinyl')">فينيل</button>
+
+              <!-- Built-in Synced Lyrics Reader Stage -->
+              <div class="silk-lyrics-stage" id="silkLyricsStage" aria-live="polite">
+                <div class="lyrics-stage-head">
+                  <div class="lyrics-head-meta">
+                    <span class="lyrics-badge-pill" id="lyricsModeBadge">كلمات الأغنية</span>
+                    <span class="lyrics-src-tag" id="lyricsSourceTag"></span>
+                  </div>
+                  <div class="lyrics-head-actions">
+                    <button type="button" class="lyrics-mini-btn" id="lyricsRefineBtn" onclick="toggleLyricsRefineSearch()" title="بحث يدوي عن الكلمات">
+                      <i class="fas fa-magnifying-glass"></i>
+                    </button>
+                    <button type="button" class="lyrics-mini-btn" onclick="toggleAudioLyrics(false)" title="العودة إلى الفينيل">
+                      <i class="fas fa-compact-disc"></i>
+                      <span>فينيل</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="lyrics-search-row" id="lyricsSearchRow">
+                  <input type="text" id="lyricsCustomQueryInp" class="lyrics-search-inp" placeholder="اكتب اسم الأغنية أو الفنان..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitLyricsCustomSearch();}">
+                  <button type="button" class="lyrics-search-go" onclick="submitLyricsCustomSearch()">بحث</button>
+                </div>
+                <div class="lyrics-scroll-body" id="lyricsScrollBody">
+                  <div class="lyrics-state-box">اضغط تشغيل أي أغنية لعرض كلماتها هنا.</div>
+                </div>
+              </div>
+
+              <div class="silk-stage-pills">
+                <button type="button" class="silk-lyrics-toggle" id="lyricsToggleBtn" onclick="toggleAudioLyrics()" title="عرض كلمات الأغنية">
+                  <i class="fas fa-align-right"></i>
+                  <span>كلمات</span>
+                </button>
               </div>
 
               <div class="now-playing-meta">
@@ -5527,6 +5979,7 @@ function updateAudioProgress() {
   const totEl = document.getElementById('playerTotalTime');
   if (curEl) curEl.innerText = formatTime(gAudio.currentTime);
   if (totEl) totEl.innerText = formatTime(gAudio.duration);
+  if (typeof syncActiveLyricLine === 'function') syncActiveLyricLine(gAudio.currentTime);
 }
 
 function setPlaybackUI(isPlaying) {
@@ -5593,6 +6046,9 @@ function playTrackAtIndex(idx) {
   const isDefaultArt = !track.thumbnail || track.thumbnail === DEFAULT_AUDIO_COVER_SVG;
   stageEl?.classList.toggle('is-default-art', isDefaultArt);
   if (coverEl) {
+    coverEl.onload = () => {
+      if (!gSilkViz.playing && typeof _paintVinylRestingOnce === 'function') _paintVinylRestingOnce();
+    };
     coverEl.onerror = () => {
       coverEl.src = DEFAULT_AUDIO_COVER_SVG;
       stageEl?.classList.add('is-default-art');
@@ -5633,6 +6089,7 @@ function playTrackAtIndex(idx) {
 
   gAudio.play().catch(error => reportAudioFailure(error, 'select-track'));
   renderPlaylistUI();
+  if (typeof onAudioTrackChangedForLyrics === 'function') onAudioTrackChangedForLyrics();
 }
 
 function onVolumeChange(val) {
@@ -8325,7 +8782,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.146';
+let CURRENT_VERSION = '1.0.147';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -9144,64 +9601,21 @@ function _ensureAudioMoodGraph() {
   }
 }
 
-/* ── Silk Studio 60fps Hypnotic Audio-Reactive Engine (4 Live Worlds) ── */
+/* ── Atelier Sonore 60fps Luxury Turntable Vinyl + Animated Tonearm Engine ── */
 const gSilkViz = {
   rafId: null,
   playing: false,
-  previewUntil: 0,
-  style: (function() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('sdn_pref_silkVizStyle') || '"orb"');
-      return ['orb', 'aurora', 'galaxy', 'vinyl'].includes(saved) ? saved : 'orb';
-    } catch (_) { return 'orb'; }
-  })(),
   phase: 0,
   spinAngle: 0,
+  spinVel: 0,
+  armEngage: 0, // 0 = parked off platter, 1 = engaged on grooves
   smoothBass: 0,
   smoothMid: 0,
   smoothHigh: 0,
   prevBassRaw: 0,
-  bands: new Float32Array(64),
+  bands: new Float32Array(72),
   shockwaves: [],
-  motes: Array.from({ length: 48 }, (_, i) => ({
-    angle: (i / 48) * Math.PI * 2 + (i % 5) * 0.27,
-    radius: 66 + (i * 29) % 136,
-    speed: (0.004 + (i % 7) * 0.0018) * (i % 2 === 0 ? 1 : -1),
-    size: 1.3 + (i % 4) * 0.72,
-    hueShift: i % 3,
-    phase: i * 1.13,
-  })),
-  galaxyPts: Array.from({ length: 78 }, (_, i) => {
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    const y = 1 - (i / 77) * 2;
-    const r = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = golden * i;
-    return { x: Math.cos(theta) * r, y, z: Math.sin(theta) * r, band: i % 48 };
-  }),
 };
-
-function _syncSilkVizButtons() {
-  document.querySelectorAll('#silkVizSwitcher .silk-viz-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.viz === gSilkViz.style);
-  });
-}
-
-function setSilkVizStyle(styleKey) {
-  const valid = ['orb', 'aurora', 'galaxy', 'vinyl'];
-  if (!valid.includes(styleKey)) return;
-  gSilkViz.style = styleKey;
-  setPref('silkVizStyle', styleKey);
-  _syncSilkVizButtons();
-  const stage = document.getElementById('vinylDisc');
-  if (!gSilkViz.playing) {
-    gSilkViz.previewUntil = performance.now() + 2600;
-    stage?.classList.add('viz-preview');
-  }
-  if (!gSilkViz.rafId) {
-    gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
-  }
-}
-window.setSilkVizStyle = setSilkVizStyle;
 
 function _drawSilkStripResting() {
   const strip = document.getElementById('silkWaveStrip');
@@ -9279,383 +9693,313 @@ function _drawSilkOscilloscopeStrip(stripCanvas, isPlaying, isLight, hasRealSign
   });
 }
 
-function _drawOrbWorld(ctx, W, H, t, b, m, h, bands, shockwaves, motes) {
-  const cx = W / 2, cy = H / 2;
+function _drawLuxuryTurntableVinyl(ctx, W, H, t, spin, armEngage, b, m, h, bands, shockwaves, coverImg) {
+  // Platter positioned slightly left-down so the signature top-right precision tonearm breathes with gallery poise
+  const cx = 204, cy = 230;
+  const discR = 136 + b * 2.6;
 
-  // 1. Deep nocturnal sapphire space canvas with reactive atmospheric warmth
-  const bg = ctx.createRadialGradient(cx + Math.cos(t * 0.45) * 42, cy + Math.sin(t * 0.35) * 36, 12, cx, cy, W * 0.74);
-  bg.addColorStop(0, `rgba(30, 58, 138, ${(0.72 + b * 0.25).toFixed(3)})`);
-  bg.addColorStop(0.45, '#0C1633');
-  bg.addColorStop(1, '#040814');
+  // 1. Deep nocturnal Hi-Fi turntable plinth backdrop with reactive sapphire aura
+  const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, W * 0.78);
+  bg.addColorStop(0, `rgba(29, 78, 216, ${(0.20 + b * 0.28).toFixed(3)})`);
+  bg.addColorStop(0.50, '#0B1224');
+  bg.addColorStop(1, '#040712');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
+  // Subtle corner acoustic vignette hairline
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+
+  // 2. Soft expanding bass kick shockwave rings
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-
-  // 2. Orbiting micro-stardust motes accelerating on bass
-  for (let i = 0; i < motes.length; i++) {
-    const p = motes[i];
-    p.angle += p.speed * (1 + b * 2.8);
-    const rad = p.radius + Math.sin(t * 1.4 + p.phase) * 9 + b * 18;
-    const x = cx + Math.cos(p.angle) * rad;
-    const y = cy + Math.sin(p.angle) * rad * 0.92;
-    const twinkle = 0.28 + (Math.sin(t * 2.8 + p.phase) * 0.5 + 0.5) * 0.55 + h * 0.35;
-    const sz = p.size * (0.9 + b * 0.55);
-    ctx.beginPath();
-    ctx.arc(x, y, sz, 0, Math.PI * 2);
-    ctx.fillStyle = p.hueShift === 0
-      ? `rgba(186, 230, 253, ${Math.min(0.95, twinkle).toFixed(3)})`
-      : (p.hueShift === 1
-        ? `rgba(96, 165, 250, ${Math.min(0.85, twinkle * 0.85).toFixed(3)})`
-        : `rgba(165, 180, 252, ${Math.min(0.8, twinkle * 0.78).toFixed(3)})`);
-    ctx.fill();
-  }
-
-  // 3. Real beat-onset shockwave rings gliding smoothly outward
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
-    sw.r += 3.2 + b * 2.4;
-    sw.alpha *= 0.94;
-    if (sw.alpha < 0.015 || sw.r > W * 0.56) {
+    sw.r += 2.6 + b * 2.0;
+    sw.alpha *= 0.935;
+    if (sw.alpha < 0.015 || sw.r > 224) {
       shockwaves.splice(i, 1);
       continue;
     }
     ctx.beginPath();
     ctx.arc(cx, cy, sw.r, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(125, 211, 252, ${sw.alpha.toFixed(3)})`;
-    ctx.lineWidth = 2.0 * sw.alpha + 0.8;
-    ctx.stroke();
-  }
-
-  // 4. 72-ray precision radial prism crown around the liquid orb
-  const rays = 64;
-  const crownBase = 92 + b * 18;
-  for (let i = 0; i < rays; i++) {
-    const ang = (i / rays) * Math.PI * 2 + t * 0.18;
-    const lvl = bands[i % 48];
-    const len = 8 + lvl * (52 + b * 22);
-    const x1 = cx + Math.cos(ang) * crownBase;
-    const y1 = cy + Math.sin(ang) * crownBase;
-    const x2 = cx + Math.cos(ang) * (crownBase + len);
-    const y2 = cy + Math.sin(ang) * (crownBase + len);
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.strokeStyle = i % 2 === 0
-      ? `rgba(56, 189, 248, ${(0.24 + lvl * 0.65).toFixed(3)})`
-      : `rgba(129, 140, 248, ${(0.20 + lvl * 0.58).toFixed(3)})`;
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-  }
-
-  // 5. Five layered additive liquid-plasma silk petals (Siri / Apple Spatial inspired)
-  const petals = [
-    { rBase: 86, lobes: 3, rot: t * 0.9, amp: 24, cA: 'rgba(37, 99, 235, 0.56)', cB: 'rgba(14, 165, 233, 0.14)', stroke: 'rgba(125, 211, 252, 0.55)' },
-    { rBase: 82, lobes: 4, rot: -t * 1.15 + 1.2, amp: 22, cA: 'rgba(14, 165, 233, 0.48)', cB: 'rgba(99, 102, 241, 0.14)', stroke: 'rgba(186, 230, 253, 0.62)' },
-    { rBase: 76, lobes: 5, rot: t * 1.4 + 2.4, amp: 18, cA: 'rgba(99, 102, 241, 0.46)', cB: 'rgba(56, 189, 248, 0.10)', stroke: 'rgba(199, 210, 254, 0.52)' },
-    { rBase: 66, lobes: 2, rot: -t * 0.8 + 0.5, amp: 15, cA: 'rgba(56, 189, 248, 0.52)', cB: 'rgba(255, 255, 255, 0.18)', stroke: 'rgba(224, 242, 254, 0.78)' },
-  ];
-  const steps = 90;
-  for (let pIdx = 0; pIdx < petals.length; pIdx++) {
-    const P = petals[pIdx];
-    ctx.beginPath();
-    for (let s = 0; s <= steps; s++) {
-      const a = (s / steps) * Math.PI * 2;
-      const bVal = bands[Math.floor((s / steps) * 36) % 36];
-      const morph = Math.sin(a * P.lobes + P.rot) * (P.amp * (0.55 + m * 0.95))
-        + Math.cos(a * (P.lobes + 2) - P.rot * 1.3) * (8 + h * 16)
-        + bVal * 22;
-      const rad = P.rBase + b * 24 + morph;
-      const x = cx + Math.cos(a) * rad;
-      const y = cy + Math.sin(a) * rad;
-      if (s === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, P.rBase + 46);
-    g.addColorStop(0, P.cA);
-    g.addColorStop(1, P.cB);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = P.stroke;
+    ctx.strokeStyle = `rgba(96, 165, 250, ${(sw.alpha * 0.75).toFixed(3)})`;
     ctx.lineWidth = 1.6;
     ctx.stroke();
   }
 
-  // 6. Luminous pearl-sapphire breathing core jewel
-  const coreR = 34 + b * 18;
-  const coreG = ctx.createRadialGradient(cx - 8, cy - 10, 3, cx, cy, coreR * 1.7);
-  coreG.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-  coreG.addColorStop(0.32, 'rgba(186, 230, 253, 0.80)');
-  coreG.addColorStop(0.68, 'rgba(59, 130, 246, 0.34)');
-  coreG.addColorStop(1, 'rgba(30, 58, 138, 0)');
-  ctx.beginPath();
-  ctx.arc(cx, cy, coreR * 1.7, 0, Math.PI * 2);
-  ctx.fillStyle = coreG;
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function _drawAuroraWorld(ctx, W, H, t, b, m, h, bands, motes) {
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#060D24');
-  bg.addColorStop(0.5, '#0B193D');
-  bg.addColorStop(1, '#040814');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-
-  // Floating vertical stardust sparks rising gently
-  for (let i = 0; i < 32; i++) {
-    const p = motes[i];
-    const x = ((p.phase * 73 + t * 14 * (p.hueShift + 1)) % (W + 40)) - 20;
-    const y = H - ((p.radius * 2.4 + t * (18 + b * 44) * (0.7 + (i % 3) * 0.3)) % (H + 20));
-    const a = 0.25 + (Math.sin(t * 3 + p.phase) * 0.5 + 0.5) * 0.55;
+  // 3. 72-Bar Precision Circular Acoustic Corona hugging the vinyl platter
+  const bars = 72;
+  const rBase = discR + 7;
+  for (let i = 0; i < bars; i++) {
+    const ang = (i / bars) * Math.PI * 2 - Math.PI / 2 + spin * 0.14;
+    const lvl = bands[i % 64];
+    const barLen = 2.5 + lvl * (34 + b * 18);
+    const x1 = cx + Math.cos(ang) * rBase;
+    const y1 = cy + Math.sin(ang) * rBase;
+    const x2 = cx + Math.cos(ang) * (rBase + barLen);
+    const y2 = cy + Math.sin(ang) * (rBase + barLen);
     ctx.beginPath();
-    ctx.arc(x, y, p.size * (0.85 + h * 0.6), 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(186, 230, 253, ${a.toFixed(3)})`;
-    ctx.fill();
-  }
-
-  // 5 lush overlapping 3D silk aurora ribbons sweeping horizontally
-  const ribbons = [
-    { yBase: H * 0.56, amp: 58, freq: 2.1, spd: 1.1, top: 'rgba(37, 99, 235, 0.58)', bot: 'rgba(37, 99, 235, 0)', edge: 'rgba(96, 165, 250, 0.85)' },
-    { yBase: H * 0.50, amp: 66, freq: 2.8, spd: -1.35, top: 'rgba(14, 165, 233, 0.54)', bot: 'rgba(14, 165, 233, 0)', edge: 'rgba(125, 211, 252, 0.92)' },
-    { yBase: H * 0.45, amp: 54, freq: 3.4, spd: 1.65, top: 'rgba(99, 102, 241, 0.50)', bot: 'rgba(99, 102, 241, 0)', edge: 'rgba(165, 180, 252, 0.86)' },
-    { yBase: H * 0.52, amp: 46, freq: 4.1, spd: -1.9, top: 'rgba(56, 189, 248, 0.44)', bot: 'rgba(56, 189, 248, 0)', edge: 'rgba(224, 242, 254, 0.95)' },
-  ];
-  const segs = 56;
-  ribbons.forEach((R, rIdx) => {
-    const pts = [];
-    for (let i = 0; i <= segs; i++) {
-      const pct = i / segs;
-      const x = pct * W;
-      const env = 0.28 + Math.sin(pct * Math.PI) * 0.72;
-      const bandVal = bands[Math.floor(pct * 36) % 36];
-      const wave = Math.sin(pct * Math.PI * R.freq + t * R.spd + rIdx * 1.3) * (R.amp * (0.45 + b * 0.95))
-        + Math.cos(pct * Math.PI * (R.freq * 1.7) - t * R.spd * 1.2) * (16 + m * 24)
-        - bandVal * 46;
-      pts.push({ x, y: R.yBase + wave * env });
-    }
-    // Filled luminous silk curtain
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    pts.forEach(pt => ctx.lineTo(pt.x, pt.y));
-    ctx.lineTo(W, H);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, R.yBase - 95, 0, H);
-    g.addColorStop(0, R.top);
-    g.addColorStop(0.75, R.bot);
-    ctx.fillStyle = g;
-    ctx.fill();
-
-    // Crisp luminous silk crest line
-    ctx.beginPath();
-    pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-    ctx.strokeStyle = R.edge;
-    ctx.lineWidth = rIdx === 3 ? 2.6 : 2.0;
-    ctx.stroke();
-  });
-
-  ctx.restore();
-}
-
-function _drawGalaxyWorld(ctx, W, H, t, b, m, h, bands, pts) {
-  const cx = W / 2, cy = H / 2;
-  const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, W * 0.72);
-  bg.addColorStop(0, `rgba(29, 78, 216, ${(0.42 + b * 0.30).toFixed(3)})`);
-  bg.addColorStop(0.5, '#070E24');
-  bg.addColorStop(1, '#030612');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-
-  const rotY = t * 0.55;
-  const rotX = Math.sin(t * 0.32) * 0.42 + 0.25;
-  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-
-  const projected = [];
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-    const lvl = bands[p.band];
-    const r = 104 + b * 24 + lvl * 42;
-    const px = p.x * r, py = p.y * r, pz = p.z * r;
-    const x1 = px * cosY - pz * sinY;
-    const z1 = px * sinY + pz * cosY;
-    const y2 = py * cosX - z1 * sinX;
-    const z2 = py * sinX + z1 * cosX;
-    const scale = 320 / (320 - z2);
-    projected.push({ sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2, scale, lvl });
-  }
-
-  // Constellation hairline links between nearby front-hemisphere nodes
-  for (let i = 0; i < projected.length; i++) {
-    const a = projected[i];
-    if (a.z < -30) continue;
-    for (let j = i + 1; j < projected.length; j++) {
-      const c = projected[j];
-      if (c.z < -30) continue;
-      const dx = a.sx - c.sx, dy = a.sy - c.sy;
-      const d2 = dx * dx + dy * dy;
-      if (d2 < 2300) {
-        const alpha = (1 - d2 / 2300) * (0.28 + b * 0.35);
-        ctx.beginPath();
-        ctx.moveTo(a.sx, a.sy);
-        ctx.lineTo(c.sx, c.sy);
-        ctx.strokeStyle = `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      }
-    }
-  }
-
-  // Tilted 3D planetary waveform ring orbiting the sphere
-  ctx.beginPath();
-  const ringSteps = 80;
-  for (let i = 0; i <= ringSteps; i++) {
-    const a = (i / ringSteps) * Math.PI * 2 + t * 0.65;
-    const lvl = bands[i % 48];
-    const rr = 152 + b * 18 + lvl * 26;
-    const rx = Math.cos(a) * rr;
-    const ry = Math.sin(a) * rr * 0.34;
-    const tilt = -0.32;
-    const sx = cx + rx * Math.cos(tilt) - ry * Math.sin(tilt);
-    const sy = cy + rx * Math.sin(tilt) + ry * Math.cos(tilt);
-    if (i === 0) ctx.moveTo(sx, sy);
-    else ctx.lineTo(sx, sy);
-  }
-  ctx.strokeStyle = `rgba(125, 211, 252, ${(0.45 + m * 0.45).toFixed(3)})`;
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
-
-  // Render glowing 3D star nodes sorted back-to-front
-  projected.sort((u, v) => u.z - v.z);
-  for (let i = 0; i < projected.length; i++) {
-    const n = projected[i];
-    const depth = Math.max(0.18, Math.min(1, (n.z + 150) / 300));
-    const rad = (2.1 + n.lvl * 4.2) * n.scale;
-    ctx.beginPath();
-    ctx.arc(n.sx, n.sy, rad, 0, Math.PI * 2);
-    ctx.fillStyle = n.lvl > 0.48
-      ? `rgba(224, 242, 254, ${(depth * 0.95).toFixed(3)})`
-      : `rgba(56, 189, 248, ${(depth * 0.85).toFixed(3)})`;
-    ctx.fill();
-  }
-
-  // Core heart pulse
-  const core = ctx.createRadialGradient(cx, cy, 4, cx, cy, 56 + b * 28);
-  core.addColorStop(0, 'rgba(224, 242, 254, 0.78)');
-  core.addColorStop(0.45, 'rgba(59, 130, 246, 0.32)');
-  core.addColorStop(1, 'rgba(15, 23, 42, 0)');
-  ctx.beginPath();
-  ctx.arc(cx, cy, 56 + b * 28, 0, Math.PI * 2);
-  ctx.fillStyle = core;
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function _drawVinylWorld(ctx, W, H, t, spin, b, m, bands) {
-  const cx = W / 2, cy = H / 2;
-  const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, W * 0.72);
-  bg.addColorStop(0, '#172554');
-  bg.addColorStop(0.55, '#091024');
-  bg.addColorStop(1, '#040712');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Outer 64-ray luminous prism ring around the spinning vinyl
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const rays = 64;
-  const rInner = 140 + b * 5;
-  for (let i = 0; i < rays; i++) {
-    const ang = (i / rays) * Math.PI * 2 + spin * 0.25;
-    const lvl = bands[i % 48];
-    const len = 6 + lvl * (42 + b * 18);
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(ang) * rInner, cy + Math.sin(ang) * rInner);
-    ctx.lineTo(cx + Math.cos(ang) * (rInner + len), cy + Math.sin(ang) * (rInner + len));
-    ctx.strokeStyle = `rgba(96, 165, 250, ${(0.28 + lvl * 0.68).toFixed(3)})`;
-    ctx.lineWidth = 2.6;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = lvl > 0.58
+      ? `rgba(186, 230, 253, ${(0.42 + lvl * 0.56).toFixed(3)})`
+      : `rgba(59, 130, 246, ${(0.18 + lvl * 0.68).toFixed(3)})`;
+    ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     ctx.stroke();
   }
   ctx.restore();
 
-  // Spinning obsidian vinyl body
+  // 4. Grounded platter drop shadow
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy + 8, discR + 4, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+  ctx.filter = 'blur(12px)';
+  ctx.fill();
+  ctx.restore();
+
+  // 5. Spinning Sculpted Jet-Obsidian Vinyl Record
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(spin);
-  const discR = 132 + b * 4;
-  const discGrad = ctx.createRadialGradient(0, 0, 26, 0, 0, discR);
-  discGrad.addColorStop(0, '#111827');
-  discGrad.addColorStop(0.45, '#090D18');
-  discGrad.addColorStop(1, '#1E293B');
+
+  const discG = ctx.createRadialGradient(-28, -28, 20, 0, 0, discR);
+  discG.addColorStop(0, '#161E31');
+  discG.addColorStop(0.38, '#080B14');
+  discG.addColorStop(0.86, '#05070E');
+  discG.addColorStop(1, '#1A2438');
   ctx.beginPath();
   ctx.arc(0, 0, discR, 0, Math.PI * 2);
-  ctx.fillStyle = discGrad;
-  ctx.fill();
-  ctx.strokeStyle = `rgba(147, 197, 253, ${(0.25 + b * 0.35).toFixed(3)})`;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Concentric metallic micro-grooves
-  for (let r = 56; r < discR - 6; r += 8.5) {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-  }
-
-  // Dual sweeping specular reflections
-  for (const angOff of [0.35, Math.PI + 0.35]) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, discR - 2, angOff, angOff + 0.55);
-    ctx.closePath();
-    const spec = ctx.createRadialGradient(0, 0, 42, 0, 0, discR);
-    spec.addColorStop(0, 'rgba(147, 197, 253, 0)');
-    spec.addColorStop(0.55, `rgba(147, 197, 253, ${(0.14 + m * 0.14).toFixed(3)})`);
-    spec.addColorStop(1, 'rgba(147, 197, 253, 0)');
-    ctx.fillStyle = spec;
-    ctx.fill();
-  }
-
-  // Cobalt satin center label with rotating accent mark
-  const lblG = ctx.createLinearGradient(-44, -44, 44, 44);
-  lblG.addColorStop(0, '#38BDF8');
-  lblG.addColorStop(0.5, '#2563EB');
-  lblG.addColorStop(1, '#1E3A8A');
-  ctx.beginPath();
-  ctx.arc(0, 0, 44 + b * 4, 0, Math.PI * 2);
-  ctx.fillStyle = lblG;
+  ctx.fillStyle = discG;
   ctx.fill();
 
+  // Outer machined rim highlight
   ctx.beginPath();
-  ctx.arc(0, 0, 29, 0.2, Math.PI * 1.35);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.arc(0, 0, discR - 1, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(186, 230, 253, ${(0.22 + b * 0.36).toFixed(3)})`;
   ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  // Glowing center spindle
+  // Fine concentric micro-grooves
+  for (let r = 56; r < discR - 7; r += 6.5) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = (Math.floor(r) % 2 === 0) ? 'rgba(255, 255, 255, 0.055)' : 'rgba(148, 163, 184, 0.035)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+  }
+
+  // Sweeping satin cone specular sheen (gives tactile real-vinyl depth as it turns)
+  for (const coneA of [-2.45, 0.68]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, discR - 2, coneA, coneA + 0.62);
+    ctx.closePath();
+    const sheen = ctx.createRadialGradient(0, 0, 48, 0, 0, discR);
+    sheen.addColorStop(0, 'rgba(186, 230, 253, 0)');
+    sheen.addColorStop(0.55, `rgba(147, 197, 253, ${(0.11 + m * 0.14).toFixed(3)})`);
+    sheen.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fill();
+  }
+
+  // Signature Iconic 3-Arc Luminous Groove Reflections (Upper-Left & Lower-Right — inspired by classic vinyl iconography!)
+  const arcGlow = 0.56 + m * 0.30 + h * 0.16;
+  const arcRadii = [115, 100, 85];
+  const arcSpans = [
+    { start: Math.PI * 1.04, end: Math.PI * 1.38 },
+    { start: Math.PI * 0.06, end: Math.PI * 0.39 },
+  ];
+  arcSpans.forEach((span, sIdx) => {
+    arcRadii.forEach((rr, rIdx) => {
+      const trim = rIdx * 0.035;
+      const a0 = span.start + trim;
+      const a1 = span.end - trim;
+      const lvl = bands[(sIdx * 16 + rIdx * 7) % 48];
+      const op = Math.min(0.96, arcGlow * (0.88 - rIdx * 0.12) + lvl * 0.25);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, a0, a1);
+      ctx.strokeStyle = `rgba(241, 245, 249, ${op.toFixed(3)})`;
+      ctx.lineWidth = 4.2 - rIdx * 0.45 + b * 0.9;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    });
+  });
+
+  // Sculpted Center Vinyl Label (with crisp white collar + optional real album art inside!)
+  const labelR = 46 + b * 1.8;
   ctx.beginPath();
-  ctx.arc(0, 0, 9, 0, Math.PI * 2);
-  ctx.fillStyle = '#0B1120';
+  ctx.arc(0, 0, labelR + 3.2, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.94)';
+  ctx.fill();
+
+  const hasPhoto = coverImg && coverImg.complete && coverImg.naturalWidth > 0 &&
+    !String(coverImg.src || '').startsWith('data:image/svg+xml');
+  if (hasPhoto) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, labelR - 0.5, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(coverImg, -labelR, -labelR, labelR * 2, labelR * 2);
+    ctx.restore();
+  } else {
+    const lblG = ctx.createLinearGradient(-labelR, -labelR, labelR, labelR);
+    lblG.addColorStop(0, '#38BDF8');
+    lblG.addColorStop(0.50, '#2563EB');
+    lblG.addColorStop(1, '#1E3A8A');
+    ctx.beginPath();
+    ctx.arc(0, 0, labelR - 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = lblG;
+    ctx.fill();
+
+    // Subtle rotating studio press ring so 33 RPM spin reads cleanly
+    ctx.beginPath();
+    ctx.arc(0, 0, 31, 0.25, Math.PI * 1.32);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Deep obsidian spindle recess + brushed silver center pin
+  ctx.beginPath();
+  ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#070B14';
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#E0F2FE';
+  ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#E2E8F0';
   ctx.fill();
+
+  ctx.restore(); // end vinyl rotation
+
+  // 6. Precision Animated Brushed-Silver Tonearm (Top-Right Pivot — Iconic Angled Arm + Circular Stylus Head!)
+  const pivotX = 368, pivotY = 66;
+  const trackPct = (gAudio && gAudio.duration > 0) ? Math.min(1, Math.max(0, gAudio.currentTime / gAudio.duration)) : 0.25;
+  // Rest angle = -0.52 rad (parked cleanly off platter); Play angle = +0.06 -> +0.24 rad across record grooves
+  const restAng = -0.52;
+  const playAng = 0.06 + trackPct * 0.18 + Math.sin(t * 6.5) * (0.004 + b * 0.008);
+  const armAng = restAng + (playAng - restAng) * armEngage;
+
+  ctx.save();
+  ctx.translate(pivotX, pivotY);
+
+  // Machined metallic tonearm pivot pedestal
+  const baseG = ctx.createRadialGradient(-4, -4, 3, 0, 0, 22);
+  baseG.addColorStop(0, '#475569');
+  baseG.addColorStop(0.55, '#1E293B');
+  baseG.addColorStop(1, '#0B1120');
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.fillStyle = baseG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Rotate arm assembly around pivot
+  ctx.rotate(armAng);
+
+  // Two-segment iconic bent arm path (vertical drop -> diagonal angle onto vinyl groove)
+  const elbowX = 0, elbowY = 60;
+  const tipX = -76, tipY = 128;
+
+  // Soft elevation shadow beneath tonearm
+  ctx.save();
+  ctx.translate(-3, 7);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(elbowX, elbowY);
+  ctx.lineTo(tipX, tipY);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.lineWidth = 9.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // Brushed pearl-silver precision tonearm shaft
+  const armG = ctx.createLinearGradient(0, 0, tipX, tipY);
+  armG.addColorStop(0, '#E2E8F0');
+  armG.addColorStop(0.5, '#FFFFFF');
+  armG.addColorStop(1, '#CBD5E1');
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(elbowX, elbowY);
+  ctx.lineTo(tipX, tipY);
+  ctx.strokeStyle = armG;
+  ctx.lineWidth = 7.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Crisp inner metallic sheen core
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(elbowX, elbowY);
+  ctx.lineTo(tipX, tipY);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Iconic Circular Stylus / Cartridge Ring at tip (with live sonic sapphire glow when tracking!)
+  if (armEngage > 0.45 && (b > 0.04 || m > 0.04)) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const sparkR = 24 + b * 20 + h * 10;
+    const sparkG = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, sparkR);
+    sparkG.addColorStop(0, `rgba(186, 230, 253, ${(0.72 * armEngage).toFixed(3)})`);
+    sparkG.addColorStop(0.45, `rgba(56, 189, 248, ${(0.36 * armEngage).toFixed(3)})`);
+    sparkG.addColorStop(1, 'rgba(37, 99, 235, 0)');
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, sparkR, 0, Math.PI * 2);
+    ctx.fillStyle = sparkG;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Dark cartridge well + luminous white outer ring (mirrors the iconic vinyl tonearm silhouette!)
+  ctx.beginPath();
+  ctx.arc(tipX, tipY, 17, 0, Math.PI * 2);
+  ctx.fillStyle = '#090E1C';
+  ctx.fill();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 5.4;
+  ctx.stroke();
+
+  // Active sapphire stylus core dot
+  ctx.beginPath();
+  ctx.arc(tipX, tipY, 4.4 + b * 1.4, 0, Math.PI * 2);
+  ctx.fillStyle = armEngage > 0.5 ? '#38BDF8' : '#64748B';
+  ctx.fill();
+
+  // Pivot cap screw
+  ctx.beginPath();
+  ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#0F172A';
+  ctx.fill();
+
   ctx.restore();
 }
 
@@ -9664,20 +10008,25 @@ function _renderSilkVizFrame() {
   const viewActive = document.getElementById('viewMusicPlayer')?.classList.contains('active');
   if (document.hidden || !viewActive) return;
 
-  const now = performance.now();
-  const isPreview = !gSilkViz.playing && now < gSilkViz.previewUntil;
-  const isActive = gSilkViz.playing || isPreview;
+  const isActive = gSilkViz.playing;
   const isLight = document.body.classList.contains('light-theme');
   const stage = document.getElementById('vinylDisc');
   const coverCanvas = document.getElementById('silkLiveCanvas');
   const stripCanvas = document.getElementById('silkWaveStrip');
+  const coverImg = document.getElementById('playerCoverImg');
 
-  if (!isPreview && !gSilkViz.playing) {
-    stage?.classList.remove('viz-preview');
-  }
+  // Smooth turntable physics: platter accelerates smoothly on play, coasts down cleanly on pause
+  const targetVel = isActive ? (0.023 + gSilkViz.smoothBass * 0.016) : 0;
+  gSilkViz.spinVel += (targetVel - gSilkViz.spinVel) * (isActive ? 0.09 : 0.075);
+  if (Math.abs(gSilkViz.spinVel) < 0.00025) gSilkViz.spinVel = 0;
+  gSilkViz.spinAngle += gSilkViz.spinVel;
 
-  gSilkViz.phase += isActive ? 0.052 : 0.020;
-  gSilkViz.spinAngle += isActive ? (0.022 + gSilkViz.smoothBass * 0.026) : 0.004;
+  // Tonearm smoothly pivots onto the record on play, glides gracefully back to rest on pause
+  const targetArm = isActive ? 1.0 : 0.0;
+  gSilkViz.armEngage += (targetArm - gSilkViz.armEngage) * 0.11;
+  if (Math.abs(targetArm - gSilkViz.armEngage) < 0.004) gSilkViz.armEngage = targetArm;
+
+  gSilkViz.phase += isActive ? 0.052 : 0.018;
   const t = gSilkViz.phase;
 
   // Sample live Web Audio FFT + waveform from AnalyserNode
@@ -9698,7 +10047,7 @@ function _renderSilkVizFrame() {
     } catch (_) {}
   }
 
-  // Musical harmonic synthesizer fallback when previewing or non-CORS audio
+  // Musical harmonic synthesizer fallback for non-CORS audio
   if (isActive && !hasRealSignal) {
     const kick = Math.pow(Math.max(0, Math.sin(t * 2.25)), 5) * 0.68;
     const groove = (Math.sin(t * 1.12 + 0.5) * 0.5 + 0.5) * 0.28;
@@ -9707,24 +10056,23 @@ function _renderSilkVizFrame() {
     highRaw = Math.min(1, 0.22 + Math.abs(Math.cos(t * 2.9 + 0.4)) * 0.42);
   }
 
-  // Detect real bass kick transients to spawn luminous shockwaves
-  if (isActive && (bassRaw - gSilkViz.prevBassRaw) > 0.075 && gSilkViz.shockwaves.length < 5) {
-    gSilkViz.shockwaves.push({ r: 78 + bassRaw * 16, alpha: 0.55 + bassRaw * 0.35 });
+  // Spawn soft sonic shockwaves on kick transients
+  if (isActive && (bassRaw - gSilkViz.prevBassRaw) > 0.085 && gSilkViz.shockwaves.length < 4) {
+    gSilkViz.shockwaves.push({ r: 142 + bassRaw * 10, alpha: 0.48 + bassRaw * 0.30 });
   }
   gSilkViz.prevBassRaw = bassRaw;
 
   const targetBass = isActive ? bassRaw : 0;
   const targetMid = isActive ? midRaw : 0;
   const targetHigh = isActive ? highRaw : 0;
-  gSilkViz.smoothBass += (targetBass - gSilkViz.smoothBass) * (targetBass > gSilkViz.smoothBass ? 0.38 : 0.13);
-  gSilkViz.smoothMid += (targetMid - gSilkViz.smoothMid) * (targetMid > gSilkViz.smoothMid ? 0.32 : 0.13);
-  gSilkViz.smoothHigh += (targetHigh - gSilkViz.smoothHigh) * (targetHigh > gSilkViz.smoothHigh ? 0.32 : 0.13);
+  gSilkViz.smoothBass += (targetBass - gSilkViz.smoothBass) * (targetBass > gSilkViz.smoothBass ? 0.38 : 0.14);
+  gSilkViz.smoothMid += (targetMid - gSilkViz.smoothMid) * (targetMid > gSilkViz.smoothMid ? 0.32 : 0.14);
+  gSilkViz.smoothHigh += (targetHigh - gSilkViz.smoothHigh) * (targetHigh > gSilkViz.smoothHigh ? 0.32 : 0.14);
 
   const b = gSilkViz.smoothBass;
   const m = gSilkViz.smoothMid;
   const h = gSilkViz.smoothHigh;
 
-  // Update 64 smoothed frequency bands
   let maxEnergy = b;
   for (let i = 0; i < 64; i++) {
     let tgt = 0;
@@ -9735,77 +10083,35 @@ function _renderSilkVizFrame() {
       } else {
         const w1 = Math.sin(t * 2.5 + i * 0.42) * 0.5 + 0.5;
         const w2 = Math.cos(t * 3.8 - i * 0.27) * 0.5 + 0.5;
-        tgt = Math.min(1, 0.14 + w1 * 0.44 + w2 * 0.22 + b * 0.32);
+        tgt = Math.min(1, 0.12 + w1 * 0.44 + w2 * 0.22 + b * 0.32);
       }
     }
     const prev = gSilkViz.bands[i];
-    gSilkViz.bands[i] = tgt > prev ? prev + (tgt - prev) * 0.44 : prev * 0.85;
+    gSilkViz.bands[i] = tgt > prev ? prev + (tgt - prev) * 0.44 : prev * 0.84;
     if (gSilkViz.bands[i] > maxEnergy) maxEnergy = gSilkViz.bands[i];
   }
 
-  // Subtle physical beat breathing on the stage frame
   if (stage) {
-    stage.style.setProperty('--beat-scale', (isActive ? (1 + b * 0.026) : 1).toFixed(4));
+    stage.style.setProperty('--beat-scale', (isActive ? (1 + b * 0.022) : 1).toFixed(4));
   }
 
-  // Render active visual world inside cover canvas
   if (coverCanvas) {
     const ctx = coverCanvas.getContext('2d');
     if (ctx) {
       const W = coverCanvas.width, H = coverCanvas.height;
-      const isDefaultArt = stage?.classList.contains('is-default-art');
       ctx.clearRect(0, 0, W, H);
-
-      if (isDefaultArt) {
-        ctx.save();
-        const worldScale = W / 440;
-        ctx.scale(worldScale, worldScale);
-        const VW = 440, VH = 440;
-        if (gSilkViz.style === 'aurora') {
-          _drawAuroraWorld(ctx, VW, VH, t, b, m, h, gSilkViz.bands, gSilkViz.motes);
-        } else if (gSilkViz.style === 'galaxy') {
-          _drawGalaxyWorld(ctx, VW, VH, t, b, m, h, gSilkViz.bands, gSilkViz.galaxyPts);
-        } else if (gSilkViz.style === 'vinyl') {
-          _drawVinylWorld(ctx, VW, VH, t, gSilkViz.spinAngle, b, m, gSilkViz.bands);
-        } else {
-          _drawOrbWorld(ctx, VW, VH, t, b, m, h, gSilkViz.bands, gSilkViz.shockwaves, gSilkViz.motes);
-        }
-        ctx.restore();
-      } else {
-        // Real album photo present: elegant silk aurora sheen + luminous bottom wave ribbon
-        const scrim = ctx.createLinearGradient(0, H * 0.54, 0, H);
-        scrim.addColorStop(0, 'rgba(5, 9, 20, 0)');
-        scrim.addColorStop(0.6, 'rgba(5, 9, 20, 0.42)');
-        scrim.addColorStop(1, 'rgba(5, 9, 20, 0.80)');
-        ctx.fillStyle = scrim;
-        ctx.fillRect(0, H * 0.54, W, H * 0.46);
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let rIdx = 0; rIdx < 3; rIdx++) {
-          ctx.beginPath();
-          for (let i = 0; i <= 48; i++) {
-            const pct = i / 48;
-            const x = pct * W;
-            const env = Math.sin(pct * Math.PI);
-            const lvl = gSilkViz.bands[Math.floor(pct * 32)];
-            const y = H - 44 - rIdx * 10 - (Math.sin(pct * 9 + t * (2.6 + rIdx * 0.7)) * (10 + b * 24) + lvl * 34) * env;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle = rIdx === 0 ? 'rgba(224, 242, 254, 0.92)' : (rIdx === 1 ? 'rgba(56, 189, 248, 0.68)' : 'rgba(129, 140, 248, 0.55)');
-          ctx.lineWidth = rIdx === 0 ? 2.8 : 2.0;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
+      ctx.save();
+      const s = W / 440;
+      ctx.scale(s, s);
+      _drawLuxuryTurntableVinyl(ctx, 440, 440, t, gSilkViz.spinAngle, gSilkViz.armEngage, b, m, h, gSilkViz.bands, gSilkViz.shockwaves, coverImg);
+      ctx.restore();
     }
   }
 
-  // Render sleek 3-thread silk oscilloscope wave underneath artwork
   _drawSilkOscilloscopeStrip(stripCanvas, isActive, isLight, hasRealSignal, t, b, m);
 
-  if (isActive || maxEnergy > 0.015 || gSilkViz.shockwaves.length > 0) {
+  const armMoving = Math.abs(targetArm - gSilkViz.armEngage) > 0.004;
+  if (isActive || armMoving || gSilkViz.spinVel > 0.0003 || maxEnergy > 0.015 || gSilkViz.shockwaves.length > 0) {
     gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
   } else {
     _drawSilkStripResting();
@@ -9813,11 +10119,26 @@ function _renderSilkVizFrame() {
   }
 }
 
+function _paintVinylRestingOnce() {
+  const coverCanvas = document.getElementById('silkLiveCanvas');
+  const coverImg = document.getElementById('playerCoverImg');
+  if (coverCanvas) {
+    const ctx = coverCanvas.getContext('2d');
+    if (ctx) {
+      const W = coverCanvas.width, H = coverCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.scale(W / 440, H / 440);
+      _drawLuxuryTurntableVinyl(ctx, 440, 440, gSilkViz.phase, gSilkViz.spinAngle, gSilkViz.armEngage, 0, 0, 0, gSilkViz.bands, [], coverImg);
+      ctx.restore();
+    }
+  }
+  _drawSilkStripResting();
+}
+
 function syncSilkAudioVisualizer(isPlaying) {
   gSilkViz.playing = Boolean(isPlaying);
   if (gSilkViz.playing) {
-    gSilkViz.previewUntil = 0;
-    document.getElementById('vinylDisc')?.classList.remove('viz-preview');
     const src = gAudio?.src || '';
     if (gAudioCtx || /^https?:\/\/127\.0\.0\.1/i.test(src)) {
       _ensureAudioMoodGraph();
@@ -9825,8 +10146,13 @@ function syncSilkAudioVisualizer(isPlaying) {
     if (!gSilkViz.rafId) {
       gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
     }
-  } else if (!gSilkViz.rafId) {
-    _drawSilkStripResting();
+  } else {
+    // Let tonearm smoothly park & platter coast down if previously spinning, else paint crisp resting vinyl
+    if (!gSilkViz.rafId && (gSilkViz.armEngage > 0.01 || gSilkViz.spinVel > 0.001)) {
+      gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
+    } else if (!gSilkViz.rafId) {
+      _paintVinylRestingOnce();
+    }
   }
 }
 window.syncSilkAudioVisualizer = syncSilkAudioVisualizer;
@@ -9837,13 +10163,308 @@ document.addEventListener('visibilitychange', () => {
 });
 if (typeof MutationObserver !== 'undefined') {
   new MutationObserver(() => {
-    if (!gSilkViz.playing) _drawSilkStripResting();
+    if (!gSilkViz.playing) _paintVinylRestingOnce();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
-_syncSilkVizButtons();
 setTimeout(() => {
-  if (!gSilkViz.playing) _drawSilkStripResting();
+  if (!gSilkViz.playing) _paintVinylRestingOnce();
 }, 120);
+
+/* ── Small Square Top Layout Toggle (Centered Atelier <-> Classic Side-by-Side) ── */
+const LAYOUT_ICON_TO_SPLIT = '<rect x="2" y="2" width="12" height="12" rx="2.5"></rect><line x1="9.5" y1="2.4" x2="9.5" y2="13.6"></line>';
+const LAYOUT_ICON_TO_CENTER = '<rect x="2" y="2" width="12" height="12" rx="2.5"></rect><line x1="2.4" y1="8.8" x2="13.6" y2="8.8"></line>';
+
+function applyAudioPlayerLayout(mode) {
+  const isSplit = mode === 'split';
+  const panel = document.getElementById('viewMusicPlayer');
+  const btn = document.getElementById('audioLayoutToggleBtn');
+  const svg = document.getElementById('audioLayoutIconSvg');
+  panel?.classList.toggle('layout-split', isSplit);
+  if (btn) {
+    btn.classList.toggle('is-split', isSplit);
+    btn.title = isSplit ? 'العودة إلى التصميم المتمركز الكبير' : 'التبديل إلى التصميم الجانبي الكلاسيكي';
+  }
+  if (svg) svg.innerHTML = isSplit ? LAYOUT_ICON_TO_CENTER : LAYOUT_ICON_TO_SPLIT;
+  try { localStorage.setItem('sdn_audio_layout', isSplit ? 'split' : 'centered'); } catch (_) {}
+}
+
+function toggleAudioPlayerLayout() {
+  const isCurrentlySplit = document.getElementById('viewMusicPlayer')?.classList.contains('layout-split');
+  applyAudioPlayerLayout(isCurrentlySplit ? 'centered' : 'split');
+}
+window.toggleAudioPlayerLayout = toggleAudioPlayerLayout;
+(function _initSavedAudioLayout() {
+  try {
+    const saved = localStorage.getItem('sdn_audio_layout');
+    applyAudioPlayerLayout(saved === 'split' ? 'split' : 'centered');
+  } catch (_) {
+    applyAudioPlayerLayout('centered');
+  }
+})();
+
+/* ── Built-in Multi-Source Synced & Plain Lyrics Controller («كلمات») ── */
+const gLyricsState = {
+  open: false,
+  reqId: 0,
+  trackKey: '',
+  syncedLines: [],
+  activeIdx: -1,
+  plainText: '',
+};
+
+function _parseSyncedLrc(lrcText) {
+  const out = [];
+  const lines = String(lrcText || '').split(/\r?\n/);
+  const tagRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+  for (const rawLine of lines) {
+    const times = [];
+    let m;
+    tagRe.lastIndex = 0;
+    while ((m = tagRe.exec(rawLine)) !== null) {
+      const mins = parseInt(m[1], 10) || 0;
+      const secs = parseInt(m[2], 10) || 0;
+      const fracRaw = m[3] || '0';
+      const frac = parseInt(fracRaw, 10) / Math.pow(10, fracRaw.length);
+      times.push(mins * 60 + secs + frac);
+    }
+    const text = rawLine.replace(tagRe, '').trim();
+    if (times.length && text) {
+      times.forEach(tSec => out.push({ time: tSec, text }));
+    }
+  }
+  out.sort((a, b) => a.time - b.time);
+  return out;
+}
+
+function toggleAudioLyrics(forceState) {
+  const deck = document.getElementById('studioHeroDeck');
+  const btn = document.getElementById('lyricsToggleBtn');
+  if (!deck) return;
+  const nextOpen = typeof forceState === 'boolean' ? forceState : !gLyricsState.open;
+  gLyricsState.open = nextOpen;
+  deck.classList.toggle('lyrics-open', nextOpen);
+  btn?.classList.toggle('active', nextOpen);
+  if (nextOpen) {
+    loadLyricsForCurrentTrack('', false);
+  } else if (!gSilkViz.playing) {
+    _paintVinylRestingOnce();
+  }
+}
+window.toggleAudioLyrics = toggleAudioLyrics;
+
+function toggleLyricsRefineSearch(forceOpen) {
+  const row = document.getElementById('lyricsSearchRow');
+  const inp = document.getElementById('lyricsCustomQueryInp');
+  if (!row) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : !row.classList.contains('open');
+  row.classList.toggle('open', open);
+  if (open && inp) {
+    if (!inp.value.trim()) {
+      const tr = gPlaylist[gCurrentTrackIndex];
+      inp.value = tr ? formatCleanTrackTitle(tr.title || '') : '';
+    }
+    setTimeout(() => { inp.focus(); inp.select(); }, 40);
+  }
+}
+window.toggleLyricsRefineSearch = toggleLyricsRefineSearch;
+
+function submitLyricsCustomSearch() {
+  const inp = document.getElementById('lyricsCustomQueryInp');
+  const q = (inp?.value || '').trim();
+  if (!q) return;
+  loadLyricsForCurrentTrack(q, true);
+}
+window.submitLyricsCustomSearch = submitLyricsCustomSearch;
+
+function onAudioTrackChangedForLyrics() {
+  gLyricsState.trackKey = '';
+  gLyricsState.syncedLines = [];
+  gLyricsState.activeIdx = -1;
+  gLyricsState.plainText = '';
+  const searchRow = document.getElementById('lyricsSearchRow');
+  if (searchRow) searchRow.classList.remove('open');
+  const inp = document.getElementById('lyricsCustomQueryInp');
+  if (inp) inp.value = '';
+  if (gLyricsState.open) {
+    loadLyricsForCurrentTrack('', false);
+  }
+}
+window.onAudioTrackChangedForLyrics = onAudioTrackChangedForLyrics;
+
+function _renderLyricsLoading() {
+  const body = document.getElementById('lyricsScrollBody');
+  const badge = document.getElementById('lyricsModeBadge');
+  const src = document.getElementById('lyricsSourceTag');
+  if (badge) badge.textContent = 'جارٍ البحث...';
+  if (src) src.textContent = '';
+  if (!body) return;
+  body.innerHTML = `
+    <div class="lyrics-state-box">
+      <div class="lyrics-shimmer-lines">
+        <div class="lyrics-shimmer-bar" style="width:76%;"></div>
+        <div class="lyrics-shimmer-bar" style="width:94%;"></div>
+        <div class="lyrics-shimmer-bar" style="width:64%;"></div>
+        <div class="lyrics-shimmer-bar" style="width:84%;"></div>
+      </div>
+      <span>جارٍ جلب كلمات الأغنية...</span>
+    </div>`;
+}
+
+function _renderLyricsResult(data, fallbackQuery) {
+  const body = document.getElementById('lyricsScrollBody');
+  const badge = document.getElementById('lyricsModeBadge');
+  const src = document.getElementById('lyricsSourceTag');
+  if (!body) return;
+
+  if (!data || !data.found) {
+    gLyricsState.syncedLines = [];
+    gLyricsState.activeIdx = -1;
+    if (badge) badge.textContent = 'كلمات الأغنية';
+    if (src) src.textContent = '';
+    const msg = data?.message || 'لم يتم العثور على كلمات مطابقة لهذه الأغنية.';
+    body.innerHTML = `
+      <div class="lyrics-state-box">
+        <i class="fas fa-music" style="font-size:1.35rem; opacity:0.35;"></i>
+        <span>${escapeHtml(msg)}</span>
+        <button type="button" class="lyrics-mini-btn" onclick="toggleLyricsRefineSearch(true)">
+          <i class="fas fa-magnifying-glass"></i>
+          <span>تعديل الاسم والبحث مجدداً</span>
+        </button>
+      </div>`;
+    const inp = document.getElementById('lyricsCustomQueryInp');
+    if (inp && !inp.value.trim()) inp.value = data?.query_used || fallbackQuery || '';
+    return;
+  }
+
+  const parsed = data.synced_lyrics ? _parseSyncedLrc(data.synced_lyrics) : [];
+  if (parsed.length > 0) {
+    gLyricsState.syncedLines = parsed;
+    gLyricsState.activeIdx = -1;
+    if (badge) badge.textContent = 'كلمات متزامنة';
+    if (src) src.textContent = data.source || 'LRCLIB';
+    body.innerHTML = '';
+    parsed.forEach((line, idx) => {
+      const el = document.createElement('div');
+      el.className = 'lyric-line synced';
+      el.dataset.lrcIdx = String(idx);
+      el.textContent = line.text;
+      el.title = `انتقال إلى ${formatTime(line.time)}`;
+      el.onclick = () => {
+        if (gAudio && Number.isFinite(line.time)) {
+          gAudio.currentTime = line.time;
+          if (gAudio.paused) gAudio.play().catch(() => {});
+          syncActiveLyricLine(line.time, true);
+        }
+      };
+      body.appendChild(el);
+    });
+    syncActiveLyricLine(gAudio?.currentTime || 0, true);
+    return;
+  }
+
+  gLyricsState.syncedLines = [];
+  gLyricsState.activeIdx = -1;
+  if (badge) badge.textContent = 'كلمات الأغنية';
+  if (src) src.textContent = data.source || '';
+  const plainLines = String(data.plain_lyrics || '').split(/\r?\n/);
+  body.innerHTML = '';
+  plainLines.forEach(txt => {
+    const clean = txt.trim();
+    if (!clean) {
+      const gap = document.createElement('div');
+      gap.style.height = '8px';
+      body.appendChild(gap);
+      return;
+    }
+    const el = document.createElement('div');
+    el.className = 'lyric-line plain';
+    el.textContent = clean;
+    body.appendChild(el);
+  });
+  body.scrollTop = 0;
+}
+
+function syncActiveLyricLine(currentSec, forceScroll = false) {
+  if (!gLyricsState.open || !gLyricsState.syncedLines.length) return;
+  const lines = gLyricsState.syncedLines;
+  let idx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].time <= currentSec + 0.18) idx = i;
+    else break;
+  }
+  if (idx === gLyricsState.activeIdx && !forceScroll) return;
+  gLyricsState.activeIdx = idx;
+  const body = document.getElementById('lyricsScrollBody');
+  if (!body) return;
+  const nodes = body.querySelectorAll('.lyric-line.synced');
+  nodes.forEach((el, i) => {
+    el.classList.toggle('active-line', i === idx);
+    el.classList.toggle('past-line', idx >= 0 && i < idx);
+  });
+  if (idx >= 0 && nodes[idx]) {
+    const bodyRect = body.getBoundingClientRect();
+    const elRect = nodes[idx].getBoundingClientRect();
+    const targetTop = body.scrollTop + (elRect.top - bodyRect.top) - (body.clientHeight / 2) + (elRect.height / 2);
+    body.scrollTo({ top: Math.max(0, targetTop), behavior: forceScroll ? 'auto' : 'smooth' });
+  }
+}
+window.syncActiveLyricLine = syncActiveLyricLine;
+
+async function loadLyricsForCurrentTrack(customQuery = '', forceRefresh = false) {
+  const track = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex]) ? gPlaylist[gCurrentTrackIndex] : null;
+  const rawTitle = track ? (track.title || '') : '';
+  const cleanTitle = formatCleanTrackTitle(rawTitle);
+  const artist = track ? (track.uploader || '') : '';
+  const filepath = track ? (track.filepath || '') : '';
+  const duration = (gAudio && Number.isFinite(gAudio.duration) && gAudio.duration > 0) ? gAudio.duration : 0;
+
+  if (!track && !customQuery) {
+    _renderLyricsResult({ found: false, message: 'اختر أغنية من القائمة أولاً لعرض كلماتها.' }, '');
+    return;
+  }
+
+  const key = `${filepath || rawTitle}::${customQuery}`;
+  if (!forceRefresh && !customQuery && key === gLyricsState.trackKey && (gLyricsState.syncedLines.length || gLyricsState.plainText)) {
+    syncActiveLyricLine(gAudio?.currentTime || 0, true);
+    return;
+  }
+
+  const myReq = ++gLyricsState.reqId;
+  _renderLyricsLoading();
+
+  try {
+    let data = null;
+    if (window.pywebview?.api?.fetch_song_lyrics) {
+      data = await window.pywebview.api.fetch_song_lyrics(rawTitle, artist, duration, filepath, customQuery, Boolean(forceRefresh));
+    } else {
+      // Browser/preview fallback directly via LRCLIB
+      const q = customQuery || cleanTitle;
+      const resp = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
+      if (resp.ok) {
+        const arr = await resp.json();
+        const hit = Array.isArray(arr) ? arr.find(x => x && (x.syncedLyrics || x.plainLyrics)) : null;
+        if (hit) {
+          data = {
+            found: true,
+            synced: Boolean(hit.syncedLyrics),
+            synced_lyrics: hit.syncedLyrics || '',
+            plain_lyrics: hit.plainLyrics || '',
+            source: 'LRCLIB',
+            query_used: q,
+          };
+        }
+      }
+    }
+    if (myReq !== gLyricsState.reqId) return;
+    gLyricsState.trackKey = key;
+    gLyricsState.plainText = data?.plain_lyrics || '';
+    _renderLyricsResult(data, cleanTitle);
+  } catch (_) {
+    if (myReq !== gLyricsState.reqId) return;
+    _renderLyricsResult({ found: false, message: 'تعذر الاتصال بخدمة كلمات الأغاني. تأكد من اتصالك بالإنترنت.' }, cleanTitle);
+  }
+}
+window.loadLyricsForCurrentTrack = loadLyricsForCurrentTrack;
 
 function reapplyCurrentAudioMood() {
   if (gCurrentAudioMood && gCurrentAudioMood !== 'normal') {
