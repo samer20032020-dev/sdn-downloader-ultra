@@ -951,15 +951,89 @@ def _lookup_itunes_preview(term: str, user_agent: str) -> Optional[dict]:
     return None
 
 
-def search_tracks_by_lyrics(query: str, app_version: str = "1.0.153") -> dict:
-    """Search LRCLIB & iTunes for songs matching a lyric snippet, returning 30s previews & synced LRC."""
+def _norm_arabic_latin(text: str) -> str:
+    s = str(text or "").strip().lower()
+    s = re.sub(r"[\u064b-\u065f\u0670\u0640]+", "", s)
+    s = re.sub(r"[أإآ]", "ا", s)
+    s = s.replace("ة", "ه").replace("ى", "ي")
+    s = re.sub(r"[\(\[\{].*?[\)\]\}]", " ", s)
+    s = re.sub(r"\b(?:official|audio|video|single|lyric|lyrics|remix|hd|hq)\b", " ", s)
+    s = re.sub(r"[^\w\u0600-\u06ff]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _artist_tokens(artist: str) -> set:
+    s = _norm_arabic_latin(artist)
+    # Handle glued Arabic 'و' conjunction between English names (e.g., "Hamo Bikaو Omar Kamal")
+    s = re.sub(r"\b(?:feat|ft|and|with|vs|x|و)\b", " ", s)
+    s = re.sub(r"([a-z])و\b", r"\1 ", s)
+    return {w for w in s.split() if len(w) >= 2}
+
+
+def _is_same_song(a: dict, b: dict) -> bool:
+    if a.get("preview_url") and b.get("preview_url") and a["preview_url"] == b["preview_url"]:
+        return True
+    ta = _norm_arabic_latin(a.get("title", ""))
+    tb = _norm_arabic_latin(b.get("title", ""))
+    if not ta or ta != tb:
+        return False
+    tok_a = _artist_tokens(a.get("artist", ""))
+    tok_b = _artist_tokens(b.get("artist", ""))
+    if tok_a and tok_b and (tok_a & tok_b):
+        return True
+    da = int(a.get("duration") or 0)
+    db = int(b.get("duration") or 0)
+    if da > 0 and db > 0 and abs(da - db) <= 6:
+        return True
+    sa = _norm_arabic_latin(a.get("snippet", ""))
+    sb = _norm_arabic_latin(b.get("snippet", ""))
+    if sa and sb and len(sa) >= 8 and sa == sb:
+        return True
+    return False
+
+
+def _merge_best_track(existing: dict, incoming: dict) -> dict:
+    def _rank(it: dict) -> int:
+        return (
+            (4 if it.get("has_synced") else 0)
+            + (3 if it.get("preview_url") else 0)
+            + (2 if it.get("artwork") else 0)
+            + (1 if it.get("snippet") else 0)
+        )
+    winner, donor = (incoming, existing) if _rank(incoming) > _rank(existing) else (existing, incoming)
+    merged = dict(winner)
+    for k in ("synced_lyrics", "plain_lyrics", "preview_url", "artwork", "snippet", "album"):
+        if not merged.get(k) and donor.get(k):
+            merged[k] = donor[k]
+    merged["has_synced"] = bool(merged.get("synced_lyrics"))
+    if not merged.get("duration") and donor.get("duration"):
+        merged["duration"] = donor["duration"]
+    return merged
+
+
+def _dedupe_tracks(items: List[dict]) -> List[dict]:
+    unique: List[dict] = []
+    for cand in items:
+        matched_idx = -1
+        for i, prev in enumerate(unique):
+            if _is_same_song(prev, cand):
+                matched_idx = i
+                break
+        if matched_idx >= 0:
+            unique[matched_idx] = _merge_best_track(unique[matched_idx], cand)
+        else:
+            unique.append(cand)
+    return unique
+
+
+def search_tracks_by_lyrics(query: str, app_version: str = "1.0.154") -> dict:
+    """Search LRCLIB & iTunes for songs matching a lyric snippet, deduplicated with 30s previews & synced LRC."""
     q = str(query or "").strip()
     if len(q) < 2:
         return {"ok": True, "results": [], "message": "اكتب جملة أو كلمات من الأغنية للبحث"}
 
     ua = f"SDN-Downloader-Ultra/{app_version}"
     candidates: List[dict] = []
-    seen_keys = set()
 
     # 1. Search LRCLIB (matches synced & plain lyrics + titles in Arabic & English)
     try:
@@ -973,14 +1047,10 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.153") -> dict:
                 a_name = str(item.get("artistName") or "").strip()
                 if not t_name:
                     continue
-                dedup = f"{t_name.lower()}::{a_name.lower()}"
-                if dedup in seen_keys:
-                    continue
-                seen_keys.add(dedup)
                 synced = str(item.get("syncedLyrics") or "").strip()
                 plain = str(item.get("plainLyrics") or "").strip()
                 snippet = _extract_lyric_snippet(synced or plain, q)
-                candidates.append({
+                entry = {
                     "id": f"lrc_{item.get('id', len(candidates))}",
                     "title": t_name,
                     "artist": a_name or "فنان غير معروف",
@@ -994,13 +1064,14 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.153") -> dict:
                     "artwork": "",
                     "search_query": f"{a_name} - {t_name}" if a_name else t_name,
                     "source": "LRCLIB",
-                })
+                }
+                candidates = _dedupe_tracks(candidates + [entry])
                 if len(candidates) >= 7:
                     break
     except Exception:
         pass
 
-    # 2. Enrich top LRCLIB hits in parallel with iTunes 30s audio preview + high-res cover art
+    # 2. Enrich top unique LRCLIB hits in parallel with iTunes 30s audio preview + high-res cover art
     if candidates:
         def _enrich(entry: dict):
             hit = _lookup_itunes_preview(entry["search_query"], ua)
@@ -1012,15 +1083,17 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.153") -> dict:
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(_enrich, candidates[:6]))
+        # Re-dedupe after iTunes preview URLs arrive (catches identical recordings with different titles)
+        candidates = _dedupe_tracks(candidates)
 
-    # 3. Also query iTunes directly if we have fewer than 4 hits (catches trending tracks & non-LRC releases)
+    # 3. Also query iTunes directly if we have fewer than 4 unique hits
     if len(candidates) < 4:
         try:
             it_url = "https://itunes.apple.com/search?" + urllib.parse.urlencode({
                 "term": q,
                 "media": "music",
                 "entity": "song",
-                "limit": 6,
+                "limit": 8,
             })
             data = _http_json(it_url, ua, timeout=5.5)
             for item in (data or {}).get("results") or []:
@@ -1028,12 +1101,8 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.153") -> dict:
                 a_name = str(item.get("artistName") or "").strip()
                 if not t_name:
                     continue
-                dedup = f"{t_name.lower()}::{a_name.lower()}"
-                if dedup in seen_keys:
-                    continue
-                seen_keys.add(dedup)
                 art = str(item.get("artworkUrl100") or "").replace("100x100bb", "300x300bb")
-                candidates.append({
+                entry = {
                     "id": f"it_{item.get('trackId', len(candidates))}",
                     "title": t_name,
                     "artist": a_name or "فنان غير معروف",
@@ -1047,7 +1116,8 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.153") -> dict:
                     "artwork": art,
                     "search_query": f"{a_name} - {t_name}" if a_name else t_name,
                     "source": "iTunes",
-                })
+                }
+                candidates = _dedupe_tracks(candidates + [entry])
                 if len(candidates) >= 8:
                     break
         except Exception:

@@ -187,6 +187,43 @@ class TestStudioFeatures(unittest.TestCase):
         self.assertIn("على بالي", snip)
         self.assertNotIn("[00:12", snip)
 
+    def test_smart_arabic_english_track_deduplication(self):
+        raw = [
+            {
+                "id": "1", "title": "انتي معلمه", "artist": "Hamo Bikaو Omar Kamal",
+                "duration": 193, "has_synced": True, "synced_lyrics": "[00:01] x",
+                "preview_url": "", "artwork": "", "snippet": "DJ Saso",
+            },
+            {
+                "id": "2", "title": "انتي معلمة", "artist": "Omar Kamal, Hamo Bika",
+                "duration": 192, "has_synced": True, "synced_lyrics": "[00:01] x",
+                "preview_url": "https://audio.example/1.m4a", "artwork": "https://img/1.jpg", "snippet": "DJ Saso",
+            },
+            {
+                "id": "3", "title": "انتي قلبي", "artist": "Omar Kamal, Shaimaa El Maghraby",
+                "duration": 192, "has_synced": True, "synced_lyrics": "[00:01] y",
+                "preview_url": "https://audio.example/2.m4a", "artwork": "https://img/2.jpg", "snippet": "ما تيجي",
+            },
+            {
+                "id": "4", "title": "انتي قلبي", "artist": "Omar Kamal",
+                "duration": 192, "has_synced": False, "synced_lyrics": "",
+                "preview_url": "", "artwork": "", "snippet": "ما تيجي",
+            },
+            {
+                "id": "5", "title": "انتي الونس", "artist": "ليل المحمدي",
+                "duration": 229, "has_synced": True, "synced_lyrics": "[00:01] z",
+                "preview_url": "", "artwork": "", "snippet": "سلفيني",
+            },
+        ]
+        deduped = studio_features._dedupe_tracks(raw)
+        self.assertEqual(len(deduped), 3)
+        titles = [studio_features._norm_arabic_latin(x["title"]) for x in deduped]
+        self.assertEqual(titles, ["انتي معلمه", "انتي قلبي", "انتي الونس"])
+        # Winner merges best synced lyrics + preview URL + cover art
+        self.assertEqual(deduped[0]["preview_url"], "https://audio.example/1.m4a")
+        self.assertTrue(deduped[0]["has_synced"])
+        self.assertEqual(deduped[1]["artwork"], "https://img/2.jpg")
+
     def test_desktop_and_mobile_ui_contracts(self):
         root = Path(__file__).resolve().parent.parent
         pc_html = (root / "ui" / "index.html").read_text(encoding="utf-8")
