@@ -2542,38 +2542,56 @@ body.light-theme .studio-hero-deck {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 .silk-top-start {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(148, 163, 184, 0.09);
+  min-width: 0;
+}
+body.light-theme .silk-top-start {
+  background: rgba(15, 23, 42, 0.028);
+  border-color: rgba(15, 23, 42, 0.065);
 }
 .silk-state-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   font-weight: 700;
   color: var(--text-sub);
-  letter-spacing: 0.1px;
+  white-space: nowrap;
 }
 .silk-state-dot {
-  width: 6.5px;
-  height: 6.5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--muted);
-  opacity: 0.55;
+  opacity: 0.50;
   transition: background 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease;
 }
 .studio-hero-deck.is-playing .silk-state-dot {
   background: var(--primary-bright);
   opacity: 1;
-  box-shadow: 0 0 9px rgba(96, 165, 250, 0.72);
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.68);
 }
 body.light-theme .studio-hero-deck.is-playing .silk-state-dot {
   background: var(--primary);
 }
+.silk-top-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.35);
+  flex-shrink: 0;
+}
+body.light-theme .silk-top-sep { background: rgba(15, 23, 42, 0.22); }
 .silk-top-badges {
   display: inline-flex;
   align-items: center;
@@ -2583,27 +2601,20 @@ body.light-theme .studio-hero-deck.is-playing .silk-state-dot {
 .silk-idx-txt {
   font-family: 'Outfit', monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.71rem;
+  font-weight: 600;
   color: var(--muted);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.08);
 }
-body.light-theme .silk-idx-txt { background: rgba(15, 23, 42, 0.05); }
 .now-playing-fmt {
   display: none;
   font-family: 'Outfit', monospace;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.5px;
-  padding: 2.5px 8px;
-  border-radius: 999px;
-  background: rgba(59, 130, 246, 0.15);
   color: var(--primary-bright);
+  opacity: 0.88;
 }
 body.light-theme .now-playing-fmt {
-  background: rgba(37, 99, 235, 0.09);
   color: var(--primary);
 }
 
@@ -2969,48 +2980,42 @@ body.light-theme .lyric-line.active-line {
   100% { background-position: -200% 0; }
 }
 
-/* Small Square Top Layout Switcher Button (Centered <-> Classic Split) */
+/* Small Top Layout Switcher Button (Centered <-> Classic Split) */
 .layout-switch-sq {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--text-sub);
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 .layout-switch-sq:hover {
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(96, 165, 250, 0.36);
+  background: rgba(255, 255, 255, 0.075);
   color: var(--text-main);
-  transform: translateY(-1px);
 }
 .layout-switch-sq:active { transform: scale(0.92); }
 .layout-switch-sq.is-split {
   background: rgba(59, 130, 246, 0.18);
-  border-color: rgba(96, 165, 250, 0.40);
   color: var(--primary-bright);
 }
-body.light-theme .layout-switch-sq {
-  background: #FFFFFF;
-  border-color: rgba(15, 23, 42, 0.11);
-  color: var(--text-sub);
+body.light-theme .layout-switch-sq:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-main);
 }
-body.light-theme .layout-switch-sq:hover,
 body.light-theme .layout-switch-sq.is-split {
-  background: rgba(37, 99, 235, 0.09);
-  border-color: rgba(37, 99, 235, 0.30);
+  background: rgba(37, 99, 235, 0.11);
   color: var(--primary);
 }
 .layout-switch-sq svg {
-  width: 15px;
-  height: 15px;
+  width: 14.5px;
+  height: 14.5px;
   display: block;
 }
 
@@ -3041,17 +3046,24 @@ body.light-theme .layout-switch-sq.is-split {
   gap: 6px;
   flex-wrap: nowrap;
 }
-.music-panel.layout-split .silk-util-bar .sleep-timer-row span,
-.music-panel.layout-split .silk-util-bar .deck-util-btn span,
-.music-panel.layout-split .silk-util-sep {
-  display: none;
+.music-panel.layout-split .silk-top-start {
+  height: 30px;
+  padding: 0 11px;
+  gap: 7px;
+}
+.music-panel.layout-split .silk-util-bar {
+  height: 30px;
+  padding: 0 2.5px;
 }
 .music-panel.layout-split .sleep-timer-row,
-.music-panel.layout-split .deck-util-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 8px;
+.music-panel.layout-split .deck-util-btn,
+.music-panel.layout-split .layout-switch-sq {
+  width: 24px;
+  height: 24px;
+}
+.music-panel.layout-split .sleep-timer-row.active {
+  width: auto;
+  padding: 0 8px;
 }
 .music-panel.layout-split .studio-hero-main {
   gap: 9px;
@@ -3414,39 +3426,56 @@ body.light-theme .mood-pill.active {
 .silk-util-bar {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  height: 34px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(148, 163, 184, 0.09);
+  flex-shrink: 0;
 }
-.silk-util-sep {
-  width: 1px;
-  height: 13px;
-  background: rgba(148, 163, 184, 0.16);
+body.light-theme .silk-util-bar {
+  background: rgba(15, 23, 42, 0.028);
+  border-color: rgba(15, 23, 42, 0.065);
 }
 .sleep-timer-row,
 .deck-util-btn {
-  height: 28px;
-  padding: 0 10px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
   border-radius: 999px;
-  border: 1px solid transparent;
+  border: none;
   background: transparent;
-  color: var(--text-sub);
-  font-size: 0.73rem;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease, padding 0.16s ease;
 }
 .sleep-timer-row:hover,
-.deck-util-btn:hover { background: rgba(255, 255, 255, 0.055); color: var(--text-main); border-color: rgba(148, 163, 184, 0.12); }
+.deck-util-btn:hover { background: rgba(255, 255, 255, 0.075); color: var(--text-main); }
+.sleep-timer-row:active,
+.deck-util-btn:active { transform: scale(0.92); }
 body.light-theme .sleep-timer-row:hover,
-body.light-theme .deck-util-btn:hover { background: rgba(15, 23, 42, 0.05); border-color: rgba(15, 23, 42, 0.08); }
-.sleep-timer-row.active { background: var(--primary-soft); color: var(--primary-bright); border-color: rgba(59, 130, 246, 0.24); }
-body.light-theme .sleep-timer-row.active { color: var(--primary); }
+body.light-theme .deck-util-btn:hover { background: rgba(15, 23, 42, 0.06); color: var(--text-main); }
+.sleep-timer-row.active {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.18);
+  color: var(--primary-bright);
+  font-family: 'Outfit', monospace;
+  font-size: 0.69rem;
+}
+body.light-theme .sleep-timer-row.active {
+  background: rgba(37, 99, 235, 0.11);
+  color: var(--primary);
+}
 
 /* LOWER ZONE: Flowing Full-Width Serene Track Library */
 .studio-library-panel {
@@ -4532,7 +4561,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.150</span>
+          <span id="updateHeaderTxt">v1.0.151</span>
         </button>
       </div>
     </header>
@@ -4929,7 +4958,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.150</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.151</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5046,6 +5075,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                   <span class="silk-state-dot" aria-hidden="true"></span>
                   <span id="consoleStateTxt">جاهز للاستماع</span>
                 </div>
+                <span class="silk-top-sep" aria-hidden="true"></span>
                 <div class="silk-top-badges">
                   <span id="consoleTrackIndex" class="silk-idx-txt">00 / 00</span>
                   <span id="playerFormatBadge" class="now-playing-fmt">MP3</span>
@@ -5053,16 +5083,12 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 </div>
               </div>
               <div class="silk-util-bar">
-                <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()" title="مؤقت النوم">
+                <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()" title="مؤقت النوم: إيقاف" aria-label="مؤقت النوم">
                   <i class="fas fa-moon"></i>
-                  <span>مؤقت النوم: إيقاف</span>
                 </button>
-                <span class="silk-util-sep" aria-hidden="true"></span>
-                <button type="button" id="musicFolderBadge" class="deck-util-btn" onclick="openDownloadFolder('')" title="مجلد الصوتيات">
+                <button type="button" id="musicFolderBadge" class="deck-util-btn" onclick="openDownloadFolder('')" title="فتح مجلد الصوتيات" aria-label="فتح مجلد الصوتيات">
                   <i class="fas fa-folder-open"></i>
-                  <span>مجلد الصوتيات</span>
                 </button>
-                <span class="silk-util-sep" aria-hidden="true"></span>
                 <button type="button" id="audioLayoutToggleBtn" class="layout-switch-sq" onclick="toggleAudioPlayerLayout()" title="تبديل تصميم المشغّل (عمودي / جانبي)" aria-label="تبديل تصميم المشغّل">
                   <svg id="audioLayoutIconSvg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="2" y="2" width="12" height="12" rx="2.5"></rect>
@@ -6345,9 +6371,7 @@ async function refreshAudioPlaylist(force = false) {
       }
       const badge = document.getElementById('musicFolderBadge');
       if (badge && res?.folder) {
-        const folderName = res.folder.split(/[\\/]/).pop() || res.folder;
-        badge.innerHTML = `<i class="fas fa-folder-open"></i><span>${escapeHtml(folderName)}</span>`;
-        badge.title = res.folder;
+        badge.title = `فتح مجلد الصوتيات: ${res.folder}`;
       }
       gLastAudioScanAt = Date.now();
       renderPlaylistUI();
@@ -6407,9 +6431,7 @@ function onScanMusicFolder() {
         renderPlaylistUI();
         const badge = document.getElementById('musicFolderBadge');
         if (badge && res.folder) {
-          const folderName = res.folder.split(/[\\/]/).pop() || res.folder;
-          badge.innerHTML = `<i class="fas fa-folder-open"></i><span>${escapeHtml(folderName)}</span>`;
-          badge.title = res.folder;
+          badge.title = `فتح مجلد الصوتيات: ${res.folder}`;
         }
         toast(res.tracks.length > 0 ? `تم العثور على ${res.tracks.length} ملف صوتي` : 'لا توجد ملفات صوتية في مجلد التنزيلات', res.tracks.length > 0 ? 'success' : 'info');
       }
@@ -8852,7 +8874,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.150';
+let CURRENT_VERSION = '1.0.151';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -10644,7 +10666,11 @@ function cycleSleepTimer() {
 
   if (!mins) {
     gSleepTimerEnd = 0;
-    if (btn) { btn.classList.remove('active'); btn.innerHTML = '<i class="fas fa-moon"></i> <span>مؤقت النوم</span>'; }
+    if (btn) {
+      btn.classList.remove('active');
+      btn.innerHTML = '<i class="fas fa-moon"></i>';
+      btn.title = 'مؤقت النوم: إيقاف';
+    }
     toast('تم إيقاف مؤقت النوم', 'info');
     return;
   }
@@ -10667,7 +10693,11 @@ function cycleSleepTimer() {
         const sl = document.getElementById('volumeSlider');
         if (sl) sl.value = baseVol;
       }
-      if (btn) { btn.classList.remove('active'); btn.innerHTML = '<i class="fas fa-moon"></i> <span>مؤقت النوم</span>'; }
+      if (btn) {
+        btn.classList.remove('active');
+        btn.innerHTML = '<i class="fas fa-moon"></i>';
+        btn.title = 'مؤقت النوم: إيقاف';
+      }
       toast('انتهى مؤقت النوم وتم إيقاف الصوت', 'info');
       return;
     }
@@ -10676,7 +10706,11 @@ function cycleSleepTimer() {
     }
     const m = Math.floor(remMs / 60000);
     const s = Math.floor((remMs % 60000) / 1000);
-    if (btn) btn.innerHTML = `<i class="fas fa-moon"></i> <span>${m}:${String(s).padStart(2, '0')}</span>`;
+    if (btn) {
+      const remLabel = `${m}:${String(s).padStart(2, '0')}`;
+      btn.innerHTML = `<i class="fas fa-moon"></i><span>${remLabel}</span>`;
+      btn.title = `مؤقت النوم: يتبقى ${remLabel}`;
+    }
   };
   tick();
   gSleepTimerInterval = setInterval(tick, 1000);
