@@ -957,57 +957,94 @@ def _norm_arabic_latin(text: str) -> str:
     s = re.sub(r"[أإآ]", "ا", s)
     s = s.replace("ة", "ه").replace("ى", "ي")
     s = re.sub(r"[\(\[\{].*?[\)\]\}]", " ", s)
-    s = re.sub(r"\b(?:official|audio|video|single|lyric|lyrics|remix|hd|hq)\b", " ", s)
+    s = re.sub(
+        r"\b(?:official|audio|video|clip|single|lyric|lyrics|remix|hd|hq|4k|mp3|feat|ft|music|full|"
+        r"اغنيه|اغنية|مهرجان|فيديو|كليب|كلمات|حصريا|الاصليه|الأصلية|بدون|موسيقى|موال)\b",
+        " ",
+        s,
+    )
     s = re.sub(r"[^\w\u0600-\u06ff]+", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
+def _core_title_key(title: str) -> str:
+    """Normalize a song title down to its primary part before '|' or ' - ' for accurate cross-source dedup."""
+    raw = str(title or "").split("|")[0]
+    norm = _norm_arabic_latin(raw)
+    return norm
+
+
 def _artist_tokens(artist: str) -> set:
     s = _norm_arabic_latin(artist)
-    # Handle glued Arabic 'و' conjunction between English names (e.g., "Hamo Bikaو Omar Kamal")
-    s = re.sub(r"\b(?:feat|ft|and|with|vs|x|و)\b", " ", s)
+    s = re.sub(r"\b(?:feat|ft|and|with|vs|x|و|topic|vevo|official|channel)\b", " ", s)
     s = re.sub(r"([a-z])و\b", r"\1 ", s)
     return {w for w in s.split() if len(w) >= 2}
 
 
 def _is_same_song(a: dict, b: dict) -> bool:
+    if a.get("video_id") and b.get("video_id") and a["video_id"] == b["video_id"]:
+        return True
     if a.get("preview_url") and b.get("preview_url") and a["preview_url"] == b["preview_url"]:
         return True
-    ta = _norm_arabic_latin(a.get("title", ""))
-    tb = _norm_arabic_latin(b.get("title", ""))
-    if not ta or ta != tb:
+
+    ta = _core_title_key(a.get("title", ""))
+    tb = _core_title_key(b.get("title", ""))
+    if not ta or not tb:
         return False
-    tok_a = _artist_tokens(a.get("artist", ""))
-    tok_b = _artist_tokens(b.get("artist", ""))
-    if tok_a and tok_b and (tok_a & tok_b):
-        return True
+
     da = int(a.get("duration") or 0)
     db = int(b.get("duration") or 0)
-    if da > 0 and db > 0 and abs(da - db) <= 6:
+    close_dur = (da > 0 and db > 0 and abs(da - db) <= 7)
+
+    exact_title = (ta == tb)
+    # Catch prefix/subset titles like "عدت الايام خدتني" vs "عدت الايام خدتني موال حزين"
+    shorter, longer = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    subset_title = (len(shorter) >= 7 and shorter in longer)
+
+    if not exact_title and not subset_title:
+        return False
+
+    tok_a = _artist_tokens(a.get("artist", ""))
+    tok_b = _artist_tokens(b.get("artist", ""))
+    shared_artist = bool(tok_a and tok_b and (tok_a & tok_b))
+
+    if exact_title:
+        # Exact normalized title + either overlapping artist OR close duration (handles Arabic vs English artist spelling!)
+        if shared_artist or close_dur:
+            return True
+        sa = _norm_arabic_latin(a.get("snippet", ""))
+        sb = _norm_arabic_latin(b.get("snippet", ""))
+        if sa and sb and len(sa) >= 6 and (sa == sb or sa in sb or sb in sa):
+            return True
+        # Same exact title when one source has generic/empty artist
+        if not tok_a or not tok_b:
+            return True
+    elif subset_title and (close_dur or shared_artist):
         return True
-    sa = _norm_arabic_latin(a.get("snippet", ""))
-    sb = _norm_arabic_latin(b.get("snippet", ""))
-    if sa and sb and len(sa) >= 8 and sa == sb:
-        return True
+
     return False
 
 
 def _merge_best_track(existing: dict, incoming: dict) -> dict:
     def _rank(it: dict) -> int:
         return (
-            (4 if it.get("has_synced") else 0)
-            + (3 if it.get("preview_url") else 0)
+            (5 if it.get("has_synced") else 0)
+            + (4 if it.get("preview_url") else 0)
+            + (3 if it.get("youtube_url") else 0)
             + (2 if it.get("artwork") else 0)
             + (1 if it.get("snippet") else 0)
         )
     winner, donor = (incoming, existing) if _rank(incoming) > _rank(existing) else (existing, incoming)
     merged = dict(winner)
-    for k in ("synced_lyrics", "plain_lyrics", "preview_url", "artwork", "snippet", "album"):
+    for k in ("synced_lyrics", "plain_lyrics", "preview_url", "youtube_url", "video_id", "artwork", "snippet", "album", "views_label"):
         if not merged.get(k) and donor.get(k):
             merged[k] = donor[k]
     merged["has_synced"] = bool(merged.get("synced_lyrics"))
     if not merged.get("duration") and donor.get("duration"):
         merged["duration"] = donor["duration"]
+    # Prefer cleaner Arabic/non-glued artist name when donor has cleaner punctuation
+    if "و" in str(merged.get("artist", "")) and re.search(r"[A-Za-z]و", str(merged.get("artist", ""))) and donor.get("artist"):
+        merged["artist"] = donor["artist"]
     return merged
 
 
@@ -1026,19 +1063,167 @@ def _dedupe_tracks(items: List[dict]) -> List[dict]:
     return unique
 
 
-def search_tracks_by_lyrics(query: str, app_version: str = "1.0.154") -> dict:
-    """Search LRCLIB & iTunes for songs matching a lyric snippet, deduplicated with 30s previews & synced LRC."""
-    q = str(query or "").strip()
-    if len(q) < 2:
-        return {"ok": True, "results": [], "message": "اكتب جملة أو كلمات من الأغنية للبحث"}
-
-    ua = f"SDN-Downloader-Ultra/{app_version}"
-    candidates: List[dict] = []
-
-    # 1. Search LRCLIB (matches synced & plain lyrics + titles in Arabic & English)
+def _fmt_views(count) -> str:
     try:
-        lrc_url = "https://lrclib.net/api/search?" + urllib.parse.urlencode({"q": q})
-        items = _http_json(lrc_url, ua, timeout=6.5)
+        n = int(count or 0)
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0:
+        return ""
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M مشاهدة"
+    if n >= 1_000:
+        return f"{n // 1_000}K مشاهدة"
+    return f"{n} مشاهدة"
+
+
+def _search_youtube_fast(query: str, max_results: int = 16) -> List[dict]:
+    """Fast flat YouTube search via yt-dlp (~1.2s) so rare Arabic classics & full artist catalogs always appear."""
+    results: List[dict] = []
+    try:
+        import yt_dlp
+        opts = {
+            "extract_flat": "in_playlist",
+            "skip_download": True,
+            "quiet": True,
+            "no_warnings": True,
+            "socket_timeout": 8,
+            "ignoreerrors": True,
+        }
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(f"ytsearch{max_results}:{query}", download=False)
+        entries = (info or {}).get("entries") or []
+        for ent in entries:
+            if not isinstance(ent, dict):
+                continue
+            vid = str(ent.get("id") or "").strip()
+            title = str(ent.get("title") or "").strip()
+            if not vid or not title:
+                continue
+            dur = int(round(float(ent.get("duration") or 0)))
+            # Skip ultra-long podcasts/livestreams (>20 min) or empty shorts (<25s)
+            if dur > 1200 or (0 < dur < 25):
+                continue
+            artist = str(ent.get("channel") or ent.get("uploader") or "YouTube").strip()
+            artist = re.sub(r"\s*-\s*Topic$", "", artist, flags=re.IGNORECASE).strip()
+            thumb = ""
+            thumbs = ent.get("thumbnails")
+            if isinstance(thumbs, list) and thumbs:
+                thumb = str(thumbs[-1].get("url") or "")
+            if not thumb:
+                thumb = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+            views_lbl = _fmt_views(ent.get("view_count"))
+            yt_url = f"https://www.youtube.com/watch?v={vid}"
+            results.append({
+                "id": f"yt_{vid}",
+                "video_id": vid,
+                "youtube_url": yt_url,
+                "title": title,
+                "artist": artist or "YouTube",
+                "album": "",
+                "duration": dur,
+                "snippet": views_lbl,
+                "views_label": views_lbl,
+                "synced_lyrics": "",
+                "plain_lyrics": "",
+                "has_synced": False,
+                "preview_url": "",
+                "artwork": thumb,
+                "search_query": title,
+                "source": "YouTube",
+            })
+    except Exception:
+        pass
+    return results
+
+
+def _search_itunes_catalog(query: str, mode: str, user_agent: str, limit: int = 35) -> List[dict]:
+    """Fetch iTunes songs (and full artist discography via official Artist ID lookup in artist mode)."""
+    out: List[dict] = []
+
+    def _parse_song(item: dict) -> Optional[dict]:
+        if item.get("wrapperType") not in (None, "track") or item.get("kind") not in (None, "song"):
+            return None
+        t_name = str(item.get("trackName") or "").strip()
+        a_name = str(item.get("artistName") or "").strip()
+        if not t_name:
+            return None
+        art = str(item.get("artworkUrl100") or "").replace("100x100bb", "300x300bb")
+        return {
+            "id": f"it_{item.get('trackId', len(out))}",
+            "video_id": "",
+            "youtube_url": "",
+            "title": t_name,
+            "artist": a_name or "فنان غير معروف",
+            "album": str(item.get("collectionName") or "").strip(),
+            "duration": int(round(float(item.get("trackTimeMillis") or 0) / 1000.0)),
+            "snippet": str(item.get("collectionName") or ""),
+            "views_label": "",
+            "synced_lyrics": "",
+            "plain_lyrics": "",
+            "has_synced": False,
+            "preview_url": str(item.get("previewUrl") or ""),
+            "artwork": art,
+            "search_query": f"{a_name} - {t_name}" if a_name else t_name,
+            "source": "iTunes",
+        }
+
+    # In artist mode (or when query looks like an artist name), look up official Artist ID for complete discography!
+    if mode == "artist":
+        try:
+            a_url = "https://itunes.apple.com/search?" + urllib.parse.urlencode({
+                "term": query,
+                "media": "music",
+                "entity": "musicArtist",
+                "limit": 3,
+            })
+            a_data = _http_json(a_url, user_agent, timeout=5.5)
+            q_norm = _norm_arabic_latin(query)
+            best_artist_id = None
+            for a_item in (a_data or {}).get("results") or []:
+                aid = a_item.get("artistId")
+                aname = _norm_arabic_latin(a_item.get("artistName", ""))
+                if aid and (q_norm in aname or aname in q_norm or best_artist_id is None):
+                    best_artist_id = aid
+                    if q_norm in aname or aname in q_norm:
+                        break
+            if best_artist_id:
+                lk_url = "https://itunes.apple.com/lookup?" + urllib.parse.urlencode({
+                    "id": best_artist_id,
+                    "entity": "song",
+                    "limit": min(80, max(40, limit)),
+                })
+                lk_data = _http_json(lk_url, user_agent, timeout=6.5)
+                for item in (lk_data or {}).get("results") or []:
+                    parsed = _parse_song(item)
+                    if parsed:
+                        out.append(parsed)
+        except Exception:
+            pass
+
+    # Standard iTunes song search (fills in Arabic transliterations, singles, or general mode)
+    try:
+        it_url = "https://itunes.apple.com/search?" + urllib.parse.urlencode({
+            "term": query,
+            "media": "music",
+            "entity": "song",
+            "limit": min(50, max(20, limit)),
+        })
+        data = _http_json(it_url, user_agent, timeout=5.5)
+        for item in (data or {}).get("results") or []:
+            parsed = _parse_song(item)
+            if parsed:
+                out.append(parsed)
+    except Exception:
+        pass
+    return out
+
+
+def _search_lrclib_tracks(query: str, user_agent: str, limit: int = 16) -> List[dict]:
+    out: List[dict] = []
+    try:
+        lrc_url = "https://lrclib.net/api/search?" + urllib.parse.urlencode({"q": query})
+        items = _http_json(lrc_url, user_agent, timeout=6.0)
         if isinstance(items, list):
             for item in items:
                 if not isinstance(item, dict):
@@ -1049,14 +1234,17 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.154") -> dict:
                     continue
                 synced = str(item.get("syncedLyrics") or "").strip()
                 plain = str(item.get("plainLyrics") or "").strip()
-                snippet = _extract_lyric_snippet(synced or plain, q)
-                entry = {
-                    "id": f"lrc_{item.get('id', len(candidates))}",
+                snippet = _extract_lyric_snippet(synced or plain, query)
+                out.append({
+                    "id": f"lrc_{item.get('id', len(out))}",
+                    "video_id": "",
+                    "youtube_url": "",
                     "title": t_name,
                     "artist": a_name or "فنان غير معروف",
                     "album": str(item.get("albumName") or "").strip(),
                     "duration": int(round(float(item.get("duration") or 0))),
                     "snippet": snippet,
+                    "views_label": "",
                     "synced_lyrics": synced,
                     "plain_lyrics": plain,
                     "has_synced": bool(synced),
@@ -1064,68 +1252,150 @@ def search_tracks_by_lyrics(query: str, app_version: str = "1.0.154") -> dict:
                     "artwork": "",
                     "search_query": f"{a_name} - {t_name}" if a_name else t_name,
                     "source": "LRCLIB",
-                }
-                candidates = _dedupe_tracks(candidates + [entry])
-                if len(candidates) >= 7:
+                })
+                if len(out) >= limit:
                     break
     except Exception:
         pass
+    return out
 
-    # 2. Enrich top unique LRCLIB hits in parallel with iTunes 30s audio preview + high-res cover art
-    if candidates:
+
+def resolve_youtube_preview_url(youtube_url: str) -> dict:
+    """Resolve a direct playable audio stream URL for a YouTube track on demand for live preview."""
+    url = str(youtube_url or "").strip()
+    if not url or not re.match(r"^https?://", url, flags=re.IGNORECASE):
+        return {"ok": False, "error": "رابط غير صالح"}
+    try:
+        import yt_dlp
+        opts = {
+            "format": "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best",
+            "noplaylist": True,
+            "quiet": True,
+            "no_warnings": True,
+            "skip_download": True,
+            "socket_timeout": 10,
+        }
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+        stream_url = str((info or {}).get("url") or "").strip()
+        if not stream_url:
+            return {"ok": False, "error": "تعذر جلب رابط المعاينة الصوتية"}
+        return {"ok": True, "preview_url": stream_url}
+    except Exception as e:
+        return {"ok": False, "error": f"تعذر تجهيز المعاينة: {e}"}
+
+
+def search_tracks_by_lyrics(query: str, app_version: str = "1.0.156", mode: str = "all", limit: int = 35) -> dict:
+    """Triple-source parallel search (LRCLIB + iTunes Catalog + YouTube Fast Search) with strict deduplication."""
+    q = str(query or "").strip()
+    if len(q) < 2:
+        return {"ok": True, "results": [], "message": "اكتب اسم أغنية أو جملة منها أو اسم الفنان للبحث"}
+
+    search_mode = "artist" if str(mode or "").strip().lower() == "artist" else "all"
+    max_cap = max(10, min(60, int(limit or (55 if search_mode == "artist" else 30))))
+    ua = f"SDN-Downloader-Ultra/{app_version}"
+
+    yt_query = f"{q} اغاني" if search_mode == "artist" else q
+    yt_count = 28 if search_mode == "artist" else 16
+    it_count = 55 if search_mode == "artist" else 22
+    lrc_count = 20 if search_mode == "artist" else 14
+
+    lrc_hits: List[dict] = []
+    it_hits: List[dict] = []
+    yt_hits: List[dict] = []
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        f_lrc = pool.submit(_search_lrclib_tracks, q, ua, lrc_count)
+        f_it = pool.submit(_search_itunes_catalog, q, search_mode, ua, it_count)
+        f_yt = pool.submit(_search_youtube_fast, yt_query, yt_count)
+        try:
+            lrc_hits = f_lrc.result(timeout=8)
+        except Exception:
+            lrc_hits = []
+        try:
+            it_hits = f_it.result(timeout=8)
+        except Exception:
+            it_hits = []
+        try:
+            yt_hits = f_yt.result(timeout=12)
+        except Exception:
+            yt_hits = []
+
+    # Merge order:
+    # - In "artist" mode: full official iTunes discography first, enriched with LRCLIB lyrics & YouTube catalog
+    # - In "all" mode: LRCLIB lyric matches + YouTube rare/popular hits + iTunes studio releases
+    if search_mode == "artist":
+        combined = _dedupe_tracks(it_hits + lrc_hits + yt_hits)
+    else:
+        # Interleave LRCLIB & YouTube so both lyric-line matches AND YouTube-only classics (e.g. موالي تيم مادو) surface at the top!
+        interleaved: List[dict] = []
+        max_len = max(len(lrc_hits), len(yt_hits), len(it_hits))
+        for i in range(max_len):
+            if i < len(lrc_hits):
+                interleaved.append(lrc_hits[i])
+            if i < len(yt_hits):
+                interleaved.append(yt_hits[i])
+            if i < len(it_hits):
+                interleaved.append(it_hits[i])
+        combined = _dedupe_tracks(interleaved)
+
+    # Enrich top few LRCLIB-only hits missing a preview/artwork via iTunes in parallel
+    need_enrich = [c for c in combined[:8] if not c.get("preview_url") and not c.get("youtube_url")]
+    if need_enrich:
         def _enrich(entry: dict):
             hit = _lookup_itunes_preview(entry["search_query"], ua)
             if hit:
                 entry["preview_url"] = hit.get("preview_url", "")
-                entry["artwork"] = hit.get("artwork", "")
+                if not entry.get("artwork"):
+                    entry["artwork"] = hit.get("artwork", "")
                 if not entry["duration"] and hit.get("duration"):
                     entry["duration"] = int(round(hit["duration"]))
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(_enrich, candidates[:6]))
-        # Re-dedupe after iTunes preview URLs arrive (catches identical recordings with different titles)
-        candidates = _dedupe_tracks(candidates)
+            list(pool.map(_enrich, need_enrich))
+        combined = _dedupe_tracks(combined)
 
-    # 3. Also query iTunes directly if we have fewer than 4 unique hits
-    if len(candidates) < 4:
-        try:
-            it_url = "https://itunes.apple.com/search?" + urllib.parse.urlencode({
-                "term": q,
-                "media": "music",
-                "entity": "song",
-                "limit": 8,
-            })
-            data = _http_json(it_url, ua, timeout=5.5)
-            for item in (data or {}).get("results") or []:
-                t_name = str(item.get("trackName") or "").strip()
-                a_name = str(item.get("artistName") or "").strip()
-                if not t_name:
-                    continue
-                art = str(item.get("artworkUrl100") or "").replace("100x100bb", "300x300bb")
-                entry = {
-                    "id": f"it_{item.get('trackId', len(candidates))}",
-                    "title": t_name,
-                    "artist": a_name or "فنان غير معروف",
-                    "album": str(item.get("collectionName") or "").strip(),
-                    "duration": int(round(float(item.get("trackTimeMillis") or 0) / 1000.0)),
-                    "snippet": str(item.get("collectionName") or ""),
-                    "synced_lyrics": "",
-                    "plain_lyrics": "",
-                    "has_synced": False,
-                    "preview_url": str(item.get("previewUrl") or ""),
-                    "artwork": art,
-                    "search_query": f"{a_name} - {t_name}" if a_name else t_name,
-                    "source": "iTunes",
-                }
-                candidates = _dedupe_tracks(candidates + [entry])
-                if len(candidates) >= 8:
-                    break
-        except Exception:
-            pass
+    # Light relevance boost: exact query match in title/artist/snippet floats cleanly upward
+    q_norm = _norm_arabic_latin(q)
+    q_words = [w for w in q_norm.split() if len(w) >= 2]
+
+    def _score_relevance(item: dict) -> float:
+        t_n = _norm_arabic_latin(item.get("title", ""))
+        a_n = _norm_arabic_latin(item.get("artist", ""))
+        s_n = _norm_arabic_latin(item.get("snippet", ""))
+        sc = 0.0
+        if search_mode == "artist":
+            if q_norm and q_norm in a_n:
+                sc += 30.0
+            elif q_words and all(w in a_n for w in q_words):
+                sc += 24.0
+            if item.get("preview_url"):
+                sc += 4.0
+            if item.get("has_synced"):
+                sc += 3.0
+        else:
+            if q_norm and (q_norm == t_n or q_norm in t_n):
+                sc += 28.0
+            elif q_words and all(w in (t_n + " " + a_n) for w in q_words):
+                sc += 20.0
+            elif q_words and any(w in s_n for w in q_words):
+                sc += 14.0
+            if item.get("has_synced"):
+                sc += 5.0
+            if item.get("preview_url"):
+                sc += 3.0
+            if item.get("youtube_url"):
+                sc += 2.0
+        return sc
+
+    combined.sort(key=_score_relevance, reverse=True)
+    final_results = combined[:max_cap]
 
     return {
         "ok": True,
         "query": q,
-        "results": candidates,
-        "message": "" if candidates else "لم نعثر على أغنية مطابقة لهذه الكلمات — جرّب جملة أخرى أو اسم الفنان.",
+        "mode": search_mode,
+        "total": len(final_results),
+        "results": final_results,
+        "message": "" if final_results else "لم نعثر على أغنية مطابقة — جرّب كلمة أخرى أو اسم الفنان.",
     }

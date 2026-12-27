@@ -214,15 +214,28 @@ class TestStudioFeatures(unittest.TestCase):
                 "duration": 229, "has_synced": True, "synced_lyrics": "[00:01] z",
                 "preview_url": "", "artwork": "", "snippet": "سلفيني",
             },
+            {
+                "id": "6", "title": "عدت الايام خدتني - موالي", "artist": "Ahmed Mashal",
+                "duration": 189, "has_synced": False, "synced_lyrics": "",
+                "preview_url": "https://audio.example/3.m4a", "artwork": "", "snippet": "موالي موال حزين",
+            },
+            {
+                "id": "7", "title": "عدت الايام خدتني - موالي", "artist": "احمد مشعل",
+                "duration": 189, "has_synced": True, "synced_lyrics": "[00:01] m",
+                "preview_url": "", "artwork": "", "snippet": "موالي موال حزين",
+            },
         ]
         deduped = studio_features._dedupe_tracks(raw)
-        self.assertEqual(len(deduped), 3)
+        self.assertEqual(len(deduped), 4)
         titles = [studio_features._norm_arabic_latin(x["title"]) for x in deduped]
-        self.assertEqual(titles, ["انتي معلمه", "انتي قلبي", "انتي الونس"])
-        # Winner merges best synced lyrics + preview URL + cover art
+        self.assertEqual(titles, ["انتي معلمه", "انتي قلبي", "انتي الونس", "عدت الايام خدتني موالي"])
+        # Winner merges best synced lyrics + preview URL + cover art + cleaner artist name
         self.assertEqual(deduped[0]["preview_url"], "https://audio.example/1.m4a")
         self.assertTrue(deduped[0]["has_synced"])
         self.assertEqual(deduped[1]["artwork"], "https://img/2.jpg")
+        # Arabic vs English transliterated artist for same song merged into ONE with both lyrics & preview!
+        self.assertTrue(deduped[3]["has_synced"])
+        self.assertEqual(deduped[3]["preview_url"], "https://audio.example/3.m4a")
 
     def test_desktop_and_mobile_ui_contracts(self):
         root = Path(__file__).resolve().parent.parent

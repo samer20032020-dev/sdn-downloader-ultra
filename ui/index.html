@@ -3520,6 +3520,56 @@ body.light-theme .silk-lyrics-toggle.remix-ready {
   align-items: center;
   gap: 8px;
 }
+.lyric-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lyric-mode-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(6, 10, 18, 0.42);
+  border: 1px solid rgba(148, 163, 184, 0.10);
+}
+body.light-theme .lyric-mode-pills { background: #EEF2F7; border-color: rgba(15, 23, 42, 0.08); }
+.lyric-mode-pill {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.lyric-mode-pill:hover { color: var(--text-main); }
+.lyric-mode-pill.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+.lyric-count-meta {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.lyric-src-yt {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.14);
+  color: #FCA5A5;
+}
+body.light-theme .lyric-src-yt { background: rgba(220, 38, 38, 0.09); color: #DC2626; }
 .lyric-radar-results {
   display: flex;
   flex-direction: column;
@@ -4911,7 +4961,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.155</span>
+          <span id="updateHeaderTxt">v1.0.156</span>
         </button>
       </div>
     </header>
@@ -5316,7 +5366,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.155</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.156</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5629,27 +5679,38 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
 
 <audio id="crossfadeDeck" preload="auto" style="display:none;"></audio>
 
-<!-- Lyric-to-Track Radar Modal -->
+<!-- Lyric-to-Track & Full Artist Catalog Radar Modal -->
 <div class="modal-overlay" id="lyricRadarModal" onclick="if(event.target===this)closeLyricRadarModal()">
-  <div class="modal-box studio-modal-box">
+  <div class="modal-box studio-modal-box" style="max-width:610px;">
     <div class="modal-head">
       <div class="modal-head-title">
         <span class="modal-head-ico"><i class="fas fa-microphone-lines"></i></span>
-        <span>البحث بالكلمات والتنزيل الفوري</span>
+        <span>البحث الذكي عن الأغاني والفنانين</span>
       </div>
       <button type="button" class="drawer-close-btn" onclick="closeLyricRadarModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
     </div>
-    <p style="font-size:0.78rem; color:var(--text-sub); margin:-4px 0 0; line-height:1.6;">اكتب سطراً واحداً حافظه من الأغنية — استمع للمعاينة الفورية، ونزّلها MP3 مع كلماتها المتزامنة بضغطة زر.</p>
+    <p style="font-size:0.78rem; color:var(--text-sub); margin:-4px 0 0; line-height:1.6;">اكتب سطراً من أغنية أو اسمها (حتى الأغاني النادرة على YouTube)، أو اختر «كل أغاني الفنان» لعرض أرشيفه الكامل.</p>
     <div class="lyric-radar-search-bar">
-      <input type="text" id="lyricRadarInp" class="modal-input-field" style="flex:1; margin:0;" placeholder="مثلاً: على بالي ولا انت داري... أو اسم الأغنية" onkeydown="if(event.key==='Enter'){event.preventDefault();runLyricRadarSearch();}">
+      <input type="text" id="lyricRadarInp" class="modal-input-field" style="flex:1; margin:0;" placeholder="مثلاً: موالي تيم مادو، على بالي، أو اسم الفنان (شيرين، عمرو دياب...)" onkeydown="if(event.key==='Enter'){event.preventDefault();runLyricRadarSearch();}">
       <button type="button" id="lyricRadarSearchBtn" class="radar-act-btn primary" style="height:40px; padding:0 16px;" onclick="runLyricRadarSearch()">
         <i class="fas fa-magnifying-glass"></i><span>بحث</span>
       </button>
     </div>
+    <div class="lyric-mode-bar">
+      <div class="lyric-mode-pills" role="tablist" aria-label="وضع البحث">
+        <button type="button" class="lyric-mode-pill active" data-rmode="all" onclick="setLyricRadarMode('all')">
+          <i class="fas fa-music"></i><span>بالكلمات والأغاني</span>
+        </button>
+        <button type="button" class="lyric-mode-pill" data-rmode="artist" onclick="setLyricRadarMode('artist')">
+          <i class="fas fa-user-astronaut"></i><span>كل أغاني الفنان</span>
+        </button>
+      </div>
+      <span id="lyricRadarCountMeta" class="lyric-count-meta"></span>
+    </div>
     <div id="lyricRadarResults" class="lyric-radar-results">
       <div style="text-align:center; padding:26px 12px; color:var(--muted); font-size:0.81rem;">
         <i class="fas fa-music" style="font-size:1.4rem; opacity:0.35; display:block; margin-bottom:8px;"></i>
-        اكتب أي جملة من الأغنية باللغة العربية أو الإنجليزية للبدء
+        اكتب أي سطر من أغنية أو اسم فنان للبحث عبر YouTube وiTunes وقواعد الكلمات
       </div>
     </div>
   </div>
@@ -9360,7 +9421,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.155';
+let CURRENT_VERSION = '1.0.156';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -11500,6 +11561,23 @@ let gLyricPreviewAudio = null;
 let gLyricPreviewId = '';
 let gLyricPreviewReqId = 0;
 let gLyricRadarCache = [];
+let gLyricRadarMode = 'all';
+let gLyricRadarVisibleCount = 20;
+
+function setLyricRadarMode(mode) {
+  gLyricRadarMode = mode === 'artist' ? 'artist' : 'all';
+  document.querySelectorAll('.lyric-mode-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.rmode === gLyricRadarMode);
+  });
+  const inp = document.getElementById('lyricRadarInp');
+  if (inp) {
+    inp.placeholder = gLyricRadarMode === 'artist'
+      ? 'اكتب اسم الفنان لعرض كل أغانيه... مثلاً: شيرين، عمرو دياب، عمر كمال، جورج وسوف'
+      : 'مثلاً: موالي تيم مادو، على بالي، أو أي سطر من أغنية...';
+    if (inp.value.trim().length >= 2) runLyricRadarSearch();
+  }
+}
+window.setLyricRadarMode = setLyricRadarMode;
 
 function _stopLyricPreview() {
   gLyricPreviewReqId++;
@@ -11513,6 +11591,7 @@ function _stopLyricPreview() {
   }
   document.querySelectorAll('.radar-preview-btn').forEach(b => {
     b.classList.remove('playing');
+    b.disabled = false;
     b.innerHTML = '<i class="fas fa-play"></i><span>معاينة</span>';
   });
 }
@@ -11529,12 +11608,9 @@ function closeLyricRadarModal() {
 }
 window.closeLyricRadarModal = closeLyricRadarModal;
 
-function toggleLyricPreviewAudio(idx, btnEl) {
+async function toggleLyricPreviewAudio(idx, btnEl) {
   const item = gLyricRadarCache[idx];
-  if (!item || !item.preview_url) {
-    toast('المعاينة الصوتية غير متاحة لهذه النتيجة — يمكنك تنزيلها مباشرة', 'info');
-    return;
-  }
+  if (!item) return;
   if (gLyricPreviewId === item.id && gLyricPreviewAudio && !gLyricPreviewAudio.paused) {
     _stopLyricPreview();
     return;
@@ -11542,18 +11618,43 @@ function toggleLyricPreviewAudio(idx, btnEl) {
   _stopLyricPreview();
   const reqId = ++gLyricPreviewReqId;
   if (gAudio && !gAudio.paused) gAudio.pause();
+
+  let streamUrl = item.preview_url || '';
+  // On-demand YouTube audio stream preview when iTunes preview isn't present
+  if (!streamUrl && item.youtube_url && window.pywebview?.api?.resolve_track_preview) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>جاري...</span>';
+    }
+    try {
+      const r = await window.pywebview.api.resolve_track_preview(item.youtube_url);
+      if (reqId !== gLyricPreviewReqId) return;
+      if (r && r.ok && r.preview_url) {
+        streamUrl = r.preview_url;
+        item.preview_url = streamUrl;
+      }
+    } catch (_) {}
+    if (btnEl) btnEl.disabled = false;
+  }
+
+  if (reqId !== gLyricPreviewReqId) return;
+  if (!streamUrl) {
+    _stopLyricPreview();
+    toast('المعاينة الصوتية غير متاحة لهذه النتيجة — يمكنك تنزيلها مباشرة', 'info');
+    return;
+  }
+
   if (!gLyricPreviewAudio) {
     gLyricPreviewAudio = new Audio();
     gLyricPreviewAudio.addEventListener('ended', _stopLyricPreview);
     gLyricPreviewAudio.addEventListener('error', () => {
-      // Ignore intentional stop / src removal or stale events from a previous preview
       if (!gLyricPreviewId || !gLyricPreviewAudio?.getAttribute('src')) return;
       _stopLyricPreview();
       toast('تعذر تشغيل المعاينة', 'warn');
     });
   }
   gLyricPreviewId = item.id;
-  gLyricPreviewAudio.src = item.preview_url;
+  gLyricPreviewAudio.src = streamUrl;
   gLyricPreviewAudio.volume = 0.85;
   if (btnEl) {
     btnEl.classList.add('playing');
@@ -11580,13 +11681,14 @@ async function downloadLyricRadarTrack(idx, btnEl) {
     btnEl.disabled = true;
     btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>جاري التنزيل...</span>';
   }
-  toast(`جاري تنزيل "${item.title}" مع الكلمات المتزامنة...`, 'info');
+  toast(`جاري تنزيل "${item.title}" بجودة 320kbps MP3...`, 'info');
   try {
     const res = await window.pywebview.api.download_lyric_track(
       item.title,
       item.artist,
       item.synced_lyrics || '',
-      item.plain_lyrics || ''
+      item.plain_lyrics || '',
+      item.youtube_url || ''
     );
     if (res && res.ok) {
       if (res.track) {
@@ -11623,28 +11725,83 @@ async function downloadLyricRadarTrack(idx, btnEl) {
 }
 window.downloadLyricRadarTrack = downloadLyricRadarTrack;
 
+function _renderLyricRadarCards() {
+  const box = document.getElementById('lyricRadarResults');
+  const meta = document.getElementById('lyricRadarCountMeta');
+  if (!box) return;
+  const items = gLyricRadarCache;
+  if (meta) meta.textContent = items.length ? `تم العثور على ${items.length} أغنية فريدة` : '';
+  if (!items.length) return;
+  box.innerHTML = '';
+  const slice = items.slice(0, gLyricRadarVisibleCount);
+  const frag = document.createDocumentFragment();
+  slice.forEach((it, idx) => {
+    const card = document.createElement('div');
+    card.className = 'lyric-radar-card';
+    const durTxt = it.duration > 0 ? formatTime(it.duration) : '';
+    const canPreview = Boolean(it.preview_url || it.youtube_url);
+    card.innerHTML = `
+      <div class="lyric-radar-art">${it.artwork ? `<img src="${escapeHtml(it.artwork)}" alt="" loading="lazy">` : '<i class="fas fa-music"></i>'}</div>
+      <div class="lyric-radar-meta">
+        <div class="lyric-radar-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
+        <div class="lyric-radar-artist">
+          <span>${escapeHtml(it.artist || 'فنان')}</span>
+          ${durTxt ? `<span>• ${durTxt}</span>` : ''}
+          ${it.has_synced ? '<span class="lyric-sync-tag">كلمات متزامنة</span>' : ''}
+          ${it.youtube_url && !it.has_synced ? '<span class="lyric-src-yt">YouTube</span>' : ''}
+        </div>
+        ${it.snippet ? `<div class="lyric-radar-snippet">${it.views_label && it.snippet === it.views_label ? escapeHtml(it.snippet) : `«${escapeHtml(it.snippet)}»`}</div>` : ''}
+      </div>
+      <div class="lyric-radar-actions">
+        ${canPreview ? `<button type="button" class="radar-act-btn radar-preview-btn" onclick="toggleLyricPreviewAudio(${idx}, this)"><i class="fas fa-play"></i><span>معاينة</span></button>` : ''}
+        <button type="button" class="radar-act-btn primary" onclick="downloadLyricRadarTrack(${idx}, this)"><i class="fas fa-download"></i><span>تنزيل MP3</span></button>
+      </div>
+    `;
+    frag.appendChild(card);
+  });
+  if (items.length > gLyricRadarVisibleCount) {
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'radar-act-btn';
+    moreBtn.style.cssText = 'justify-content:center; height:36px; margin-top:4px;';
+    moreBtn.innerHTML = `<i class="fas fa-chevron-down"></i><span>عرض المزيد (${items.length - gLyricRadarVisibleCount} أغنية إضافية)</span>`;
+    moreBtn.onclick = () => {
+      gLyricRadarVisibleCount += 20;
+      _renderLyricRadarCards();
+    };
+    frag.appendChild(moreBtn);
+  }
+  box.appendChild(frag);
+}
+
 async function runLyricRadarSearch() {
   const inp = document.getElementById('lyricRadarInp');
   const box = document.getElementById('lyricRadarResults');
   const btn = document.getElementById('lyricRadarSearchBtn');
+  const meta = document.getElementById('lyricRadarCountMeta');
   const q = (inp?.value || '').trim();
   if (q.length < 2) {
-    toast('اكتب جملة أو كلمتين من الأغنية للبحث', 'info');
+    toast('اكتب اسم أغنية أو جملة منها أو اسم الفنان للبحث', 'info');
     return;
   }
   _stopLyricPreview();
+  gLyricRadarVisibleCount = 20;
+  if (meta) meta.textContent = '';
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>بحث...</span>'; }
-  if (box) box.innerHTML = '<div style="text-align:center; padding:28px; color:var(--muted); font-size:0.82rem;"><i class="fas fa-spinner fa-spin" style="margin-left:8px;"></i>جاري البحث في قواعد الكلمات والأغاني...</div>';
+  if (box) {
+    box.innerHTML = `<div style="text-align:center; padding:28px; color:var(--muted); font-size:0.82rem;"><i class="fas fa-spinner fa-spin" style="margin-left:8px;"></i>${gLyricRadarMode === 'artist' ? 'جاري جلب أرشيف أغاني الفنان من YouTube وiTunes...' : 'جاري البحث عبر YouTube وiTunes وقواعد الكلمات...'}</div>`;
+  }
   try {
     let data = null;
+    const reqLimit = gLyricRadarMode === 'artist' ? 60 : 30;
     if (window.pywebview?.api?.search_by_lyrics) {
-      data = await window.pywebview.api.search_by_lyrics(q);
+      data = await window.pywebview.api.search_by_lyrics(q, gLyricRadarMode, reqLimit);
     } else {
       const resp = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
       const arr = resp.ok ? await resp.json() : [];
       data = {
         ok: true,
-        results: (Array.isArray(arr) ? arr.slice(0, 6) : []).map((it, i) => ({
+        results: (Array.isArray(arr) ? arr.slice(0, 12) : []).map((it, i) => ({
           id: 'lrc_' + i,
           title: it.trackName || '',
           artist: it.artistName || '',
@@ -11654,6 +11811,7 @@ async function runLyricRadarSearch() {
           plain_lyrics: it.plainLyrics || '',
           has_synced: Boolean(it.syncedLyrics),
           preview_url: '',
+          youtube_url: '',
           artwork: '',
         })),
       };
@@ -11662,32 +11820,10 @@ async function runLyricRadarSearch() {
     gLyricRadarCache = items;
     if (!box) return;
     if (!items.length) {
-      box.innerHTML = `<div style="text-align:center; padding:26px; color:var(--muted); font-size:0.82rem;">${escapeHtml(data?.message || 'لم يتم العثور على نتائج مطابقة — جرّب جملة أخرى.')}</div>`;
+      box.innerHTML = `<div style="text-align:center; padding:26px; color:var(--muted); font-size:0.82rem;">${escapeHtml(data?.message || 'لم يتم العثور على نتائج مطابقة — جرّب كلمة أخرى.')}</div>`;
       return;
     }
-    box.innerHTML = '';
-    items.forEach((it, idx) => {
-      const card = document.createElement('div');
-      card.className = 'lyric-radar-card';
-      const durTxt = it.duration > 0 ? formatTime(it.duration) : '';
-      card.innerHTML = `
-        <div class="lyric-radar-art">${it.artwork ? `<img src="${escapeHtml(it.artwork)}" alt="">` : '<i class="fas fa-music"></i>'}</div>
-        <div class="lyric-radar-meta">
-          <div class="lyric-radar-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
-          <div class="lyric-radar-artist">
-            <span>${escapeHtml(it.artist || 'فنان')}</span>
-            ${durTxt ? `<span>• ${durTxt}</span>` : ''}
-            ${it.has_synced ? '<span class="lyric-sync-tag">كلمات متزامنة</span>' : ''}
-          </div>
-          ${it.snippet ? `<div class="lyric-radar-snippet">«${escapeHtml(it.snippet)}»</div>` : ''}
-        </div>
-        <div class="lyric-radar-actions">
-          ${it.preview_url ? `<button type="button" class="radar-act-btn radar-preview-btn" onclick="toggleLyricPreviewAudio(${idx}, this)"><i class="fas fa-play"></i><span>معاينة</span></button>` : ''}
-          <button type="button" class="radar-act-btn primary" onclick="downloadLyricRadarTrack(${idx}, this)"><i class="fas fa-download"></i><span>تنزيل MP3</span></button>
-        </div>
-      `;
-      box.appendChild(card);
-    });
+    _renderLyricRadarCards();
   } catch (_) {
     if (box) box.innerHTML = '<div style="text-align:center; padding:26px; color:var(--muted); font-size:0.82rem;">تعذر الاتصال بخدمة البحث — تأكد من اتصالك بالإنترنت.</div>';
   } finally {

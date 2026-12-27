@@ -39,11 +39,6 @@ try:
 except Exception:
     bundle_updater = None
 
-try:
-    import studio_features
-except Exception:
-    studio_features = None
-
 CURRENT_APP_VERSION = BUNDLED_APP_VERSION
 ACTIVE_LIVE_UPDATE_DIR = None
 if bundle_updater is not None and (
@@ -62,6 +57,14 @@ if bundle_updater is not None and (
     except Exception:
         ACTIVE_LIVE_UPDATE_DIR = None
         CURRENT_APP_VERSION = BUNDLED_APP_VERSION
+
+# Import studio_features AFTER live-update sys.path activation so SPKG1 hot-patches take effect immediately
+try:
+    import studio_features
+    if ACTIVE_LIVE_UPDATE_DIR is not None and (ACTIVE_LIVE_UPDATE_DIR / 'studio_features.py').is_file():
+        importlib.reload(studio_features)
+except Exception:
+    studio_features = None
 
 WINDOWS_HOTPATCH_ASSET = "sdn-update.spkg"
 WINDOWS_PORTABLE_ASSET = "SDN_Downloader_Standalone.exe"
@@ -7466,22 +7469,32 @@ class DownloaderBridgeAPI:
     # ================================================================
     # LYRIC-TO-TRACK: Search by lyric line + 1-click MP3 + synced .lrc
     # ================================================================
-    def search_by_lyrics(self, query=''):
-        """Search songs by a remembered lyric line or phrase, returning 30s previews & synced lyrics."""
+    def search_by_lyrics(self, query='', mode='all', limit=35):
+        """Search songs by lyric snippet, title, or full artist catalog across LRCLIB + iTunes + YouTube."""
         if studio_features is None:
             return {'ok': False, 'results': [], 'error': 'وحدة البحث بالكلمات غير متوفرة'}
         try:
-            return studio_features.search_tracks_by_lyrics(query, CURRENT_APP_VERSION)
+            return studio_features.search_tracks_by_lyrics(query, CURRENT_APP_VERSION, mode=mode, limit=limit)
         except Exception as e:
             _log.warning(f"search_by_lyrics error: {e}")
             return {'ok': False, 'results': [], 'error': f'تعذر البحث بالكلمات: {e}'}
 
-    def download_lyric_track(self, title='', artist='', synced_lyrics='', plain_lyrics=''):
-        """Resolve & download a track found by lyrics straight to MP3 + save synced .lrc sidecar."""
+    def resolve_track_preview(self, youtube_url=''):
+        """Resolve an on-demand playable audio stream URL for YouTube search results."""
+        if studio_features is None:
+            return {'ok': False, 'error': 'وحدة المعاينة غير متوفرة'}
+        try:
+            return studio_features.resolve_youtube_preview_url(youtube_url)
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+    def download_lyric_track(self, title='', artist='', synced_lyrics='', plain_lyrics='', youtube_url=''):
+        """Resolve & download a track found by lyrics/artist straight to MP3 + save synced .lrc sidecar."""
         try:
             t_str = str(title or '').strip()
             a_str = str(artist or '').strip()
-            if not t_str:
+            yt_direct = str(youtube_url or '').strip()
+            if not t_str and not yt_direct:
                 return {'ok': False, 'error': 'اسم الأغنية مطلوب'}
 
             from downloader import get_ffmpeg_path, _activate_user_ytdlp
@@ -7495,8 +7508,8 @@ class DownloaderBridgeAPI:
             out_dir = Path(self.save_dir or os.path.join(os.path.expanduser('~'), 'Downloads')).resolve()
             out_dir.mkdir(parents=True, exist_ok=True)
 
-            search_term = f"{a_str} - {t_str} official audio" if a_str and a_str != 'فنان غير معروف' else f"{t_str} official audio"
-            safe_base = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', ' ', f"{a_str} - {t_str}" if a_str and a_str != 'فنان غير معروف' else t_str).strip()
+            search_term = f"{a_str} - {t_str} official audio" if a_str and a_str not in ('فنان غير معروف', 'YouTube') else f"{t_str} official audio"
+            safe_base = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', ' ', f"{a_str} - {t_str}" if a_str and a_str not in ('فنان غير معروف', 'YouTube') and a_str.lower() not in t_str.lower() else t_str).strip()
             safe_base = re.sub(r'\s+', ' ', safe_base)[:90].strip(' .') or 'SDN_Track'
             out_stem = out_dir / safe_base
             idx = 1
@@ -7522,25 +7535,24 @@ class DownloaderBridgeAPI:
                 'retries': 3,
             }
 
-            info_url = ''
+            target_spec = yt_direct if re.match(r'^https?://', yt_direct, flags=re.IGNORECASE) else f"ytsearch1:{search_term}"
+            info_url = yt_direct
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(f"ytsearch1:{search_term}", download=True)
+                info = ydl.extract_info(target_spec, download=True)
                 if isinstance(info, dict) and info.get('entries'):
                     ent = info['entries'][0] or {}
-                    info_url = str(ent.get('webpage_url') or '')
+                    info_url = str(ent.get('webpage_url') or info_url)
                 elif isinstance(info, dict):
-                    info_url = str(info.get('webpage_url') or '')
+                    info_url = str(info.get('webpage_url') or info_url)
 
             mp3_path = out_stem.with_suffix('.mp3')
             if not mp3_path.is_file():
-                # Fallback if yt-dlp produced another audio extension
                 for ext in ('.m4a', '.opus', '.webm', '.ogg'):
                     cand = out_stem.with_suffix(ext)
                     if cand.is_file():
                         mp3_path = cand
                         break
 
-            # Remove stray unembedded thumbnail files left beside the mp3
             for thumb_ext in ('.webp', '.jpg', '.jpeg', '.png'):
                 try:
                     out_stem.with_suffix(thumb_ext).unlink(missing_ok=True)
@@ -7550,9 +7562,17 @@ class DownloaderBridgeAPI:
             if not mp3_path.is_file():
                 return {'ok': False, 'error': 'تعذر العثور على صوت الأغنية وتحميلها'}
 
-            # Automatically persist synced .lrc (or .txt) sidecar & disk cache for instant Lyrics Stage
             synced_clean = str(synced_lyrics or '').strip()
             plain_clean = str(plain_lyrics or '').strip()
+            # Auto-enrich missing lyrics via LRCLIB right after download when track came from iTunes/YouTube
+            if not synced_clean and not plain_clean and t_str:
+                try:
+                    auto_lrc = self.fetch_song_lyrics(title=t_str, artist=a_str)
+                    if isinstance(auto_lrc, dict) and auto_lrc.get('found'):
+                        synced_clean = str(auto_lrc.get('synced_lyrics') or '').strip()
+                        plain_clean = str(auto_lrc.get('plain_lyrics') or '').strip()
+                except Exception:
+                    pass
             lrc_saved = False
             if synced_clean:
                 try:
