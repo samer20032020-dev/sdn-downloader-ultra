@@ -10,14 +10,21 @@
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 import studio_features
 from downloader import get_ffmpeg_path
+
+
+def _has_ffmpeg() -> bool:
+    ff = get_ffmpeg_path()
+    return bool(ff and (os.path.isfile(ff) or shutil.which(ff)))
 
 
 def _make_sine_mp3(path: Path, freq: int = 440, dur: float = 2.5):
@@ -103,6 +110,7 @@ class TestStudioFeatures(unittest.TestCase):
             mgr.stop_share()
             self.assertFalse(mgr.get_status()["active"])
 
+    @unittest.skipUnless(_has_ffmpeg(), "FFmpeg binary not installed on CI runner")
     def test_audio_remix_export_real_ffmpeg(self):
         ffmpeg = get_ffmpeg_path()
         with tempfile.TemporaryDirectory() as td:
@@ -119,6 +127,7 @@ class TestStudioFeatures(unittest.TestCase):
             bad = studio_features.export_audio_remix_file(str(src), "normal", ffmpeg)
             self.assertFalse(bad["ok"])
 
+    @unittest.skipUnless(_has_ffmpeg(), "FFmpeg binary not installed on CI runner")
     def test_auto_dj_mixtape_builder_real_ffmpeg(self):
         ffmpeg = get_ffmpeg_path()
         with tempfile.TemporaryDirectory() as td:
@@ -142,6 +151,35 @@ class TestStudioFeatures(unittest.TestCase):
 
             too_few = studio_features.build_continuous_mixtape([str(t1)], td, "x", 3.0, ffmpeg)
             self.assertFalse(too_few["ok"])
+
+    def test_remix_and_mixtape_ffmpeg_commands_portable(self):
+        """Runs on all CI environments (even without ffmpeg binary) to verify filtergraphs & validation."""
+        with tempfile.TemporaryDirectory() as td:
+            f1 = Path(td) / "song1.mp3"
+            f2 = Path(td) / "song2.mp3"
+            f1.write_bytes(b"FAKE_MP3_1")
+            f2.write_bytes(b"FAKE_MP3_2")
+
+            self.assertFalse(studio_features.export_audio_remix_file(str(f1), "normal", "ffmpeg")["ok"])
+            self.assertFalse(studio_features.build_continuous_mixtape([str(f1)], td, "mix", 5.0, "ffmpeg")["ok"])
+
+            captured = []
+
+            def _fake_run(cmd, **kwargs):
+                captured.append(cmd)
+                Path(cmd[-1]).write_bytes(b"RENDERED_MP3_OUTPUT")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            with mock.patch("studio_features.subprocess.run", side_effect=_fake_run):
+                r_kar = studio_features.export_audio_remix_file(str(f1), "karaoke", "ffmpeg")
+                self.assertTrue(r_kar["ok"])
+                self.assertIn("[كاريوكي]", r_kar["filename"])
+                self.assertIn("c0-c1", " ".join(captured[-1]))
+
+                r_mix = studio_features.build_continuous_mixtape([str(f1), str(f2)], td, "ميكس", 5.0, "ffmpeg")
+                self.assertTrue(r_mix["ok"])
+                self.assertEqual(r_mix["track_count"], 2)
+                self.assertIn("acrossfade=d=5.0", " ".join(captured[-1]))
 
     def test_lyric_snippet_extraction(self):
         lrc = "[00:12.40] على بالي ولا انت داري\n[00:18.10] باللي جرالي والليالي\n"
