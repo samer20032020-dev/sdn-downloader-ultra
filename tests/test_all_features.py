@@ -719,6 +719,63 @@ class TestAllSDNFeatures(unittest.TestCase):
         self.assertIn("function syncActivePlaylistRowUI()", ui_html)
         self.assertIn("gAudioScanInFlight", ui_html)
 
+    def test_17_winforms_deadlock_guards_and_out_of_process_sniffer(self):
+        """Prevent WinForms Not Responding deadlocks: STA BeginInvoke marshaling, no GPU blocklist override, no HIGH priority, and out-of-process sniffer."""
+        main_src = (Path(__file__).resolve().parent.parent / "main.py").read_text(encoding="utf-8")
+        self.assertNotIn("--ignore-gpu-blocklist", main_src)
+        self.assertNotIn("--enable-zero-copy", main_src)
+        self.assertNotIn("_PROCESS_HIGH_PRIORITY_CLASS", main_src)
+        self.assertNotIn("RDW_UPDATENOW", main_src)
+        self.assertIn("def _fast_on_web_resource_response(", main_src)
+
+        # 1. Verify apply_windows_frame_theme marshals via BeginInvoke when called from a worker thread
+        invoked_callbacks = []
+
+        class _FakeNativeForm:
+            InvokeRequired = True
+
+            def BeginInvoke(self, action):
+                invoked_callbacks.append(action)
+
+        import types
+        fake_win = types.SimpleNamespace(native=_FakeNativeForm())
+        fake_sys_mod = types.SimpleNamespace(Action=lambda fn: fn)
+
+        with mock.patch.object(main, "_get_window_hwnd", return_value=12345), \
+             mock.patch.object(main, "_set_preferred_app_mode_win32", return_value=True), \
+             mock.patch.dict(sys.modules, {"System": fake_sys_mod}):
+            ok = main.apply_windows_frame_theme(fake_win, is_light=False)
+        self.assertTrue(ok)
+        self.assertEqual(len(invoked_callbacks), 1)
+        self.assertTrue(callable(invoked_callbacks[0]))
+
+        # 2. Verify _sniff_media_via_webview runs out-of-process without ever calling webview.create_window
+        api = object.__new__(main.DownloaderBridgeAPI)
+        api._sniffer_lock = threading.Lock()
+        fake_dom = (
+            b'<html><head><meta property="og:title" content="Test Clip">'
+            b'<meta property="og:image" content="https://cdn.example.com/thumb.jpg"></head>'
+            b'<body><video src="https://cdn.example.com/stream/master.m3u8"></video></body></html>'
+        )
+
+        class _FakeProc:
+            def communicate(self, timeout=None):
+                return (fake_dom, b"")
+
+            def kill(self):
+                pass
+
+        with mock.patch("os.path.isfile", return_value=True), \
+             mock.patch("main.subprocess.Popen", return_value=_FakeProc()) as popen_mock, \
+             mock.patch("webview.create_window", side_effect=AssertionError("Must never spawn in-process WebView2 sniffer")):
+            sniffed = api._sniff_media_via_webview("https://example.com/watch/123", timeout=5.0)
+
+        self.assertEqual(popen_mock.call_count, 1)
+        self.assertIsNotNone(sniffed)
+        self.assertEqual(sniffed["target_url"], "https://cdn.example.com/stream/master.m3u8")
+        self.assertEqual(sniffed["title"], "Test Clip")
+        self.assertEqual(sniffed["ext"], "m3u8")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

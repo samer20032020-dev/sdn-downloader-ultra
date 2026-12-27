@@ -176,109 +176,112 @@ def apply_windows_frame_theme(window, is_light=False):
     try:
         from ctypes import wintypes
 
-        # AllowDarkModeForWindow (uxtheme ordinal 133)
-        try:
-            uxtheme = ctypes.WinDLL("uxtheme", use_last_error=False)
-            allow_dark = uxtheme[133]
-            allow_dark.argtypes = [wintypes.HWND, wintypes.BOOL]
-            allow_dark.restype = wintypes.BOOL
-            allow_dark(hwnd, 0 if is_light else 1)
-        except Exception:
-            pass
-
-        dwmapi = ctypes.windll.dwmapi
-        dwm_set = dwmapi.DwmSetWindowAttribute
-        dwm_set.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
-        dwm_set.restype = ctypes.c_long
-
-        def _set_dwm_int(attr, value):
-            cval = ctypes.c_int(int(value))
-            return int(dwm_set(hwnd, attr, ctypes.byref(cval), ctypes.sizeof(cval)))
-
-        # 1) Immersive dark mode (Windows 10 2004+ attr 20, fallback attr 19 for 1903/1909)
-        dark_val = palette["dark_mode"]
-        hr = _set_dwm_int(20, dark_val)
-        if hr != 0:
-            hr = _set_dwm_int(19, dark_val)
-        if hr == 0:
-            applied = True
-
-        # 2) Windows 11 exact caption, text, and outer border colors (silently ignored on Win10)
-        for attr, color_key in ((35, "caption"), (36, "text"), (34, "border")):
-            if _set_dwm_int(attr, _hex_to_colorref(palette[color_key])) == 0:
-                applied = True
-
-        # 3) Keep pywebview's own native theme hook synced to SDN instead of OS AppsUseLightTheme
         native = getattr(window, "native", None)
-        if native is not None:
-            if (
-                hasattr(native, "update_title_bar_theme")
-                and not getattr(native, "_sdn_theme_hooked", False)
-                and not getattr(type(native), "_sdn_class_theme_hooked", False)
-            ):
+
+        def _apply_native_frame_on_sta():
+            nonlocal applied
+            try:
+                # AllowDarkModeForWindow (uxtheme ordinal 133)
                 try:
-                    native._sdn_theme_hooked = True
-                    native.update_title_bar_theme = lambda _w=window: apply_windows_frame_theme(
-                        _w, is_light=bool(getattr(_w, "_sdn_light_theme", False))
-                    )
+                    uxtheme = ctypes.WinDLL("uxtheme", use_last_error=False)
+                    allow_dark = uxtheme[133]
+                    allow_dark.argtypes = [wintypes.HWND, wintypes.BOOL]
+                    allow_dark.restype = wintypes.BOOL
+                    allow_dark(hwnd, 0 if is_light else 1)
                 except Exception:
                     pass
-            try:
-                from System import Action
-                from System.Drawing import ColorTranslator
 
-                bg_hex = palette["bg"]
+                dwmapi = ctypes.windll.dwmapi
+                dwm_set = dwmapi.DwmSetWindowAttribute
+                dwm_set.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+                dwm_set.restype = ctypes.c_long
 
-                def _set_bg():
+                def _set_dwm_int(attr, value):
+                    cval = ctypes.c_int(int(value))
+                    return int(dwm_set(hwnd, attr, ctypes.byref(cval), ctypes.sizeof(cval)))
+
+                # 1) Immersive dark mode (Windows 10 2004+ attr 20, fallback attr 19 for 1903/1909)
+                dark_val = palette["dark_mode"]
+                hr = _set_dwm_int(20, dark_val)
+                if hr != 0:
+                    hr = _set_dwm_int(19, dark_val)
+                if hr == 0:
+                    applied = True
+
+                # 2) Windows 11 exact caption, text, and outer border colors (silently ignored on Win10)
+                for attr, color_key in ((35, "caption"), (36, "text"), (34, "border")):
+                    if _set_dwm_int(attr, _hex_to_colorref(palette[color_key])) == 0:
+                        applied = True
+
+                # 3) Keep pywebview's own native theme hook synced to SDN instead of OS AppsUseLightTheme
+                if native is not None:
+                    if (
+                        hasattr(native, "update_title_bar_theme")
+                        and not getattr(native, "_sdn_theme_hooked", False)
+                        and not getattr(type(native), "_sdn_class_theme_hooked", False)
+                    ):
+                        try:
+                            native._sdn_theme_hooked = True
+                            native.update_title_bar_theme = lambda _w=window: apply_windows_frame_theme(
+                                _w, is_light=bool(getattr(_w, "_sdn_light_theme", False))
+                            )
+                        except Exception:
+                            pass
                     try:
-                        native.BackColor = ColorTranslator.FromHtml(bg_hex)
+                        from System.Drawing import ColorTranslator
+                        native.BackColor = ColorTranslator.FromHtml(palette["bg"])
                     except Exception:
                         pass
 
-                if getattr(native, "InvokeRequired", False):
-                    native.BeginInvoke(Action(_set_bg))
-                else:
-                    _set_bg()
+                # 4) Non-blocking non-client frame repaint (ALWAYS runs on STA thread, never cross-thread SendMessage!)
+                try:
+                    user32 = ctypes.windll.user32
+                    user32.SetWindowPos.argtypes = [
+                        wintypes.HWND, wintypes.HWND,
+                        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                        wintypes.UINT,
+                    ]
+                    user32.RedrawWindow.argtypes = [
+                        wintypes.HWND, ctypes.c_void_p, wintypes.HRGN, wintypes.UINT,
+                    ]
+                    user32.GetForegroundWindow.restype = wintypes.HWND
+                    user32.PostMessageW.argtypes = [
+                        wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                    ]
+                    SWP_NOSIZE = 0x0001
+                    SWP_NOMOVE = 0x0002
+                    SWP_NOZORDER = 0x0004
+                    SWP_NOACTIVATE = 0x0010
+                    SWP_FRAMECHANGED = 0x0020
+                    user32.SetWindowPos(
+                        hwnd, 0, 0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                    )
+                    RDW_INVALIDATE = 0x0001
+                    RDW_FRAME = 0x0400
+                    user32.RedrawWindow(hwnd, None, None, RDW_FRAME | RDW_INVALIDATE)
+
+                    win_build = getattr(sys.getwindowsversion(), "build", 0) if hasattr(sys, "getwindowsversion") else 0
+                    if 0 < win_build < 22000 and int(user32.GetForegroundWindow() or 0) == hwnd:
+                        WM_NCACTIVATE = 0x0086
+                        user32.PostMessageW(hwnd, WM_NCACTIVATE, 0, 0)
+                        user32.PostMessageW(hwnd, WM_NCACTIVATE, 1, 0)
+                except Exception:
+                    pass
+            except Exception as inner_exc:
+                _log.debug(f"apply_windows_frame_theme STA apply skipped: {inner_exc}")
+
+        # CRITICAL DEADLOCK GUARD: Never call Win32 SetWindowPos / RedrawWindow synchronously
+        # from a worker thread against a WinForms STA HWND (causes ABBA GIL/SendMessage freeze!).
+        if native is not None and getattr(native, "InvokeRequired", False):
+            try:
+                from System import Action
+                native.BeginInvoke(Action(_apply_native_frame_on_sta))
+                return True
             except Exception:
-                pass
+                return False
 
-        # 4) Force immediate non-client frame repaint (critical on Windows 10 live theme toggle)
-        try:
-            user32 = ctypes.windll.user32
-            user32.SetWindowPos.argtypes = [
-                wintypes.HWND, wintypes.HWND,
-                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                wintypes.UINT,
-            ]
-            user32.RedrawWindow.argtypes = [
-                wintypes.HWND, ctypes.c_void_p, wintypes.HRGN, wintypes.UINT,
-            ]
-            user32.GetForegroundWindow.restype = wintypes.HWND
-            user32.PostMessageW.argtypes = [
-                wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
-            ]
-            SWP_NOSIZE = 0x0001
-            SWP_NOMOVE = 0x0002
-            SWP_NOZORDER = 0x0004
-            SWP_NOACTIVATE = 0x0010
-            SWP_FRAMECHANGED = 0x0020
-            user32.SetWindowPos(
-                hwnd, 0, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
-            )
-            RDW_INVALIDATE = 0x0001
-            RDW_UPDATENOW = 0x0100
-            RDW_FRAME = 0x0400
-            user32.RedrawWindow(hwnd, None, None, RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW)
-
-            # Windows 10 caches the titlebar color until non-client activation cycles
-            win_build = getattr(sys.getwindowsversion(), "build", 0) if hasattr(sys, "getwindowsversion") else 0
-            if 0 < win_build < 22000 and int(user32.GetForegroundWindow() or 0) == hwnd:
-                WM_NCACTIVATE = 0x0086
-                user32.PostMessageW(hwnd, WM_NCACTIVATE, 0, 0)
-                user32.PostMessageW(hwnd, WM_NCACTIVATE, 1, 0)
-        except Exception:
-            pass
+        _apply_native_frame_on_sta()
     except Exception as exc:
         _log.debug(f"apply_windows_frame_theme skipped: {exc}")
 
@@ -2067,13 +2070,8 @@ _log.info("═" * 60)
 # ============================================================
 # ULTRA PERFORMANCE: Windows API optimizations
 # ============================================================
-try:
-    # Set process priority to HIGH for ultra responsiveness
-    _PROCESS_HIGH_PRIORITY_CLASS = 0x00000080
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), _PROCESS_HIGH_PRIORITY_CLASS)
-    _log.info("Process priority set to HIGH")
-except Exception as e:
-    _log.warning(f"Could not set process priority: {e}")
+# Keep normal OS scheduling priority so Python worker threads (yt-dlp/FFmpeg)
+# never starve Windows DWM or WebView2 GPU/Renderer child processes.
 
 try:
     # Set AppUserModelID for Windows taskbar grouping
@@ -2134,6 +2132,7 @@ except Exception:
 try:
     import webview.platforms.edgechromium as _ec
     _orig_web_resource_req = _ec.EdgeChrome.on_web_resource_request
+    _orig_web_resource_resp = _ec.EdgeChrome.on_web_resource_response
     _orig_on_webview_ready = _ec.EdgeChrome.on_webview_ready
     _orig_on_script_notify = _ec.EdgeChrome.on_script_notify
 
@@ -2217,36 +2216,44 @@ try:
 
     def _native_adblock_on_web_resource_request(self, sender, args):
         try:
+            win_obj = getattr(self, 'pywebview_window', None)
+            # Fast-path bypass on the main local UI window: avoids expensive .NET header
+            # enumeration & Python GIL contention on the WinForms UI thread for local assets/MP3 chunks.
+            if win_obj is not None and not getattr(win_obj, '_is_sdn_youtube_browser', False):
+                win_title = str(getattr(win_obj, 'title', '') or '')
+                if 'متصفح YouTube' not in win_title:
+                    return
+
             raw_uri = str(args.Request.Uri)
             uri_lower = raw_uri.lower()
 
-            import urllib.parse
-            _parsed_req = urllib.parse.urlsplit(raw_uri)
-            if _parsed_req.scheme.lower() == "https" and (_parsed_req.hostname or "").lower() == "sdn.internal":
-                try:
-                    q = urllib.parse.parse_qs(_parsed_req.query)
-                    cmd = q.get('cmd', [''])[0]
-                    _log.info(f"Native sdn.internal IPC intercepted: cmd={cmd}")
+            if 'sdn.internal' in uri_lower:
+                _parsed_req = urllib.parse.urlsplit(raw_uri)
+                if _parsed_req.scheme.lower() == "https" and (_parsed_req.hostname or "").lower() == "sdn.internal":
+                    try:
+                        q = urllib.parse.parse_qs(_parsed_req.query)
+                        cmd = q.get('cmd', [''])[0]
+                        _log.info(f"Native sdn.internal IPC intercepted: cmd={cmd}")
 
-                    headers = (
-                        "Content-Type: application/json\r\n"
-                        "Access-Control-Allow-Origin: *\r\n"
-                        "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
-                        "Access-Control-Allow-Headers: *\r\n"
-                    )
+                        headers = (
+                            "Content-Type: application/json\r\n"
+                            "Access-Control-Allow-Origin: *\r\n"
+                            "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
+                            "Access-Control-Allow-Headers: *\r\n"
+                        )
 
-                    token = q.get('token', [''])[0]
-                    if not secrets.compare_digest(token, _NATIVE_IPC_SECRET):
-                        _log.warning("Native sdn.internal IPC rejected: invalid or missing auth token")
-                        args.Response = sender.Environment.CreateWebResourceResponse(None, 403, "Forbidden", "Invalid IPC token")
-                        return
+                        token = q.get('token', [''])[0]
+                        if not secrets.compare_digest(token, _NATIVE_IPC_SECRET):
+                            _log.warning("Native sdn.internal IPC rejected: invalid or missing auth token")
+                            args.Response = sender.Environment.CreateWebResourceResponse(None, 403, "Forbidden", "Invalid IPC token")
+                            return
 
-                    args.Response = sender.Environment.CreateWebResourceResponse(None, 200, "OK", headers)
-                    flat_params = {k: (v[0] if v else '') for k, v in q.items()}
-                    _dispatch_native_ipc_params(cmd, flat_params)
-                except Exception as _e_ipc:
-                    _log.error(f"Error handling sdn.internal IPC: {_e_ipc}")
-                return
+                        args.Response = sender.Environment.CreateWebResourceResponse(None, 200, "OK", headers)
+                        flat_params = {k: (v[0] if v else '') for k, v in q.items()}
+                        _dispatch_native_ipc_params(cmd, flat_params)
+                    except Exception as _e_ipc:
+                        _log.error(f"Error handling sdn.internal IPC: {_e_ipc}")
+                    return
 
             for pattern in _NATIVE_AD_DOMAINS:
                 if pattern in uri_lower:
@@ -2254,7 +2261,24 @@ try:
                     return
         except Exception:
             pass
-        _orig_web_resource_req(self, sender, args)
+        # Only forward to pywebview's slow header-enumerating handler when listeners exist
+        try:
+            evt = getattr(getattr(self, 'pywebview_window', None), 'events', None)
+            req_evt = getattr(evt, 'request_sent', None)
+            if req_evt is not None and len(getattr(req_evt, '_items', ()) or ()):
+                _orig_web_resource_req(self, sender, args)
+        except Exception:
+            pass
+
+    def _fast_on_web_resource_response(self, sender, args):
+        # Skip enumerating every HTTP response header on the WinForms STA thread unless a listener is attached
+        try:
+            evt = getattr(getattr(self, 'pywebview_window', None), 'events', None)
+            resp_evt = getattr(evt, 'response_received', None)
+            if resp_evt is not None and len(getattr(resp_evt, '_items', ()) or ()):
+                _orig_web_resource_resp(self, sender, args)
+        except Exception:
+            pass
 
     def _custom_on_webview_ready(self, sender, args):
         if args.IsSuccess and sender.CoreWebView2:
@@ -2264,12 +2288,7 @@ try:
                 getattr(win_obj, '_is_sdn_youtube_browser', False)
                 or 'متصفح YouTube' in win_title
             )
-            if getattr(win_obj, '_is_sdn_sniffer', False):
-                try:
-                    sender.CoreWebView2.IsMuted = True
-                except Exception:
-                    pass
-            elif is_yt_win:
+            if is_yt_win:
                 try:
                     sender.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(_adblock_script())
                 except Exception as _ex:
@@ -2277,6 +2296,7 @@ try:
         _orig_on_webview_ready(self, sender, args)
 
     _ec.EdgeChrome.on_web_resource_request = _native_adblock_on_web_resource_request
+    _ec.EdgeChrome.on_web_resource_response = _fast_on_web_resource_response
     _ec.EdgeChrome.on_webview_ready = _custom_on_webview_ready
     _ec.EdgeChrome.on_script_notify = _sdn_on_script_notify
     _log.debug("WebView2 native adblock filter, on_script_notify IPC and early script injection installed successfully")
@@ -4875,268 +4895,153 @@ class DownloaderBridgeAPI:
             _log.info("MediaDownloader initialized")
         return self.downloader
 
-    def _sniff_media_via_webview(self, url, timeout=9.0):
-        """Load arbitrary/Cloudflare/JS-heavy pages in a hidden muted WebView2 window to capture live streams."""
-        import webview
-        deadline = time.monotonic() + timeout
+    def _sniff_media_via_webview(self, url, timeout=8.5):
+        """Extract live media streams from JS-heavy pages OUT-OF-PROCESS via headless Edge/Chrome.
 
-        def _is_core_ready(w):
-            try:
-                browser = getattr(getattr(w, 'native', None), 'browser', None)
-                wv = getattr(browser, 'webview', None)
-                return bool(wv and getattr(wv, 'CoreWebView2', None) is not None)
-            except Exception:
-                return False
-
-        def _eval_js_bounded(w, script, wait_sec=1.2):
-            out = [None]
-            done = threading.Event()
-            def _worker():
-                try:
-                    out[0] = w.evaluate_js(script)
-                except Exception:
-                    pass
-                finally:
-                    done.set()
-            threading.Thread(target=_worker, daemon=True).start()
-            done.wait(timeout=wait_sec)
-            return out[0]
-
-        def _get_cookies_bounded(w, wait_sec=1.0):
-            try:
-                browser = getattr(getattr(w, 'native', None), 'browser', None)
-                if not getattr(browser, 'url', None):
-                    return []
-            except Exception:
-                return []
-            out = [[]]
-            done = threading.Event()
-            def _worker():
-                try:
-                    out[0] = w.get_cookies() or []
-                except Exception:
-                    pass
-                finally:
-                    done.set()
-            threading.Thread(target=_worker, daemon=True).start()
-            done.wait(timeout=wait_sec)
-            return out[0]
+        Running out-of-process guarantees zero WinForms STA thread contention, zero COM
+        cross-thread deadlocks, and zero 'Not Responding' UI freezes even on ad-heavy sites.
+        """
+        browser_exe = None
+        if sys.platform == 'win32':
+            cand_paths = [
+                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            ]
+            for cp in cand_paths:
+                if os.path.isfile(cp):
+                    browser_exe = cp
+                    break
+        if not browser_exe:
+            for bin_name in ('msedge', 'chromium', 'google-chrome', 'chrome'):
+                found = shutil.which(bin_name)
+                if found:
+                    browser_exe = found
+                    break
+        if not browser_exe:
+            return None
 
         with self._sniffer_lock:
-            win = getattr(self, '_sniffer_win', None)
-            is_alive = False
-            if win is not None:
-                try:
-                    form = getattr(win, 'native', None)
-                    is_alive = not (form is not None and hasattr(form, 'IsDisposed') and form.IsDisposed)
-                except Exception:
-                    is_alive = False
-
-            self._sniffer_events = []
-            self._sniffer_active = True
-
-            if not is_alive:
-                win = webview.create_window(
-                    title='SDN Media Sniffer',
-                    url=url,
-                    width=1280,
-                    height=720,
-                    hidden=True,
-                    background_color='#000000',
-                )
-                win._is_sdn_sniffer = True
-
-                def _on_resp(resp):
-                    if not getattr(self, '_sniffer_active', False):
-                        return
-                    try:
-                        r_url = str(getattr(resp, 'url', '') or '')
-                        r_hdrs = getattr(resp, 'headers', None) or {}
-                        self._sniffer_events.append((r_url, r_hdrs))
-                    except Exception:
-                        pass
-
-                win.events.response_received += _on_resp
-                self._sniffer_win = win
-                for _ in range(30):
-                    if _is_core_ready(win):
-                        break
-                    time.sleep(0.1)
-            else:
-                try:
-                    win.load_url(url)
-                except Exception:
-                    return None
-            captured_net = []
-            seen_urls = set()
-            ignore_re = re.compile(
-                r'(doubleclick|googlesyndication|googletagmanager|google-analytics|exoclick|'
-                r'juicyads|trafficjunky|popads|recaptcha|favicon|sprite|preview_sprite|1x1|'
-                r'\.(?:css|js|svg|png|jpg|jpeg|gif|webp|woff2?|ico)(?:[?#]|$))',
-                re.IGNORECASE,
-            )
-
-            def _score_media(m_url, ct=''):
-                low = m_url.lower()
-                if '.m3u8' in low or 'mpegurl' in ct:
-                    return 0
-                if '.mpd' in low or 'dash+xml' in ct:
-                    return 1
-                if re.search(r'(preview|trailer|teaser|sample|_thumb)', low):
-                    return 4
-                if re.search(r'(1080|720|hd|high|alt_url)', low):
-                    return 2
-                return 3
-
-            def _record(cand_url, ct=''):
-                if not cand_url or not str(cand_url).startswith(('http://', 'https://')):
-                    return
-                if cand_url in seen_urls or ignore_re.search(cand_url):
-                    return
-                seen_urls.add(cand_url)
-                captured_net.append((_score_media(cand_url, ct), cand_url))
-
-            dom_probe_js = r"""
-            (function() {
-                try {
-                    document.querySelectorAll('video, audio').forEach(function(el) { el.muted = true; });
-                    if (!window.__sdnSniffClicked) {
-                        window.__sdnSniffClicked = true;
-                        var btns = document.querySelectorAll('button, a, [role="button"]');
-                        for (var i = 0; i < btns.length; i++) {
-                            var t = (btns[i].innerText || btns[i].getAttribute('aria-label') || '').trim().toLowerCase();
-                            if (/^(yes|enter|continue|agree|i am 18|18\+|نعم|دخول)$/.test(t) || btns[i].matches('.vjs-big-play-button, .fp-playbtn, [class*="play-btn"]')) {
-                                try { btns[i].click(); } catch(_) {}
-                            }
-                        }
-                    }
-                    var media = [];
-                    document.querySelectorAll('video, source, audio').forEach(function(el) {
-                        var s = el.currentSrc || el.src || el.getAttribute('data-src') || '';
-                        if (s && s.indexOf('http') === 0) media.push(s);
-                    });
-                    if (window.flashvars) {
-                        ['video_alt_url3','video_alt_url2','video_alt_url','video_url_hd','video_url'].forEach(function(k) {
-                            var v = window.flashvars[k];
-                            if (typeof v === 'string') {
-                                v = v.replace(/^function\/\d+\//i, '');
-                                if (v.indexOf('http') === 0) media.push(v);
-                            }
-                        });
-                    }
-                    if (window.performance && performance.getEntriesByType) {
-                        performance.getEntriesByType('resource').forEach(function(e) {
-                            if (e.name && /\.(m3u8|mpd|mp4|webm|mov|m4v)([/?#&]|$)|\/get_file\//i.test(e.name)) {
-                                media.push(e.name);
-                            }
-                        });
-                    }
-                    var ogImg = document.querySelector('meta[property="og:image"]');
-                    return {
-                        title: document.title || '',
-                        thumb: ogImg ? (ogImg.content || '') : '',
-                        ua: navigator.userAgent || '',
-                        cookie: document.cookie || '',
-                        media: media
-                    };
-                } catch(e) { return {media: []}; }
-            })();
-            """
-
-            page_title = ''
-            page_thumb = ''
-            page_ua = ''
-            page_doc_cookie = ''
+            tmp_profile = tempfile.mkdtemp(prefix='sdn_sniff_')
             try:
-                first_hit_at = None
-                evt_cursor = 0
-                tick = 0
-                while time.monotonic() < deadline:
-                    while evt_cursor < len(self._sniffer_events):
-                        r_url, r_hdrs = self._sniffer_events[evt_cursor]
-                        evt_cursor += 1
-                        ct = str(r_hdrs.get('Content-Type') or r_hdrs.get('content-type') or '').lower()
-                        cl_raw = str(r_hdrs.get('Content-Length') or r_hdrs.get('content-length') or '')
-                        cl_val = int(cl_raw) if cl_raw.isdigit() else None
-                        is_manifest = ('mpegurl' in ct or 'dash+xml' in ct or bool(re.search(r'\.(?:m3u8|mpd)(?:[/?#&]|$)', r_url, re.I)))
-                        is_stream = is_manifest or ct.startswith(('video/', 'audio/')) or bool(
-                            re.search(r'\.(?:mp4|webm|mov|m4v|mp3|m4a)(?:[/?#&]|$)|/get_file/', r_url, re.I)
-                        )
-                        if is_stream:
-                            if not is_manifest and cl_val is not None and cl_val < 150000:
-                                continue
-                            _record(r_url, ct)
-                            if first_hit_at is None:
-                                first_hit_at = time.monotonic()
-
-                    if tick % 2 == 0 and _is_core_ready(win) and win.events.loaded.is_set():
-                        dom_res = _eval_js_bounded(win, dom_probe_js, wait_sec=1.2)
-                        if isinstance(dom_res, dict):
-                            if dom_res.get('title') and not page_title:
-                                page_title = str(dom_res['title']).strip()
-                            if dom_res.get('thumb') and not page_thumb:
-                                page_thumb = str(dom_res['thumb']).strip()
-                            if dom_res.get('ua'):
-                                page_ua = str(dom_res['ua']).strip()
-                            if dom_res.get('cookie'):
-                                page_doc_cookie = str(dom_res['cookie']).strip()
-                            for m_u in dom_res.get('media') or []:
-                                if m_u not in seen_urls:
-                                    _record(m_u)
-                                    if first_hit_at is None:
-                                        first_hit_at = time.monotonic()
-
-                    if captured_net:
-                        best_score = min(s for s, _ in captured_net)
-                        if best_score <= 2 or (first_hit_at is not None and time.monotonic() - first_hit_at >= 0.8):
-                            break
-
-                    tick += 1
-                    time.sleep(0.3)
-
-                if not captured_net:
+                cmd = [
+                    browser_exe,
+                    '--headless=new',
+                    '--disable-gpu',
+                    '--no-sandbox',
+                    '--mute-audio',
+                    '--no-first-run',
+                    '--no-default-browser-check',
+                    '--disable-extensions',
+                    '--disable-background-networking',
+                    '--virtual-time-budget=4500',
+                    f'--user-data-dir={tmp_profile}',
+                    '--dump-dom',
+                    str(url),
+                ]
+                proc = subprocess.Popen(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0,
+                )
+                try:
+                    raw_out, _ = proc.communicate(timeout=max(4.0, float(timeout)))
+                except subprocess.TimeoutExpired:
+                    try:
+                        proc.kill()
+                        raw_out, _ = proc.communicate(timeout=2.0)
+                    except Exception:
+                        raw_out = b''
+                html = raw_out.decode('utf-8', errors='replace') if raw_out else ''
+                if not html:
                     return None
 
-                captured_net.sort(key=lambda item: item[0])
-                best_url = captured_net[0][1]
-                backups = [u for _, u in captured_net[1:5]]
+                ignore_re = re.compile(
+                    r'(doubleclick|googlesyndication|googletagmanager|google-analytics|exoclick|'
+                    r'juicyads|trafficjunky|popads|recaptcha|favicon|sprite|preview_sprite|1x1|'
+                    r'\.(?:css|js|svg|png|jpg|jpeg|gif|webp|woff2?|ico)(?:[?#]|$))',
+                    re.IGNORECASE,
+                )
 
-                cookie_pairs = []
-                raw_cookies = _get_cookies_bounded(win, wait_sec=1.0)
-                for sc in raw_cookies:
-                    for morsel in sc.values():
-                        if getattr(morsel, 'key', None):
-                            cookie_pairs.append(f"{morsel.key}={morsel.value}")
-                cookie_header = '; '.join(cookie_pairs) or page_doc_cookie
+                def _score_media(m_url):
+                    low = m_url.lower()
+                    if '.m3u8' in low:
+                        return 0
+                    if '.mpd' in low:
+                        return 1
+                    if re.search(r'(preview|trailer|teaser|sample|_thumb)', low):
+                        return 4
+                    if re.search(r'(1080|720|hd|high|alt_url)', low):
+                        return 2
+                    return 3
 
-                cur_url = url
-                try:
-                    if win.events.loaded.is_set():
-                        cur_url = win.get_current_url() or url
-                except Exception:
-                    pass
+                seen = set()
+                captured = []
+
+                def _record(cand):
+                    if not cand:
+                        return
+                    u = str(cand).replace('\\/', '/').replace('&amp;', '&').strip(' "\'\r\n\t')
+                    u = re.sub(r'^function/\d+/', '', u, flags=re.IGNORECASE)
+                    if not u.startswith(('http://', 'https://')):
+                        return
+                    if u in seen or ignore_re.search(u):
+                        return
+                    seen.add(u)
+                    captured.append((_score_media(u), u))
+
+                for m in re.finditer(
+                    r'https?://[^\s"\'<>\\]+?(?:\.(?:m3u8|mpd|mp4|webm|mov|m4v|mp3|m4a)(?:[?#&][^\s"\'<>\\]*)?|/get_file/[^\s"\'<>\\]+)',
+                    html,
+                    re.IGNORECASE,
+                ):
+                    _record(m.group(0))
+                for m in re.finditer(
+                    r'<(?:video|source|audio)[^>]+(?:src|data-src)=["\']([^"\']+)["\']',
+                    html,
+                    re.IGNORECASE,
+                ):
+                    _record(urllib.parse.urljoin(url, m.group(1)))
+
+                if not captured:
+                    return None
+
+                captured.sort(key=lambda item: item[0])
+                best_url = captured[0][1]
+                backups = [u for _, u in captured[1:5]]
+
+                page_title = ''
+                t_m = re.search(r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
+                if not t_m:
+                    t_m = re.search(r'<title[^>]*>([^<]+)</title>', html, re.I)
+                if t_m:
+                    page_title = re.sub(r'\s+', ' ', t_m.group(1)).strip()
+
+                page_thumb = ''
+                th_m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
+                if th_m:
+                    page_thumb = th_m.group(1).strip()
 
                 ext_m = re.search(r'\.([a-z0-9]{2,5})(?:[/?#&]|$)', urllib.parse.urlsplit(best_url).path.rstrip('/'), re.I)
                 ext = ext_m.group(1).lower() if ext_m else 'mp4'
-
                 return {
                     'target_url': best_url,
                     'backup_urls': backups,
                     'title': page_title,
                     'thumbnail': page_thumb,
-                    'referer': cur_url,
-                    'cookie_header': cookie_header,
-                    'user_agent': page_ua,
+                    'referer': url,
+                    'cookie_header': '',
+                    'user_agent': '',
                     'ext': ext,
                     'is_audio': ext in {'mp3', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'wav'},
                 }
+            except Exception as ex:
+                _log.debug(f"Out-of-process browser sniffer skipped: {ex}")
+                return None
             finally:
-                self._sniffer_active = False
-                try:
-                    if _is_core_ready(win):
-                        win.load_url('about:blank')
-                except Exception:
-                    pass
+                shutil.rmtree(tmp_profile, ignore_errors=True)
 
     def fetch_info(self, url, browser_cookies='none', proxy=None):
         try:
@@ -5712,6 +5617,11 @@ class DownloaderBridgeAPI:
                                 form.Show()
                                 form.Activate()
                                 form.BringToFront()
+                                if start_url:
+                                    try:
+                                        win.load_url(start_url)
+                                    except Exception:
+                                        pass
                             if MethodInvoker and getattr(form, "InvokeRequired", False):
                                 form.BeginInvoke(MethodInvoker(_act_yt))
                             else:
@@ -5721,8 +5631,6 @@ class DownloaderBridgeAPI:
 
                     win.restore()
                     win.show()
-                    if start_url:
-                        win.load_url(start_url)
                     try:
                         import ctypes
                         user32 = ctypes.windll.user32
@@ -7782,7 +7690,8 @@ def main():
     user_data_dir = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), 'SDN', 'WebView2_Data')
     os.makedirs(user_data_dir, exist_ok=True)
     _purge_stale_webview_http_cache(user_data_dir, CURRENT_APP_VERSION)
-    os.environ['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = '--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist'
+    # Let WebView2 use its default Windows GPU policy without unsafe driver blocklist overrides
+    os.environ.pop('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', None)
     _install_pywebview_frame_theme_hook(lambda: bool(getattr(api, '_light_theme', False)))
     _log.info(f"App ready in {time.time() - api._startup_time:.2f}s - starting WebView with persistent storage: {user_data_dir}")
     webview.start(debug=False, private_mode=False, storage_path=user_data_dir)
