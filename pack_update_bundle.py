@@ -26,6 +26,7 @@ BUNDLE_INCLUDE_PATHS = [
     "ui/index.html",
     "version.py",
     "downloader.py",
+    "studio_features.py",
     "app_logger.py",
     "bundle_updater.py",
     "extension",

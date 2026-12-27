@@ -39,6 +39,11 @@ try:
 except Exception:
     bundle_updater = None
 
+try:
+    import studio_features
+except Exception:
+    studio_features = None
+
 CURRENT_APP_VERSION = BUNDLED_APP_VERSION
 ACTIVE_LIVE_UPDATE_DIR = None
 if bundle_updater is not None and (
@@ -7459,6 +7464,236 @@ class DownloaderBridgeAPI:
             return {'ok': False, 'error': f'حدث خطأ: {e}'}
 
     # ================================================================
+    # LYRIC-TO-TRACK: Search by lyric line + 1-click MP3 + synced .lrc
+    # ================================================================
+    def search_by_lyrics(self, query=''):
+        """Search songs by a remembered lyric line or phrase, returning 30s previews & synced lyrics."""
+        if studio_features is None:
+            return {'ok': False, 'results': [], 'error': 'وحدة البحث بالكلمات غير متوفرة'}
+        try:
+            return studio_features.search_tracks_by_lyrics(query, CURRENT_APP_VERSION)
+        except Exception as e:
+            _log.warning(f"search_by_lyrics error: {e}")
+            return {'ok': False, 'results': [], 'error': f'تعذر البحث بالكلمات: {e}'}
+
+    def download_lyric_track(self, title='', artist='', synced_lyrics='', plain_lyrics=''):
+        """Resolve & download a track found by lyrics straight to MP3 + save synced .lrc sidecar."""
+        try:
+            t_str = str(title or '').strip()
+            a_str = str(artist or '').strip()
+            if not t_str:
+                return {'ok': False, 'error': 'اسم الأغنية مطلوب'}
+
+            from downloader import get_ffmpeg_path, _activate_user_ytdlp
+            try:
+                _activate_user_ytdlp()
+            except Exception:
+                pass
+            import yt_dlp
+
+            ffmpeg_path = get_ffmpeg_path()
+            out_dir = Path(self.save_dir or os.path.join(os.path.expanduser('~'), 'Downloads')).resolve()
+            out_dir.mkdir(parents=True, exist_ok=True)
+
+            search_term = f"{a_str} - {t_str} official audio" if a_str and a_str != 'فنان غير معروف' else f"{t_str} official audio"
+            safe_base = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', ' ', f"{a_str} - {t_str}" if a_str and a_str != 'فنان غير معروف' else t_str).strip()
+            safe_base = re.sub(r'\s+', ' ', safe_base)[:90].strip(' .') or 'SDN_Track'
+            out_stem = out_dir / safe_base
+            idx = 1
+            while (out_stem.with_suffix('.mp3')).exists():
+                out_stem = out_dir / f"{safe_base} ({idx})"
+                idx += 1
+
+            ydl_opts = {
+                'format': 'bestaudio/best',
+                'default_search': 'ytsearch1',
+                'noplaylist': True,
+                'quiet': True,
+                'no_warnings': True,
+                'ffmpeg_location': os.path.dirname(ffmpeg_path) if os.path.isfile(ffmpeg_path) else ffmpeg_path,
+                'outtmpl': str(out_stem) + '.%(ext)s',
+                'writethumbnail': True,
+                'postprocessors': [
+                    {'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '320'},
+                    {'key': 'EmbedThumbnail'},
+                    {'key': 'FFmpegMetadata'},
+                ],
+                'socket_timeout': 25,
+                'retries': 3,
+            }
+
+            info_url = ''
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(f"ytsearch1:{search_term}", download=True)
+                if isinstance(info, dict) and info.get('entries'):
+                    ent = info['entries'][0] or {}
+                    info_url = str(ent.get('webpage_url') or '')
+                elif isinstance(info, dict):
+                    info_url = str(info.get('webpage_url') or '')
+
+            mp3_path = out_stem.with_suffix('.mp3')
+            if not mp3_path.is_file():
+                # Fallback if yt-dlp produced another audio extension
+                for ext in ('.m4a', '.opus', '.webm', '.ogg'):
+                    cand = out_stem.with_suffix(ext)
+                    if cand.is_file():
+                        mp3_path = cand
+                        break
+
+            # Remove stray unembedded thumbnail files left beside the mp3
+            for thumb_ext in ('.webp', '.jpg', '.jpeg', '.png'):
+                try:
+                    out_stem.with_suffix(thumb_ext).unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+            if not mp3_path.is_file():
+                return {'ok': False, 'error': 'تعذر العثور على صوت الأغنية وتحميلها'}
+
+            # Automatically persist synced .lrc (or .txt) sidecar & disk cache for instant Lyrics Stage
+            synced_clean = str(synced_lyrics or '').strip()
+            plain_clean = str(plain_lyrics or '').strip()
+            lrc_saved = False
+            if synced_clean:
+                try:
+                    mp3_path.with_suffix('.lrc').write_text(synced_clean, encoding='utf-8')
+                    lrc_saved = True
+                except OSError:
+                    pass
+            elif plain_clean:
+                try:
+                    mp3_path.with_suffix('.txt').write_text(plain_clean, encoding='utf-8')
+                    lrc_saved = True
+                except OSError:
+                    pass
+
+            if synced_clean or plain_clean:
+                try:
+                    cache_key = self._normalize_lyrics_text(mp3_path.stem)
+                    if cache_key:
+                        self._write_lyrics_cache_entry(cache_key, {
+                            'synced_lyrics': synced_clean,
+                            'plain_lyrics': plain_clean or re.sub(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]\s*', '', synced_clean).strip(),
+                            'track_name': t_str,
+                            'artist_name': a_str,
+                            'source': 'LRCLIB',
+                            'query_used': safe_base,
+                        })
+                except Exception:
+                    pass
+
+            self.add_history({
+                'title': mp3_path.stem,
+                'quality': '320kbps MP3 (بحث بالكلمات)',
+                'type': 'audio',
+                'filepath': str(mp3_path),
+                'url': info_url,
+                'date': time.strftime('%Y-%m-%d %H:%M'),
+            })
+            track_obj = self._build_audio_track(str(mp3_path), a_str or 'SDN Audio', eager_prepare=False)
+            return {
+                'ok': True,
+                'filepath': str(mp3_path),
+                'filename': mp3_path.name,
+                'lrc_saved': lrc_saved,
+                'track': track_obj,
+            }
+        except Exception as e:
+            _log.warning(f"download_lyric_track error: {e}")
+            return {'ok': False, 'error': f'تعذر تنزيل الأغنية: {e}'}
+
+    # ================================================================
+    # STUDIO AUDIO REMIX EXPORTER (Slowed / 8D / Bass / Vocal / Karaoke)
+    # ================================================================
+    def export_audio_remix(self, filepath, mood='slowed'):
+        """Export the active audio track with its studio DSP filter baked into a new MP3."""
+        if studio_features is None:
+            return {'ok': False, 'error': 'وحدة تصدير الريمكس غير متوفرة'}
+        try:
+            from downloader import get_ffmpeg_path
+            res = studio_features.export_audio_remix_file(filepath, mood, get_ffmpeg_path())
+            if res.get('ok') and res.get('output_path'):
+                out_p = res['output_path']
+                self.add_history({
+                    'title': Path(out_p).stem,
+                    'quality': f"MP3 320kbps ({res.get('label', mood)})",
+                    'type': 'audio',
+                    'filepath': out_p,
+                    'url': '',
+                    'date': time.strftime('%Y-%m-%d %H:%M'),
+                })
+                res['track'] = self._build_audio_track(out_p, 'ريمكس SDN', eager_prepare=False)
+            return res
+        except Exception as e:
+            _log.warning(f"export_audio_remix error: {e}")
+            return {'ok': False, 'error': f'حدث خطأ أثناء حفظ الريمكس: {e}'}
+
+    # ================================================================
+    # AUTO-DJ CONTINUOUS MIXTAPE BUILDER (FFmpeg acrossfade)
+    # ================================================================
+    def create_mixtape(self, filepaths, mixtape_name='ميكس SDN DJ', crossfade_sec=5):
+        """Merge selected audio files into a single continuous DJ crossfade MP3 mixtape."""
+        if studio_features is None:
+            return {'ok': False, 'error': 'وحدة دمج الميكس غير متوفرة'}
+        try:
+            from downloader import get_ffmpeg_path
+            res = studio_features.build_continuous_mixtape(
+                filepaths=list(filepaths or []),
+                output_dir=self.save_dir or os.path.join(os.path.expanduser('~'), 'Downloads'),
+                mixtape_name=mixtape_name,
+                crossfade_sec=crossfade_sec,
+                ffmpeg_path=get_ffmpeg_path(),
+            )
+            if res.get('ok') and res.get('output_path'):
+                out_p = res['output_path']
+                self.add_history({
+                    'title': Path(out_p).stem,
+                    'quality': f"DJ Mixtape • {res.get('track_count', 0)} أغنية",
+                    'type': 'audio',
+                    'filepath': out_p,
+                    'url': '',
+                    'date': time.strftime('%Y-%m-%d %H:%M'),
+                })
+                res['track'] = self._build_audio_track(out_p, 'ميكس DJ', eager_prepare=False)
+            return res
+        except Exception as e:
+            _log.warning(f"create_mixtape error: {e}")
+            return {'ok': False, 'error': f'تعذر إنشاء الميكس: {e}'}
+
+    # ================================================================
+    # SDN AIRBEAM: Local Wi-Fi QR Code Transfer (PC -> Mobile)
+    # ================================================================
+    def _get_airbeam(self):
+        if getattr(self, '_airbeam_mgr', None) is None and studio_features is not None:
+            self._airbeam_mgr = studio_features.AirBeamManager()
+        return getattr(self, '_airbeam_mgr', None)
+
+    def start_airbeam_share(self, filepath):
+        """Start an ephemeral local Wi-Fi HTTP share and return an offline SVG QR code."""
+        mgr = self._get_airbeam()
+        if mgr is None:
+            return {'ok': False, 'error': 'وحدة AirBeam غير متوفرة'}
+        try:
+            return mgr.start_share(filepath)
+        except Exception as e:
+            _log.warning(f"start_airbeam_share error: {e}")
+            return {'ok': False, 'error': f'تعذر تشغيل AirBeam: {e}'}
+
+    def get_airbeam_status(self):
+        """Return live AirBeam transfer counter & active session status."""
+        mgr = self._get_airbeam()
+        if mgr is None:
+            return {'active': False, 'downloads': 0, 'active_transfers': 0}
+        return mgr.get_status()
+
+    def stop_airbeam_share(self):
+        """Stop the local Wi-Fi AirBeam server when the user closes the share modal."""
+        mgr = getattr(self, '_airbeam_mgr', None)
+        if mgr is not None:
+            return mgr.stop_share()
+        return {'ok': True}
+
+    # ================================================================
     # SMART AUTO-ORGANIZER: Neat Subfolders by Media Type
     # ================================================================
     def organize_downloads_folder(self):
@@ -7676,6 +7911,10 @@ def main():
                 pass
         try:
             api._scheduler_stop.set()
+        except Exception:
+            pass
+        try:
+            api.stop_airbeam_share()
         except Exception:
             pass
         if getattr(api, '_sniffer_win', None) is not None:

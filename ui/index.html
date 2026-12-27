@@ -1214,6 +1214,16 @@ body.light-theme .edge-mini-preview-inner {
   color: #4ADE80;
   border: 1px solid rgba(34, 197, 94, 0.18);
 }
+.utility-tile-ico.violet {
+  background: rgba(139, 92, 246, 0.14);
+  color: #C4B5FD;
+  border: 1px solid rgba(139, 92, 246, 0.22);
+}
+body.light-theme .utility-tile-ico.violet {
+  background: rgba(124, 58, 237, 0.09);
+  color: #7C3AED;
+  border-color: rgba(124, 58, 237, 0.18);
+}
 .utility-tile-ico.amber {
   background: var(--amber-soft);
   color: #FBBF24;
@@ -3119,11 +3129,11 @@ body.light-theme .layout-switch-sq.is-split {
   justify-self: stretch;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .music-panel.layout-split .mood-pill {
-  padding: 0 4px;
-  font-size: 0.68rem;
+  padding: 0 3px;
+  font-size: 0.64rem;
 }
 .music-panel.layout-split .studio-library-panel {
   height: 100%;
@@ -3401,8 +3411,8 @@ body.light-theme .audio-mood-strip {
   background: transparent;
   color: var(--text-sub);
   border-radius: 9px;
-  padding: 0 9px;
-  font-size: 0.69rem;
+  padding: 0 7.5px;
+  font-size: 0.67rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -3473,6 +3483,349 @@ body.light-theme .sleep-timer-row.active {
   background: rgba(37, 99, 235, 0.11);
   color: var(--primary);
 }
+.deck-util-btn.active {
+  background: rgba(59, 130, 246, 0.18);
+  color: var(--primary-bright);
+}
+body.light-theme .deck-util-btn.active {
+  background: rgba(37, 99, 235, 0.11);
+  color: var(--primary);
+}
+.silk-lyrics-toggle.remix-ready {
+  border-color: rgba(96, 165, 250, 0.36);
+  background: rgba(59, 130, 246, 0.14);
+  color: #BAE6FD;
+}
+body.light-theme .silk-lyrics-toggle.remix-ready {
+  border-color: rgba(37, 99, 235, 0.30);
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--primary);
+}
+.silk-lyrics-toggle.busy {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* ── Studio Modals: Lyric-to-Track Radar, Auto-DJ Mixtape & SDN AirBeam ── */
+.studio-modal-box {
+  max-width: 560px;
+  width: 94%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lyric-radar-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lyric-radar-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 52vh;
+  padding-left: 2px;
+}
+.lyric-radar-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.11);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.lyric-radar-card:hover {
+  border-color: rgba(96, 165, 250, 0.30);
+  background: rgba(59, 130, 246, 0.05);
+}
+body.light-theme .lyric-radar-card {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+body.light-theme .lyric-radar-card:hover {
+  background: #EFF6FF;
+  border-color: rgba(37, 99, 235, 0.24);
+}
+.lyric-radar-art {
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(59, 130, 246, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-bright);
+  overflow: hidden;
+}
+.lyric-radar-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lyric-radar-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lyric-radar-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lyric-radar-artist {
+  font-size: 0.74rem;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lyric-radar-snippet {
+  font-size: 0.72rem;
+  color: var(--primary-bright);
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.light-theme .lyric-radar-snippet { color: var(--primary); }
+.lyric-sync-tag {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ADE80;
+}
+body.light-theme .lyric-sync-tag { background: rgba(22, 163, 74, 0.10); color: #15803D; }
+.lyric-radar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.radar-act-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.radar-act-btn:hover { background: rgba(59, 130, 246, 0.14); border-color: rgba(96, 165, 250, 0.36); }
+.radar-act-btn.primary {
+  background: var(--primary);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+.radar-act-btn.primary:hover { filter: brightness(1.08); }
+.radar-act-btn.playing {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.36);
+  color: #4ADE80;
+}
+body.light-theme .radar-act-btn {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: var(--text-main);
+}
+body.light-theme .radar-act-btn.primary { background: var(--primary); color: #FFFFFF; border-color: transparent; }
+
+.mixtape-list-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 40vh;
+  padding-left: 2px;
+}
+.mixtape-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.10);
+  cursor: pointer;
+}
+.mixtape-row.selected {
+  border-color: rgba(96, 165, 250, 0.34);
+  background: rgba(59, 130, 246, 0.08);
+}
+body.light-theme .mixtape-row { background: #F8FAFC; border-color: rgba(15, 23, 42, 0.08); }
+body.light-theme .mixtape-row.selected { background: #EFF6FF; border-color: rgba(37, 99, 235, 0.30); }
+.mixtape-row-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.81rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mixtape-order-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+.mixtape-ord-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.66rem;
+}
+.mixtape-ord-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.07); }
+.mixtape-cfg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mixtape-fade-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.38);
+  border: 1px solid rgba(148, 163, 184, 0.10);
+}
+body.light-theme .mixtape-fade-pills { background: #EEF2F7; }
+.mixtape-fade-pill {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mixtape-fade-pill.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.airbeam-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.airbeam-qr-frame {
+  width: 224px;
+  height: 224px;
+  padding: 12px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.airbeam-qr-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.airbeam-file-pill {
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 0.80rem;
+  font-weight: 700;
+  color: var(--text-main);
+  word-break: break-word;
+}
+body.light-theme .airbeam-file-pill { background: #F8FAFC; border-color: rgba(15, 23, 42, 0.08); }
+.airbeam-url-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(6, 10, 18, 0.44);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+body.light-theme .airbeam-url-row { background: #F1F5F9; border-color: rgba(15, 23, 42, 0.09); }
+.airbeam-url-txt {
+  flex: 1;
+  min-width: 0;
+  direction: ltr;
+  text-align: left;
+  font-family: 'Outfit', monospace;
+  font-size: 0.74rem;
+  color: var(--text-sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.airbeam-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  color: var(--primary-bright);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.airbeam-status-pill.done {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.30);
+  color: #4ADE80;
+}
+body.light-theme .airbeam-status-pill { color: var(--primary); }
+body.light-theme .airbeam-status-pill.done { color: #15803D; }
+.track-beam-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.track-beam-btn:hover {
+  opacity: 1;
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--primary-bright);
+}
+body.light-theme .track-beam-btn:hover { color: var(--primary); background: rgba(37, 99, 235, 0.09); }
 
 /* LOWER ZONE: Flowing Full-Width Serene Track Library */
 .studio-library-panel {
@@ -4558,7 +4911,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.152</span>
+          <span id="updateHeaderTxt">v1.0.153</span>
         </button>
       </div>
     </header>
@@ -4608,7 +4961,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 <span class="utility-tile-ico blue" aria-hidden="true"><i class="fab fa-chrome"></i></span>
                 <span class="utility-tile-copy">
                   <span class="utility-tile-title">إضافة المتصفح</span>
-                  <span class="utility-tile-sub">التقاط تلقائي من Chrome و Edge</span>
+                  <span class="utility-tile-sub">التقاط تلقائي للمتصفح</span>
                 </span>
                 <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
               </button>
@@ -4616,7 +4969,15 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 <span class="utility-tile-ico green" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
                 <span class="utility-tile-copy">
                   <span class="utility-tile-title">دفعة روابط</span>
-                  <span class="utility-tile-sub">استيراد عدة روابط أو ملف TXT</span>
+                  <span class="utility-tile-sub">عدة روابط أو ملف TXT</span>
+                </span>
+                <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="utility-action-tile" onclick="openLyricRadarModal()">
+                <span class="utility-tile-ico violet" aria-hidden="true"><i class="fas fa-microphone-lines"></i></span>
+                <span class="utility-tile-copy">
+                  <span class="utility-tile-title">بحث بالكلمات</span>
+                  <span class="utility-tile-sub">ابحث بسطر أغنية</span>
                 </span>
                 <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
               </button>
@@ -4624,7 +4985,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 <span class="utility-tile-ico amber" aria-hidden="true"><i class="fas fa-clock"></i></span>
                 <span class="utility-tile-copy">
                   <span class="utility-tile-title">الطابور والجدولة</span>
-                  <span class="utility-tile-sub">إدارة المهام وتحديد وقت التحميل</span>
+                  <span class="utility-tile-sub">إدارة وجدولة المهام</span>
                 </span>
                 <i class="fas fa-chevron-left utility-tile-arrow" aria-hidden="true"></i>
               </button>
@@ -4955,7 +5316,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.152</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.153</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5083,6 +5444,9 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 <button type="button" class="sleep-timer-row" id="sleepTimerBtn" onclick="cycleSleepTimer()" title="مؤقت النوم: إيقاف" aria-label="مؤقت النوم">
                   <i class="fas fa-moon"></i>
                 </button>
+                <button type="button" id="djCrossfadeBtn" class="deck-util-btn" onclick="toggleDjCrossfade()" title="Auto-DJ: انتقال ناعم بين الأغاني (إيقاف)" aria-label="تفعيل انتقال DJ ناعم">
+                  <i class="fas fa-infinity"></i>
+                </button>
                 <button type="button" id="musicFolderBadge" class="deck-util-btn" onclick="openDownloadFolder('')" title="فتح مجلد الصوتيات" aria-label="فتح مجلد الصوتيات">
                   <i class="fas fa-folder-open"></i>
                 </button>
@@ -5134,9 +5498,17 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
               </div>
 
               <div class="silk-stage-pills">
-                <button type="button" class="silk-lyrics-toggle" id="lyricsToggleBtn" onclick="toggleAudioLyrics()" title="عرض كلمات الأغنية">
+                <button type="button" class="silk-lyrics-toggle" id="lyricsToggleBtn" onclick="toggleAudioLyrics()" title="عرض كلمات الأغنية المتزامنة">
                   <i class="fas fa-align-right"></i>
                   <span>كلمات</span>
+                </button>
+                <button type="button" class="silk-lyrics-toggle" id="saveRemixBtn" onclick="exportCurrentAudioRemix()" title="حفظ الأغنية بالفلتر المختار كملف MP3 جديد">
+                  <i class="fas fa-floppy-disk"></i>
+                  <span id="saveRemixLabel">حفظ الريمكس</span>
+                </button>
+                <button type="button" class="silk-lyrics-toggle" id="playerAirbeamBtn" onclick="shareCurrentTrackViaAirBeam()" title="إرسال الأغنية الحالية للموبايل عبر Wi-Fi QR">
+                  <i class="fas fa-qrcode"></i>
+                  <span>للموبايل</span>
                 </button>
               </div>
 
@@ -5162,6 +5534,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <button type="button" class="mood-pill" data-mood="slowed" onclick="setAudioMood('slowed')">Slowed</button>
                     <button type="button" class="mood-pill" data-mood="bass" onclick="setAudioMood('bass')">Bass</button>
                     <button type="button" class="mood-pill" data-mood="vocal" onclick="setAudioMood('vocal')">نقاء</button>
+                    <button type="button" class="mood-pill" data-mood="karaoke" onclick="setAudioMood('karaoke')">كاريوكي</button>
                   </div>
 
                   <div class="ctrl-buttons-row">
@@ -5200,6 +5573,8 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                   <i class="fas fa-play" id="spPlayAllIcon"></i>
                   <span id="spPlayAllLabel">تشغيل</span>
                 </button>
+                <button type="button" class="pl-ghost-btn" onclick="openLyricRadarModal()" title="ابحث بسطر من أغنية ونزّلها مع كلماتها"><i class="fas fa-microphone-lines"></i><span>بالكلمات</span></button>
+                <button type="button" class="pl-ghost-btn" onclick="openMixtapeModal()" title="دمج أغانيك بانتقالات DJ ناعمة في ملف واحد للسيارة"><i class="fas fa-compact-disc"></i><span>ميكس DJ</span></button>
                 <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة</span></button>
                 <button id="scanMusicBtn" type="button" class="pl-ghost-btn icon-only" onclick="onScanMusicFolder()" title="تحديث مجلد الصوتيات" aria-label="تحديث"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i></button>
                 <button type="button" class="pl-ghost-btn icon-only danger" onclick="onClearAllMusic()" title="حذف القائمة (دون حذف الملفات)" aria-label="حذف القائمة"><i class="fas fa-trash-alt"></i></button>
@@ -5250,6 +5625,101 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
     </div>
   </div>
 
+</div>
+
+<audio id="crossfadeDeck" preload="auto" style="display:none;"></audio>
+
+<!-- Lyric-to-Track Radar Modal -->
+<div class="modal-overlay" id="lyricRadarModal" onclick="if(event.target===this)closeLyricRadarModal()">
+  <div class="modal-box studio-modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title">
+        <span class="modal-head-ico"><i class="fas fa-microphone-lines"></i></span>
+        <span>البحث بالكلمات والتنزيل الفوري</span>
+      </div>
+      <button type="button" class="drawer-close-btn" onclick="closeLyricRadarModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+    <p style="font-size:0.78rem; color:var(--text-sub); margin:-4px 0 0; line-height:1.6;">اكتب سطراً واحداً حافظه من الأغنية — استمع للمعاينة الفورية، ونزّلها MP3 مع كلماتها المتزامنة بضغطة زر.</p>
+    <div class="lyric-radar-search-bar">
+      <input type="text" id="lyricRadarInp" class="modal-input-field" style="flex:1; margin:0;" placeholder="مثلاً: على بالي ولا انت داري... أو اسم الأغنية" onkeydown="if(event.key==='Enter'){event.preventDefault();runLyricRadarSearch();}">
+      <button type="button" id="lyricRadarSearchBtn" class="radar-act-btn primary" style="height:40px; padding:0 16px;" onclick="runLyricRadarSearch()">
+        <i class="fas fa-magnifying-glass"></i><span>بحث</span>
+      </button>
+    </div>
+    <div id="lyricRadarResults" class="lyric-radar-results">
+      <div style="text-align:center; padding:26px 12px; color:var(--muted); font-size:0.81rem;">
+        <i class="fas fa-music" style="font-size:1.4rem; opacity:0.35; display:block; margin-bottom:8px;"></i>
+        اكتب أي جملة من الأغنية باللغة العربية أو الإنجليزية للبدء
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Auto-DJ Continuous Mixtape Modal -->
+<div class="modal-overlay" id="mixtapeModal" onclick="if(event.target===this)closeMixtapeModal()">
+  <div class="modal-box studio-modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title">
+        <span class="modal-head-ico"><i class="fas fa-compact-disc"></i></span>
+        <span>اصنع ميكس DJ واحد للسيارة</span>
+      </div>
+      <button type="button" class="drawer-close-btn" onclick="closeMixtapeModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="mixtape-cfg-row">
+      <input type="text" id="mixtapeNameInp" class="modal-input-field" style="flex:1; min-width:190px; margin:0;" value="ميكس السيارة - SDN DJ" placeholder="اسم ملف الميكس">
+      <div class="mixtape-fade-pills" role="group" aria-label="مدة الانتقال الناعم">
+        <button type="button" class="mixtape-fade-pill" data-fade="3" onclick="setMixtapeFadeSec(3)">3 ث</button>
+        <button type="button" class="mixtape-fade-pill active" data-fade="5" onclick="setMixtapeFadeSec(5)">5 ث</button>
+        <button type="button" class="mixtape-fade-pill" data-fade="8" onclick="setMixtapeFadeSec(8)">8 ث</button>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.76rem; color:var(--text-sub);">
+      <span id="mixtapeSelectedCount">تم اختيار 0 أغنية</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="radar-act-btn" style="height:26px; padding:0 9px; font-size:0.71rem;" onclick="toggleAllMixtapeItems(true)">تحديد الكل</button>
+        <button type="button" class="radar-act-btn" style="height:26px; padding:0 9px; font-size:0.71rem;" onclick="toggleAllMixtapeItems(false)">إلغاء الكل</button>
+      </div>
+    </div>
+    <div id="mixtapeTrackList" class="mixtape-list-box"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:2px;">
+      <button type="button" class="radar-act-btn" style="height:38px; padding:0 15px;" onclick="closeMixtapeModal()">إلغاء</button>
+      <button type="button" id="mixtapeBuildBtn" class="radar-act-btn primary" style="height:38px; padding:0 18px;" onclick="runBuildMixtape()">
+        <i class="fas fa-sliders"></i><span>دمج وإنشاء الميكس (MP3)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SDN AirBeam Local Wi-Fi QR Transfer Modal -->
+<div class="modal-overlay" id="airbeamModal" onclick="if(event.target===this)closeAirBeamModal()">
+  <div class="modal-box studio-modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <div class="modal-head-title">
+        <span class="modal-head-ico"><i class="fas fa-qrcode"></i></span>
+        <span>SDN AirBeam — نقل فوري للموبايل</span>
+      </div>
+      <button type="button" class="drawer-close-btn" onclick="closeAirBeamModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="airbeam-stage">
+      <div class="airbeam-qr-frame" id="airbeamQrFrame">
+        <i class="fas fa-spinner fa-spin" style="font-size:1.6rem; color:#2563EB;"></i>
+      </div>
+      <div class="airbeam-file-pill" id="airbeamFileMeta">جاري تجهيز الاتصال المحلي...</div>
+      <div class="airbeam-status-pill" id="airbeamStatusPill">
+        <i class="fas fa-wifi"></i>
+        <span id="airbeamStatusTxt">وجّه كاميرا الهاتف أو تطبيق SDN نحو الرمز</span>
+      </div>
+      <div class="airbeam-url-row">
+        <span class="airbeam-url-txt" id="airbeamUrlTxt">—</span>
+        <button type="button" class="radar-act-btn" style="height:28px; padding:0 10px; font-size:0.71rem;" onclick="copyAirBeamUrl()">
+          <i class="fas fa-copy"></i><span>نسخ</span>
+        </button>
+      </div>
+      <div style="font-size:0.72rem; color:var(--muted); line-height:1.55;">
+        تأكد أن الكمبيوتر والهاتف على نفس شبكة الواي فاي — النقل محلي مباشر بأقصى سرعة وبدون استهلاك إنترنت.
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Batch Modal -->
@@ -5982,6 +6452,7 @@ function initLarkPlayer() {
   const seeker = document.getElementById('playerSeeker');
   if (seeker) {
     seeker.addEventListener('input', (e) => {
+      if (typeof cancelActiveCrossfade === 'function') cancelActiveCrossfade();
       const val = parseFloat(e.target.value) || 0;
       seeker.style.setProperty('--pct', val + '%');
       setOrbitalProgress(val);
@@ -6021,6 +6492,7 @@ function updateAudioProgress() {
   if (curEl) curEl.innerText = formatTime(gAudio.currentTime);
   if (totEl) totEl.innerText = formatTime(gAudio.duration);
   if (typeof syncActiveLyricLine === 'function') syncActiveLyricLine(gAudio.currentTime);
+  if (typeof checkAndTriggerDjCrossfade === 'function') checkAndTriggerDjCrossfade();
 }
 
 function setPlaybackUI(isPlaying) {
@@ -6047,6 +6519,7 @@ function setPlaybackUI(isPlaying) {
 }
 
 function togglePlayPause() {
+  if (typeof cancelActiveCrossfade === 'function') cancelActiveCrossfade();
   if (!gAudio.src) {
     if (gPlaylist.length > 0) playTrackAtIndex(0);
     else toast('لا يوجد مقطع صوتي في القائمة بعد', 'info');
@@ -6058,6 +6531,7 @@ function togglePlayPause() {
 
 function playTrackAtIndex(idx) {
   if (idx < 0 || idx >= gPlaylist.length) return;
+  if (typeof cancelActiveCrossfade === 'function') cancelActiveCrossfade();
   gCurrentTrackIndex = idx;
   const track = gPlaylist[idx];
 
@@ -6762,11 +7236,16 @@ function renderPlaylistUI() {
       </div>
       <div class="track-end-group">
         ${ext && /^[A-Z0-9]+$/.test(ext) ? `<span class="track-fmt-pill">${escapeHtml(ext)}</span>` : ''}
+        ${fp ? `<button type="button" class="track-beam-btn beam-track-btn" title="إرسال للموبايل عبر AirBeam (QR)" aria-label="إرسال للموبايل"><i class="fas fa-qrcode" style="font-size:0.74rem;"></i></button>` : ''}
         <button type="button" class="track-del-btn delete-track-btn" title="إزالة أو حذف المقطع" aria-label="حذف المقطع">
           <i class="fas fa-trash-alt" style="font-size:0.74rem;"></i>
         </button>
       </div>
     `;
+    item.querySelector('.beam-track-btn')?.addEventListener('click', event => {
+      event.stopPropagation();
+      openAirBeamModal(fp, cleanName);
+    });
     item.querySelector('.delete-track-btn')?.addEventListener('click', event => {
       event.stopPropagation();
       onDeleteMusicTrack(idx, fp);
@@ -8369,6 +8848,16 @@ function createRecentCard(title, quality, type, filepath, date = '', fileExists 
       openMediaMagicModal(filepath, title || 'ملف');
     });
 
+    const beamBtn = document.createElement('button');
+    beamBtn.type = 'button';
+    beamBtn.className = 'open-folder-btn';
+    beamBtn.title = 'إرسال فوري للموبايل عبر AirBeam (QR)';
+    beamBtn.innerHTML = '<i class="fas fa-qrcode"></i>';
+    beamBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      openAirBeamModal(filepath, title || 'ملف');
+    });
+
     const openButton = document.createElement('button');
     openButton.type = 'button';
     openButton.className = 'open-folder-btn';
@@ -8379,7 +8868,7 @@ function createRecentCard(title, quality, type, filepath, date = '', fileExists 
       openDownloadFolder(filepath);
     });
 
-    actionsWrap.append(playButton, magicBtn, openButton);
+    actionsWrap.append(playButton, magicBtn, beamBtn, openButton);
   } else if (!fileExists && sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
     const redlBtn = document.createElement('button');
     redlBtn.type = 'button';
@@ -8871,7 +9360,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.152';
+let CURRENT_VERSION = '1.0.153';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -9403,12 +9892,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (document.getElementById('deleteTrackModal')?.classList.contains('active')) {
         closeDeleteDialog();
       }
+      if (document.getElementById('airbeamModal')?.classList.contains('active')) {
+        closeAirBeamModal();
+      }
+      if (document.getElementById('lyricRadarModal')?.classList.contains('active')) {
+        closeLyricRadarModal();
+      }
       const resumeModal = document.getElementById('resumePlaylistModal');
       if (resumeModal && (resumeModal.classList.contains('active') || resumeModal.style.display === 'flex')) {
         closeResumePlaylistModal();
       }
       document.querySelectorAll('.modal-overlay.active, .folder-modal-overlay.active').forEach(m => {
-        if (m.id !== 'deleteTrackModal' && m.id !== 'resumePlaylistModal') {
+        if (m.id !== 'deleteTrackModal' && m.id !== 'resumePlaylistModal' && m.id !== 'airbeamModal' && m.id !== 'lyricRadarModal') {
           m.classList.remove('active');
         }
       });
@@ -9622,6 +10117,7 @@ window.togglePcAdvSettings = togglePcAdvSettings;
 
 let gAudioCtx = null, gMediaSrcNode = null, gBassNode = null, gMidNode = null, gHighNode = null;
 let gPannerNode = null, gConvolverNode = null, gDryGain = null, gWetGain = null;
+let gNormalPathGain = null, gKaraokePathGain = null;
 let gAnalyserNode = null, gAnalyserFreq = null, gAnalyserWave = null;
 let g8dTimer = null, g8dPhase = 0;
 let gCurrentAudioMood = 'normal';
@@ -9673,7 +10169,44 @@ function _ensureAudioMoodGraph() {
     gAnalyserFreq = new Uint8Array(gAnalyserNode.frequencyBinCount);
     gAnalyserWave = new Uint8Array(gAnalyserNode.fftSize);
 
-    gMediaSrcNode.connect(gBassNode);
+    // Parallel Normal vs Live Mid-Side Karaoke Vocal Cancellation + Warm Bass Keep
+    gNormalPathGain = gAudioCtx.createGain();
+    gNormalPathGain.gain.value = 1;
+    gKaraokePathGain = gAudioCtx.createGain();
+    gKaraokePathGain.gain.value = 0;
+
+    gMediaSrcNode.connect(gNormalPathGain);
+    gNormalPathGain.connect(gBassNode);
+
+    try {
+      const splitter = gAudioCtx.createChannelSplitter(2);
+      const invR = gAudioCtx.createGain();
+      invR.gain.value = -1;
+      const sideBus = gAudioCtx.createGain();
+      const sideHp = gAudioCtx.createBiquadFilter();
+      sideHp.type = 'highpass';
+      sideHp.frequency.value = 150;
+      const bassKeepLp = gAudioCtx.createBiquadFilter();
+      bassKeepLp.type = 'lowpass';
+      bassKeepLp.frequency.value = 150;
+      const bassKeepGain = gAudioCtx.createGain();
+      bassKeepGain.gain.value = 0.62;
+
+      gMediaSrcNode.connect(splitter);
+      splitter.connect(sideBus, 0);
+      splitter.connect(invR, 1);
+      invR.connect(sideBus);
+      sideBus.connect(sideHp);
+      sideHp.connect(gKaraokePathGain);
+
+      gMediaSrcNode.connect(bassKeepLp);
+      bassKeepLp.connect(bassKeepGain);
+      bassKeepGain.connect(gKaraokePathGain);
+      gKaraokePathGain.connect(gBassNode);
+    } catch (_) {
+      // Mono / fallback environment keeps normal path intact
+    }
+
     gBassNode.connect(gMidNode);
     gMidNode.connect(gHighNode);
     const outNode = gPannerNode || gAnalyserNode;
@@ -10614,13 +11147,21 @@ function setAudioMood(mood, silent = false) {
   });
   const deck = document.getElementById('studioHeroDeck');
   if (deck) {
-    deck.classList.remove('mood-normal', 'mood-8d', 'mood-slowed', 'mood-bass', 'mood-vocal');
+    deck.classList.remove('mood-normal', 'mood-8d', 'mood-slowed', 'mood-bass', 'mood-vocal', 'mood-karaoke');
     deck.classList.add('mood-' + gCurrentAudioMood);
   }
   const modeTag = document.getElementById('consoleModeTag');
   if (modeTag) {
-    const tagNames = { normal: 'NORMAL', '8d': '8D SPATIAL', slowed: 'SLOWED', bass: 'BASS BOOST', vocal: 'VOCAL HI-FI' };
+    const tagNames = { normal: 'NORMAL', '8d': '8D SPATIAL', slowed: 'SLOWED', bass: 'BASS BOOST', vocal: 'VOCAL HI-FI', karaoke: 'KARAOKE' };
     modeTag.textContent = tagNames[gCurrentAudioMood] || 'NORMAL';
+  }
+  const remixBtn = document.getElementById('saveRemixBtn');
+  const remixLbl = document.getElementById('saveRemixLabel');
+  if (remixBtn && remixLbl) {
+    const shortNames = { '8d': 'حفظ 8D', slowed: 'حفظ Slowed', bass: 'حفظ Bass', vocal: 'حفظ نقاء', karaoke: 'حفظ كاريوكي' };
+    const isFx = gCurrentAudioMood !== 'normal';
+    remixBtn.classList.toggle('remix-ready', isFx);
+    remixLbl.textContent = shortNames[gCurrentAudioMood] || 'حفظ الريمكس';
   }
   if (g8dTimer) { clearInterval(g8dTimer); g8dTimer = null; }
 
@@ -10635,6 +11176,8 @@ function setAudioMood(mood, silent = false) {
     gHighNode.gain.value = 0;
     gDryGain.gain.value = 1;
     gWetGain.gain.value = 0;
+    if (gNormalPathGain) gNormalPathGain.gain.value = 1;
+    if (gKaraokePathGain) gKaraokePathGain.gain.value = 0;
     if (gPannerNode) gPannerNode.pan.value = 0;
   }
 
@@ -10644,6 +11187,7 @@ function setAudioMood(mood, silent = false) {
     slowed: 'تم تفعيل وضع Slowed + Reverb',
     bass: 'تم تفعيل تضخيم الـ Bass',
     vocal: 'تم تفعيل وضع نقاء الصوت',
+    karaoke: 'تم تفعيل وضع الكاريوكي لايف — اضغط «كلمات» للغناء مع الأغنية',
   };
 
   if (gCurrentAudioMood === '8d' && hasGraph) {
@@ -10673,11 +11217,559 @@ function setAudioMood(mood, silent = false) {
     gBassNode.gain.value = -2;
     gMidNode.gain.value = 5.5;
     gHighNode.gain.value = 4.0;
+  } else if (gCurrentAudioMood === 'karaoke' && hasGraph) {
+    if (gNormalPathGain) gNormalPathGain.gain.value = 0;
+    if (gKaraokePathGain) gKaraokePathGain.gain.value = 1.15;
+    gBassNode.gain.value = 2.0;
+    gWetGain.gain.value = 0.14;
+    gDryGain.gain.value = 0.92;
   }
 
   if (!silent) toast(labels[gCurrentAudioMood] || labels.normal, 'info');
 }
 window.setAudioMood = setAudioMood;
+
+/* ── Studio Audio Remix Exporter (Slowed / 8D / Bass / Vocal / Karaoke -> New MP3) ── */
+let gRemixExportBusy = false;
+async function exportCurrentAudioRemix() {
+  if (gRemixExportBusy) return;
+  const track = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex]) ? gPlaylist[gCurrentTrackIndex] : null;
+  if (!track || !track.filepath) {
+    toast('اختر أغنية وشغّلها أولاً لحفظ نسخة ريمكس منها', 'warn');
+    return;
+  }
+  if (!gCurrentAudioMood || gCurrentAudioMood === 'normal') {
+    toast('اختر فلتر صوتي أولاً (Slowed أو 8D أو Bass أو نقاء أو كاريوكي)', 'info');
+    return;
+  }
+  if (!window.pywebview?.api?.export_audio_remix) {
+    toast('حفظ الريمكس متاح في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  const btn = document.getElementById('saveRemixBtn');
+  const lbl = document.getElementById('saveRemixLabel');
+  const prevLbl = lbl ? lbl.textContent : 'حفظ الريمكس';
+  gRemixExportBusy = true;
+  if (btn) btn.classList.add('busy');
+  if (lbl) lbl.textContent = 'جاري الحفظ...';
+  toast('جاري معالجة وحفظ الريمكس بجودة 320kbps MP3...', 'info');
+  try {
+    const res = await window.pywebview.api.export_audio_remix(track.filepath, gCurrentAudioMood);
+    if (res && res.ok) {
+      if (res.track) {
+        addTracksToPlaylist([{ ...res.track, _pinned: true }]);
+      } else {
+        refreshAudioPlaylist(true);
+      }
+      refreshHistoryUI();
+      toast(`تم حفظ الريمكس بنجاح: ${res.filename} (${res.size_label || ''})`, 'success');
+    } else {
+      toast(res?.error || 'تعذر حفظ الريمكس', 'error');
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء تصدير الريمكس', 'error');
+  } finally {
+    gRemixExportBusy = false;
+    if (btn) btn.classList.remove('busy');
+    if (lbl) lbl.textContent = prevLbl;
+  }
+}
+window.exportCurrentAudioRemix = exportCurrentAudioRemix;
+
+/* ── Auto-DJ 5-Second Equal-Power Crossfade Engine ── */
+const DJ_CROSSFADE_KEY = 'sdn_dj_crossfade_v1';
+let gDjCrossfadeEnabled = (() => { try { return localStorage.getItem(DJ_CROSSFADE_KEY) === '1'; } catch (_) { return false; } })();
+let gCrossfadeActive = false;
+let gCrossfadeTimer = null;
+
+function syncDjCrossfadeUI() {
+  const btn = document.getElementById('djCrossfadeBtn');
+  if (!btn) return;
+  btn.classList.toggle('active', gDjCrossfadeEnabled);
+  btn.title = gDjCrossfadeEnabled
+    ? 'Auto-DJ: الانتقال الناعم (5 ثوانٍ) مفعّل'
+    : 'Auto-DJ: انتقال ناعم بين الأغاني (إيقاف)';
+}
+
+function toggleDjCrossfade() {
+  gDjCrossfadeEnabled = !gDjCrossfadeEnabled;
+  try { localStorage.setItem(DJ_CROSSFADE_KEY, gDjCrossfadeEnabled ? '1' : '0'); } catch (_) {}
+  syncDjCrossfadeUI();
+  if (!gDjCrossfadeEnabled) cancelActiveCrossfade();
+  toast(gDjCrossfadeEnabled ? 'تم تفعيل Auto-DJ: دمج ناعم تلقائي (5 ثوانٍ) بين الأغاني' : 'تم إيقاف انتقال Auto-DJ الناعم', 'info');
+}
+window.toggleDjCrossfade = toggleDjCrossfade;
+syncDjCrossfadeUI();
+
+function cancelActiveCrossfade() {
+  if (gCrossfadeTimer) { clearInterval(gCrossfadeTimer); gCrossfadeTimer = null; }
+  if (!gCrossfadeActive) return;
+  gCrossfadeActive = false;
+  const deck2 = document.getElementById('crossfadeDeck');
+  if (deck2) {
+    try { deck2.pause(); deck2.removeAttribute('src'); deck2.load(); } catch (_) {}
+  }
+  const slider = document.getElementById('volumeSlider');
+  const targetVol = slider ? parseFloat(slider.value) : (gAudio._lastVolume ?? 1);
+  if (gAudio && Number.isFinite(targetVol)) gAudio.volume = Math.max(0, Math.min(1, targetVol));
+}
+window.cancelActiveCrossfade = cancelActiveCrossfade;
+
+function checkAndTriggerDjCrossfade() {
+  if (!gDjCrossfadeEnabled || gCrossfadeActive || !gAudio || gAudio.paused) return;
+  if (gRepeatMode === 'one' || gPlaylist.length < 2) return;
+  const dur = gAudio.duration;
+  const rem = dur - gAudio.currentTime;
+  if (!Number.isFinite(dur) || dur < 14 || rem > 5.0 || rem < 0.6) return;
+
+  const nextIdx = gIsShuffle
+    ? Math.floor(Math.random() * gPlaylist.length)
+    : (gCurrentTrackIndex + 1) % gPlaylist.length;
+  if (nextIdx === gCurrentTrackIndex) return;
+  const nextTrack = gPlaylist[nextIdx];
+  const nextUrl = getPlayableTrackUrl(nextTrack);
+  const deck2 = document.getElementById('crossfadeDeck');
+  if (!nextUrl || !deck2) return;
+
+  gCrossfadeActive = true;
+  const slider = document.getElementById('volumeSlider');
+  const baseVol = Math.max(0.05, Math.min(1, slider ? parseFloat(slider.value) : (gAudio.volume || 1)));
+  const fadeMs = Math.max(1500, Math.min(5000, rem * 920));
+  const startTs = performance.now();
+
+  deck2.pause();
+  deck2.src = nextUrl;
+  deck2.currentTime = 0;
+  deck2.volume = 0;
+  deck2.play().catch(() => { cancelActiveCrossfade(); });
+
+  gCrossfadeTimer = setInterval(() => {
+    const progress = Math.min(1, (performance.now() - startTs) / fadeMs);
+    // Equal-power sinusoidal crossfade curve
+    const outGain = Math.cos(progress * Math.PI * 0.5) * baseVol;
+    const inGain = Math.sin(progress * Math.PI * 0.5) * baseVol;
+    try {
+      gAudio.volume = Math.max(0, Math.min(1, outGain));
+      deck2.volume = Math.max(0, Math.min(1, inGain));
+    } catch (_) {}
+
+    if (progress >= 1) {
+      clearInterval(gCrossfadeTimer);
+      gCrossfadeTimer = null;
+      const resumeAt = Number.isFinite(deck2.currentTime) ? deck2.currentTime : 0;
+      gCrossfadeActive = false;
+      deck2.pause();
+      deck2.removeAttribute('src');
+      deck2.load();
+      gAudio.volume = baseVol;
+      playTrackAtIndex(nextIdx);
+      const syncSeek = () => {
+        try {
+          if (resumeAt > 0.1 && gAudio.duration > resumeAt + 1) gAudio.currentTime = resumeAt;
+        } catch (_) {}
+      };
+      if (gAudio.readyState >= 1) syncSeek();
+      else gAudio.addEventListener('loadedmetadata', syncSeek, { once: true });
+    }
+  }, 55);
+}
+window.checkAndTriggerDjCrossfade = checkAndTriggerDjCrossfade;
+
+/* ── Auto-DJ Continuous Mixtape Builder Modal ── */
+let gMixtapeItems = [];
+let gMixtapeFadeSec = 5;
+let gMixtapeBusy = false;
+
+function renderMixtapeList() {
+  const list = document.getElementById('mixtapeTrackList');
+  const cnt = document.getElementById('mixtapeSelectedCount');
+  if (!list) return;
+  const selCount = gMixtapeItems.filter(x => x.selected).length;
+  if (cnt) cnt.textContent = `تم اختيار ${selCount} أغنية (الحد الأقصى 30)`;
+  if (!gMixtapeItems.length) {
+    list.innerHTML = '<div style="text-align:center; padding:24px; color:var(--muted); font-size:0.8rem;">لا توجد أغانٍ محلية في مكتبة الصوتيات بعد.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  gMixtapeItems.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'mixtape-row' + (item.selected ? ' selected' : '');
+    row.innerHTML = `
+      <input type="checkbox" ${item.selected ? 'checked' : ''} aria-label="تحديد الأغنية" style="accent-color:var(--primary); cursor:pointer;">
+      <span class="mixtape-row-title" title="${escapeHtml(item.title)}">${idx + 1}. ${escapeHtml(item.title)}</span>
+      <div class="mixtape-order-btns">
+        <button type="button" class="mixtape-ord-btn" title="لأعلى" onclick="event.stopPropagation();moveMixtapeItem(${idx},-1)"><i class="fas fa-arrow-up"></i></button>
+        <button type="button" class="mixtape-ord-btn" title="لأسفل" onclick="event.stopPropagation();moveMixtapeItem(${idx},1)"><i class="fas fa-arrow-down"></i></button>
+      </div>
+    `;
+    const cb = row.querySelector('input[type="checkbox"]');
+    const toggle = () => {
+      item.selected = !item.selected;
+      renderMixtapeList();
+    };
+    cb?.addEventListener('click', ev => { ev.stopPropagation(); item.selected = cb.checked; renderMixtapeList(); });
+    row.addEventListener('click', toggle);
+    list.appendChild(row);
+  });
+}
+
+function openMixtapeModal() {
+  const localTracks = gPlaylist.filter(t => t && t.filepath);
+  gMixtapeItems = localTracks.slice(0, 40).map((t, i) => ({
+    filepath: t.filepath,
+    title: formatCleanTrackTitle(t.title || 'مقطع صوتي'),
+    selected: i < Math.min(10, localTracks.length),
+  }));
+  renderMixtapeList();
+  document.getElementById('mixtapeModal')?.classList.add('active');
+}
+window.openMixtapeModal = openMixtapeModal;
+
+function closeMixtapeModal() {
+  if (gMixtapeBusy) return;
+  document.getElementById('mixtapeModal')?.classList.remove('active');
+}
+window.closeMixtapeModal = closeMixtapeModal;
+
+function setMixtapeFadeSec(sec) {
+  gMixtapeFadeSec = Number(sec) || 5;
+  document.querySelectorAll('.mixtape-fade-pill').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.fade) === gMixtapeFadeSec);
+  });
+}
+window.setMixtapeFadeSec = setMixtapeFadeSec;
+
+function moveMixtapeItem(idx, delta) {
+  const target = idx + delta;
+  if (target < 0 || target >= gMixtapeItems.length) return;
+  const tmp = gMixtapeItems[idx];
+  gMixtapeItems[idx] = gMixtapeItems[target];
+  gMixtapeItems[target] = tmp;
+  renderMixtapeList();
+}
+window.moveMixtapeItem = moveMixtapeItem;
+
+function toggleAllMixtapeItems(flag) {
+  gMixtapeItems.forEach((it, i) => { it.selected = Boolean(flag) && i < 30; });
+  renderMixtapeList();
+}
+window.toggleAllMixtapeItems = toggleAllMixtapeItems;
+
+async function runBuildMixtape() {
+  if (gMixtapeBusy) return;
+  const chosen = gMixtapeItems.filter(x => x.selected).slice(0, 30).map(x => x.filepath);
+  if (chosen.length < 2) {
+    toast('اختر أغنيتين على الأقل لدمج الميكس', 'warn');
+    return;
+  }
+  if (!window.pywebview?.api?.create_mixtape) {
+    toast('إنشاء الميكس متاح في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  const name = (document.getElementById('mixtapeNameInp')?.value || '').trim() || 'ميكس السيارة - SDN DJ';
+  const btn = document.getElementById('mixtapeBuildBtn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  gMixtapeBusy = true;
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>جاري الدمج...</span>'; }
+  toast(`جاري دمج ${chosen.length} أغنية بانتقالات ناعمة (${gMixtapeFadeSec} ث)...`, 'info');
+  try {
+    const res = await window.pywebview.api.create_mixtape(chosen, name, gMixtapeFadeSec);
+    if (res && res.ok) {
+      if (res.track) {
+        addTracksToPlaylist([{ ...res.track, _pinned: true }]);
+      } else {
+        refreshAudioPlaylist(true);
+      }
+      refreshHistoryUI();
+      toast(`تم إنشاء الميكس بنجاح: ${res.filename} (${res.size_label || ''})`, 'success');
+      document.getElementById('mixtapeModal')?.classList.remove('active');
+    } else {
+      toast(res?.error || 'تعذر إنشاء الميكس', 'error');
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء دمج الميكس', 'error');
+  } finally {
+    gMixtapeBusy = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+  }
+}
+window.runBuildMixtape = runBuildMixtape;
+
+/* ── Lyric-to-Track Radar Modal (Search by Lyric Line + 30s Preview + 1-Click MP3+LRC Download) ── */
+let gLyricPreviewAudio = null;
+let gLyricPreviewId = '';
+let gLyricRadarCache = [];
+
+function _stopLyricPreview() {
+  if (gLyricPreviewAudio) {
+    try { gLyricPreviewAudio.pause(); gLyricPreviewAudio.src = ''; } catch (_) {}
+  }
+  gLyricPreviewId = '';
+  document.querySelectorAll('.radar-preview-btn').forEach(b => {
+    b.classList.remove('playing');
+    b.innerHTML = '<i class="fas fa-play"></i><span>معاينة</span>';
+  });
+}
+
+function openLyricRadarModal() {
+  document.getElementById('lyricRadarModal')?.classList.add('active');
+  setTimeout(() => document.getElementById('lyricRadarInp')?.focus(), 70);
+}
+window.openLyricRadarModal = openLyricRadarModal;
+
+function closeLyricRadarModal() {
+  _stopLyricPreview();
+  document.getElementById('lyricRadarModal')?.classList.remove('active');
+}
+window.closeLyricRadarModal = closeLyricRadarModal;
+
+function toggleLyricPreviewAudio(idx, btnEl) {
+  const item = gLyricRadarCache[idx];
+  if (!item || !item.preview_url) {
+    toast('المعاينة الصوتية غير متاحة لهذه النتيجة — يمكنك تنزيلها مباشرة', 'info');
+    return;
+  }
+  if (gLyricPreviewId === item.id && gLyricPreviewAudio && !gLyricPreviewAudio.paused) {
+    _stopLyricPreview();
+    return;
+  }
+  _stopLyricPreview();
+  if (gAudio && !gAudio.paused) gAudio.pause();
+  if (!gLyricPreviewAudio) {
+    gLyricPreviewAudio = new Audio();
+    gLyricPreviewAudio.addEventListener('ended', _stopLyricPreview);
+    gLyricPreviewAudio.addEventListener('error', () => { _stopLyricPreview(); toast('تعذر تشغيل المعاينة', 'warn'); });
+  }
+  gLyricPreviewId = item.id;
+  gLyricPreviewAudio.src = item.preview_url;
+  gLyricPreviewAudio.volume = 0.85;
+  if (btnEl) {
+    btnEl.classList.add('playing');
+    btnEl.innerHTML = '<i class="fas fa-stop"></i><span>إيقاف</span>';
+  }
+  gLyricPreviewAudio.play().catch(() => { _stopLyricPreview(); toast('تعذر تشغيل المعاينة', 'warn'); });
+}
+window.toggleLyricPreviewAudio = toggleLyricPreviewAudio;
+
+async function downloadLyricRadarTrack(idx, btnEl) {
+  const item = gLyricRadarCache[idx];
+  if (!item) return;
+  if (!window.pywebview?.api?.download_lyric_track) {
+    toast('التنزيل الفوري بالكلمات متاح في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  _stopLyricPreview();
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>جاري التنزيل...</span>';
+  }
+  toast(`جاري تنزيل "${item.title}" مع الكلمات المتزامنة...`, 'info');
+  try {
+    const res = await window.pywebview.api.download_lyric_track(
+      item.title,
+      item.artist,
+      item.synced_lyrics || '',
+      item.plain_lyrics || ''
+    );
+    if (res && res.ok) {
+      if (res.track) {
+        addTracksToPlaylist([{ ...res.track, _pinned: true }]);
+      } else {
+        refreshAudioPlaylist(true);
+      }
+      refreshHistoryUI();
+      toast(res.lrc_saved ? `تم تنزيل الأغنية مع كلماتها المتزامنة: ${res.filename}` : `تم تنزيل الأغنية: ${res.filename}`, 'success');
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.classList.add('playing');
+        btnEl.innerHTML = '<i class="fas fa-play"></i><span>تشغيل الآن</span>';
+        btnEl.onclick = () => {
+          closeLyricRadarModal();
+          switchTab('viewMusicPlayer');
+          const playIdx = gPlaylist.findIndex(t => t.filepath === res.filepath);
+          if (playIdx >= 0) {
+            playTrackAtIndex(playIdx);
+            if (res.lrc_saved && typeof toggleAudioLyrics === 'function') {
+              setTimeout(() => toggleAudioLyrics(true), 220);
+            }
+          }
+        };
+      }
+    } else {
+      toast(res?.error || 'تعذر تنزيل الأغنية', 'error');
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-download"></i><span>تنزيل MP3</span>'; }
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء التنزيل', 'error');
+    if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-download"></i><span>تنزيل MP3</span>'; }
+  }
+}
+window.downloadLyricRadarTrack = downloadLyricRadarTrack;
+
+async function runLyricRadarSearch() {
+  const inp = document.getElementById('lyricRadarInp');
+  const box = document.getElementById('lyricRadarResults');
+  const btn = document.getElementById('lyricRadarSearchBtn');
+  const q = (inp?.value || '').trim();
+  if (q.length < 2) {
+    toast('اكتب جملة أو كلمتين من الأغنية للبحث', 'info');
+    return;
+  }
+  _stopLyricPreview();
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>بحث...</span>'; }
+  if (box) box.innerHTML = '<div style="text-align:center; padding:28px; color:var(--muted); font-size:0.82rem;"><i class="fas fa-spinner fa-spin" style="margin-left:8px;"></i>جاري البحث في قواعد الكلمات والأغاني...</div>';
+  try {
+    let data = null;
+    if (window.pywebview?.api?.search_by_lyrics) {
+      data = await window.pywebview.api.search_by_lyrics(q);
+    } else {
+      const resp = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
+      const arr = resp.ok ? await resp.json() : [];
+      data = {
+        ok: true,
+        results: (Array.isArray(arr) ? arr.slice(0, 6) : []).map((it, i) => ({
+          id: 'lrc_' + i,
+          title: it.trackName || '',
+          artist: it.artistName || '',
+          duration: Math.round(it.duration || 0),
+          snippet: (it.plainLyrics || '').split('\n')[0] || '',
+          synced_lyrics: it.syncedLyrics || '',
+          plain_lyrics: it.plainLyrics || '',
+          has_synced: Boolean(it.syncedLyrics),
+          preview_url: '',
+          artwork: '',
+        })),
+      };
+    }
+    const items = Array.isArray(data?.results) ? data.results : [];
+    gLyricRadarCache = items;
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = `<div style="text-align:center; padding:26px; color:var(--muted); font-size:0.82rem;">${escapeHtml(data?.message || 'لم يتم العثور على نتائج مطابقة — جرّب جملة أخرى.')}</div>`;
+      return;
+    }
+    box.innerHTML = '';
+    items.forEach((it, idx) => {
+      const card = document.createElement('div');
+      card.className = 'lyric-radar-card';
+      const durTxt = it.duration > 0 ? formatTime(it.duration) : '';
+      card.innerHTML = `
+        <div class="lyric-radar-art">${it.artwork ? `<img src="${escapeHtml(it.artwork)}" alt="">` : '<i class="fas fa-music"></i>'}</div>
+        <div class="lyric-radar-meta">
+          <div class="lyric-radar-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
+          <div class="lyric-radar-artist">
+            <span>${escapeHtml(it.artist || 'فنان')}</span>
+            ${durTxt ? `<span>• ${durTxt}</span>` : ''}
+            ${it.has_synced ? '<span class="lyric-sync-tag">كلمات متزامنة</span>' : ''}
+          </div>
+          ${it.snippet ? `<div class="lyric-radar-snippet">«${escapeHtml(it.snippet)}»</div>` : ''}
+        </div>
+        <div class="lyric-radar-actions">
+          ${it.preview_url ? `<button type="button" class="radar-act-btn radar-preview-btn" onclick="toggleLyricPreviewAudio(${idx}, this)"><i class="fas fa-play"></i><span>معاينة</span></button>` : ''}
+          <button type="button" class="radar-act-btn primary" onclick="downloadLyricRadarTrack(${idx}, this)"><i class="fas fa-download"></i><span>تنزيل MP3</span></button>
+        </div>
+      `;
+      box.appendChild(card);
+    });
+  } catch (_) {
+    if (box) box.innerHTML = '<div style="text-align:center; padding:26px; color:var(--muted); font-size:0.82rem;">تعذر الاتصال بخدمة البحث — تأكد من اتصالك بالإنترنت.</div>';
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-magnifying-glass"></i><span>بحث</span>'; }
+  }
+}
+window.runLyricRadarSearch = runLyricRadarSearch;
+
+/* ── SDN AirBeam Local Wi-Fi QR Code Transfer Modal ── */
+let gAirBeamPollTimer = null;
+let gAirBeamShareUrl = '';
+
+function closeAirBeamModal() {
+  if (gAirBeamPollTimer) { clearInterval(gAirBeamPollTimer); gAirBeamPollTimer = null; }
+  document.getElementById('airbeamModal')?.classList.remove('active');
+  try { window.pywebview?.api?.stop_airbeam_share?.(); } catch (_) {}
+}
+window.closeAirBeamModal = closeAirBeamModal;
+
+function copyAirBeamUrl() {
+  if (!gAirBeamShareUrl) return;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(gAirBeamShareUrl).then(() => toast('تم نسخ رابط AirBeam المحلي', 'success')).catch(() => {});
+  } else {
+    toast(gAirBeamShareUrl, 'info');
+  }
+}
+window.copyAirBeamUrl = copyAirBeamUrl;
+
+async function openAirBeamModal(filepath, displayName = '') {
+  if (!filepath) {
+    toast('لا يوجد ملف محلي متاح للإرسال', 'warn');
+    return;
+  }
+  if (!window.pywebview?.api?.start_airbeam_share) {
+    toast('ميزة SDN AirBeam متاحة في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  const modal = document.getElementById('airbeamModal');
+  const qrFrame = document.getElementById('airbeamQrFrame');
+  const fileMeta = document.getElementById('airbeamFileMeta');
+  const urlTxt = document.getElementById('airbeamUrlTxt');
+  const statusPill = document.getElementById('airbeamStatusPill');
+  const statusTxt = document.getElementById('airbeamStatusTxt');
+  if (qrFrame) qrFrame.innerHTML = '<i class="fas fa-spinner fa-spin" style="font-size:1.7rem; color:#2563EB;"></i>';
+  if (fileMeta) fileMeta.textContent = displayName || 'جاري تجهيز الملف...';
+  if (urlTxt) urlTxt.textContent = '—';
+  if (statusPill) statusPill.classList.remove('done');
+  if (statusTxt) statusTxt.textContent = 'جاري تشغيل رابط الواي فاي المحلي...';
+  modal?.classList.add('active');
+
+  try {
+    const res = await window.pywebview.api.start_airbeam_share(filepath);
+    if (!res || !res.ok) {
+      toast(res?.error || 'تعذر تشغيل SDN AirBeam', 'error');
+      closeAirBeamModal();
+      return;
+    }
+    gAirBeamShareUrl = res.share_url || '';
+    if (qrFrame) qrFrame.innerHTML = res.qr_svg || '';
+    if (fileMeta) fileMeta.textContent = `${res.filename} • ${res.size_label}`;
+    if (urlTxt) urlTxt.textContent = gAirBeamShareUrl;
+    if (statusTxt) statusTxt.textContent = 'جاهز — امسح الرمز بكاميرا الهاتف أو تطبيق SDN';
+
+    if (gAirBeamPollTimer) clearInterval(gAirBeamPollTimer);
+    gAirBeamPollTimer = setInterval(async () => {
+      if (!document.getElementById('airbeamModal')?.classList.contains('active')) {
+        clearInterval(gAirBeamPollTimer);
+        gAirBeamPollTimer = null;
+        return;
+      }
+      try {
+        const st = await window.pywebview.api.get_airbeam_status();
+        if (!st) return;
+        if (st.active_transfers > 0) {
+          statusPill?.classList.remove('done');
+          if (statusTxt) statusTxt.textContent = 'جاري إرسال الملف إلى هاتفك الآن...';
+        } else if (st.downloads > 0) {
+          statusPill?.classList.add('done');
+          if (statusTxt) statusTxt.textContent = `تم استلام الملف على الهاتف بنجاح (${st.downloads})`;
+        }
+      } catch (_) {}
+    }, 1200);
+  } catch (_) {
+    toast('تعذر إنشاء اتصال AirBeam المحلي', 'error');
+    closeAirBeamModal();
+  }
+}
+window.openAirBeamModal = openAirBeamModal;
+
+function shareCurrentTrackViaAirBeam() {
+  const track = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex]) ? gPlaylist[gCurrentTrackIndex] : null;
+  if (!track || !track.filepath) {
+    toast('اختر أغنية من القائمة أولاً لإرسالها إلى موبايلك', 'info');
+    return;
+  }
+  openAirBeamModal(track.filepath, formatCleanTrackTitle(track.title || 'مقطع صوتي'));
+}
+window.shareCurrentTrackViaAirBeam = shareCurrentTrackViaAirBeam;
 
 /* ── Sleep Timer ── */
 let gSleepTimerEnd = 0, gSleepTimerInterval = null, gSleepPresetIdx = 0;
