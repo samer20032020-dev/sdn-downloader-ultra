@@ -3146,14 +3146,13 @@ body.light-theme .layout-switch-sq.is-split {
 .silk-art-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(10, 15, 26, 0.28);
-  backdrop-filter: blur(2px);
+  background: rgba(10, 15, 26, 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
   z-index: 2;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.18s ease;
 }
 .silk-art-stage:hover .silk-art-overlay { opacity: 1; }
 .silk-art-pill {
@@ -3615,7 +3614,8 @@ body.light-theme .studio-library-body { border-top-color: rgba(15, 23, 42, 0.06)
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+  contain: layout style;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 .playlist-track-row:hover {
   background: rgba(255, 255, 255, 0.044);
@@ -3824,7 +3824,7 @@ body.light-theme .audio-empty-ico {
 }
 .modal-input-field:focus { border-color: var(--primary); }
 
-/* Floating Mini Player — Soft Frosted Glass */
+/* Floating Mini Player — Lightweight Translucent Surface (zero fixed-scroll blur jank) */
 .lark-mini-player {
   position: fixed;
   bottom: 18px;
@@ -3835,17 +3835,16 @@ body.light-theme .audio-empty-ico {
   gap: 11px;
   padding: 9px 12px;
   border-radius: 999px;
-  background: rgba(16, 22, 36, 0.90);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(16, 22, 36, 0.96);
   border: 1px solid var(--border-strong);
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
   cursor: pointer;
   max-width: 315px;
   overflow: hidden;
+  contain: layout style paint;
 }
 body.light-theme .lark-mini-player {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.97);
   box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.16);
 }
 .lark-mini-player.active { display: flex; }
@@ -3889,9 +3888,7 @@ body.light-theme .mini-btn.play-btn { background: #0F172A; color: #FFFFFF; }
   position: fixed;
   inset: 0;
   z-index: 400;
-  background: rgba(6, 10, 18, 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(6, 10, 18, 0.78);
   display: none;
   align-items: center;
   justify-content: center;
@@ -4535,7 +4532,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.148</span>
+          <span id="updateHeaderTxt">v1.0.149</span>
         </button>
       </div>
     </header>
@@ -4932,7 +4929,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث SDN</div>
-                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.148</div>
+                      <div class="row-desc" id="settingsVersionTxt">SDN v1.0.149</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5079,7 +5076,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
               <div class="silk-art-wrap" id="silkArtWrap">
                 <div class="silk-art-stage is-default-art" id="vinylDisc" onclick="togglePlayPause()" title="اضغط للتشغيل أو الإيقاف المؤقت">
                   <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Crect width='260' height='260' fill='%23090E1C'/%3E%3C/svg%3E" id="playerCoverImg" class="vinyl-cover" alt="Cover">
-                  <canvas id="silkLiveCanvas" class="silk-art-canvas" width="484" height="484" aria-hidden="true"></canvas>
+                  <canvas id="silkLiveCanvas" class="silk-art-canvas" width="440" height="440" aria-hidden="true"></canvas>
                   <div class="silk-art-overlay" aria-hidden="true">
                     <span class="silk-art-pill"><i class="fas fa-play" id="artHoverPlayIcon"></i></span>
                   </div>
@@ -5449,13 +5446,10 @@ window.addEventListener('pywebviewready', syncDesktopBackendState);
       syncDesktopBackendState();
       return;
     }
-    if (++tries < 32) setTimeout(tick, 250);
+    if (++tries < 24) setTimeout(tick, 220);
   };
-  setTimeout(tick, 200);
+  setTimeout(tick, 180);
 })();
-setTimeout(checkYouTubeLoginStatus, 400);
-setTimeout(checkYouTubeLoginStatus, 1500);
-setTimeout(() => { if (window.pywebview?.api?.get_unfinished_playlist_session) checkUnfinishedPlaylistSession(); }, 1000);
 
 let _youtubeLoginOpening = false;
 function startYouTubeLogin() {
@@ -5839,7 +5833,7 @@ function switchTab(targetId) {
     setTimeout(() => {
       if (typeof refreshAudioPlaylist === 'function') refreshAudioPlaylist();
       if (typeof syncSilkAudioVisualizer === 'function') syncSilkAudioVisualizer(!gAudio.paused && Boolean(gAudio.src));
-    }, 120);
+    }, 60);
   } else if (targetId === 'viewHistory') {
     if (typeof refreshHistoryUI === 'function') refreshHistoryUI();
   } else if (targetId === 'viewSettings') {
@@ -5909,9 +5903,33 @@ function resetAudioProgressUI() {
   if (totalTime) totalTime.innerText = '00:00';
 }
 
+let _gLazyTranscodeTriedKey = '';
 function reportAudioFailure(error, context = 'play') {
   if (!gAudio.getAttribute('src')) return;
   if (error?.name === 'AbortError') return;
+  const track = gPlaylist[gCurrentTrackIndex];
+  const filepath = track?.filepath || '';
+  // Lazy on-demand transcoding fallback if an exotic format (e.g. .wma) failed direct native playback
+  if (
+    context === 'media-error'
+    && filepath
+    && !track?._lazyTranscoded
+    && _gLazyTranscodeTriedKey !== filepath
+    && window.pywebview?.api?.prepare_media_playback
+  ) {
+    _gLazyTranscodeTriedKey = filepath;
+    track._lazyTranscoded = true;
+    window.pywebview.api.prepare_media_playback(filepath).then(prep => {
+      if (prep?.ok && prep.url && gPlaylist[gCurrentTrackIndex]?.filepath === filepath) {
+        track.playable_url = prep.url;
+        track.url = prep.url;
+        gAudio.src = prep.url;
+        gAudio.load();
+        gAudio.play().catch(() => {});
+      }
+    }).catch(() => {});
+    return;
+  }
   const mediaCode = gAudio.error?.code || 0;
   const detail = `${context}; name=${error?.name || ''}; message=${error?.message || ''}; mediaCode=${mediaCode}`;
   const now = Date.now();
@@ -5922,7 +5940,6 @@ function reportAudioFailure(error, context = 'play') {
     toast(message, 'warn');
     gLastAudioErrorAt = now;
   }
-  const filepath = gPlaylist[gCurrentTrackIndex]?.filepath || '';
   const reportPromise = window.pywebview?.api?.report_audio_error?.(filepath, detail);
   if (reportPromise?.catch) reportPromise.catch(() => {});
   setPlaybackUI(false);
@@ -5951,10 +5968,11 @@ function initLarkPlayer() {
 
   gPlaylist = [];
   renderPlaylistUI();
-
-  setTimeout(() => {
-    refreshAudioPlaylist();
-  }, 900);
+  // Desktop bridge triggers refreshAudioPlaylist() once via syncDesktopBackendState();
+  // only fall back here for non-desktop environments.
+  if (!window.pywebview?.api && window.androidInterface?.listAudioFiles) {
+    setTimeout(() => refreshAudioPlaylist(true), 500);
+  }
 }
 
 function formatTime(secs) {
@@ -6088,7 +6106,7 @@ function playTrackAtIndex(idx) {
   }
 
   gAudio.play().catch(error => reportAudioFailure(error, 'select-track'));
-  renderPlaylistUI();
+  if (!syncActivePlaylistRowUI()) renderPlaylistUI();
   if (typeof onAudioTrackChangedForLyrics === 'function') onAudioTrackChangedForLyrics();
 }
 
@@ -6254,78 +6272,99 @@ function saveHistoryAudioTrack(item) {
   if (item) addTracksToPlaylist([item]);
 }
 
-async function refreshAudioPlaylist() {
-  let savedTracks = [];
-  if (window.pywebview?.api?.get_audio_library_state) {
-    try {
-      const diskState = await window.pywebview.api.get_audio_library_state();
-      if (diskState) {
-        if (diskState.has_saved_state) {
-          setAudioPlaylistCleared(Boolean(diskState.cleared_all));
-          saveHiddenAudioSet(new Set(Array.isArray(diskState.hidden_paths) ? diskState.hidden_paths : []));
-        }
-        if (Array.isArray(diskState.tracks)) {
-          savedTracks = diskState.tracks.map(t => ({ ...t, _pinned: true }));
-        }
-      }
-    } catch (_) {}
-  }
+let gAudioScanInFlight = null;
+let gLastAudioScanAt = 0;
 
-  const hiddenSet = getHiddenAudioSet();
-  const prevPlayingKey = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex])
-    ? normAudioKey(gPlaylist[gCurrentTrackIndex])
-    : '';
-
-  if (isAudioPlaylistCleared()) {
-    // Respect user's explicit clear of auto-scanned folder, while preserving all manually added / post-clear tracks!
-    const merged = [];
-    const seen = new Set();
-    [...savedTracks, ...gPlaylist].forEach(t => {
-      const k = normAudioKey(t);
-      if (k && !seen.has(k) && !hiddenSet.has(k)) {
-        seen.add(k);
-        merged.push({ ...t, _pinned: true });
-      }
-    });
-    gPlaylist = merged;
-    if (prevPlayingKey) {
-      gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
-    }
-    renderPlaylistUI();
+async function refreshAudioPlaylist(force = false) {
+  const now = Date.now();
+  // Fast 8s cache + in-flight dedup makes tab switching instant (0ms) with zero redundant disk scans
+  if (!force && gAudioScanInFlight) return gAudioScanInFlight;
+  if (!force && gLastAudioScanAt > 0 && (now - gLastAudioScanAt) < 8000 && gPlaylist.length > 0) {
+    syncActivePlaylistRowUI();
     return;
   }
+  const run = (async () => {
+    let savedTracks = [];
+    if (window.pywebview?.api?.get_audio_library_state) {
+      try {
+        const diskState = await window.pywebview.api.get_audio_library_state();
+        if (diskState) {
+          if (diskState.has_saved_state) {
+            setAudioPlaylistCleared(Boolean(diskState.cleared_all));
+            saveHiddenAudioSet(new Set(Array.isArray(diskState.hidden_paths) ? diskState.hidden_paths : []));
+          }
+          if (Array.isArray(diskState.tracks)) {
+            savedTracks = diskState.tracks.map(t => ({ ...t, _pinned: true }));
+          }
+        }
+      } catch (_) {}
+    }
 
-  scanMusicLibrary().then(res => {
-    const scanned = (res && res.tracks) ? res.tracks : [];
-    const visibleScanned = scanned.filter(t => !hiddenSet.has(normAudioKey(t)));
-    const scannedKeys = new Set(visibleScanned.map(normAudioKey));
-    const manualCandidates = [...savedTracks, ...gPlaylist.filter(t => t._pinned || t.uploader === 'مضافة يدوياً')];
-    const manualOnly = [];
-    const seenManual = new Set();
-    manualCandidates.forEach(t => {
-      const k = normAudioKey(t);
-      if (k && !scannedKeys.has(k) && !seenManual.has(k) && !hiddenSet.has(k)) {
-        seenManual.add(k);
-        manualOnly.push({ ...t, _pinned: true });
+    const hiddenSet = getHiddenAudioSet();
+    const prevPlayingKey = (gCurrentTrackIndex >= 0 && gPlaylist[gCurrentTrackIndex])
+      ? normAudioKey(gPlaylist[gCurrentTrackIndex])
+      : '';
+
+    if (isAudioPlaylistCleared()) {
+      const merged = [];
+      const seen = new Set();
+      [...savedTracks, ...gPlaylist].forEach(t => {
+        const k = normAudioKey(t);
+        if (k && !seen.has(k) && !hiddenSet.has(k)) {
+          seen.add(k);
+          merged.push({ ...t, _pinned: true });
+        }
+      });
+      gPlaylist = merged;
+      if (prevPlayingKey) {
+        gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
       }
-    });
-    gPlaylist = [...visibleScanned, ...manualOnly];
-    if (prevPlayingKey) {
-      gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
+      gLastAudioScanAt = Date.now();
+      renderPlaylistUI();
+      return;
     }
-    const badge = document.getElementById('musicFolderBadge');
-    if (badge && res?.folder) {
-      const folderName = res.folder.split(/[\\/]/).pop() || res.folder;
-      badge.innerHTML = `<i class="fas fa-folder-open"></i><span>${escapeHtml(folderName)}</span>`;
-      badge.title = res.folder;
+
+    try {
+      const res = await scanMusicLibrary();
+      const scanned = (res && res.tracks) ? res.tracks : [];
+      const visibleScanned = scanned.filter(t => !hiddenSet.has(normAudioKey(t)));
+      const scannedKeys = new Set(visibleScanned.map(normAudioKey));
+      const manualCandidates = [...savedTracks, ...gPlaylist.filter(t => t._pinned || t.uploader === 'مضافة يدوياً')];
+      const manualOnly = [];
+      const seenManual = new Set();
+      manualCandidates.forEach(t => {
+        const k = normAudioKey(t);
+        if (k && !scannedKeys.has(k) && !seenManual.has(k) && !hiddenSet.has(k)) {
+          seenManual.add(k);
+          manualOnly.push({ ...t, _pinned: true });
+        }
+      });
+      gPlaylist = [...visibleScanned, ...manualOnly];
+      if (prevPlayingKey) {
+        gCurrentTrackIndex = gPlaylist.findIndex(t => normAudioKey(t) === prevPlayingKey);
+      }
+      const badge = document.getElementById('musicFolderBadge');
+      if (badge && res?.folder) {
+        const folderName = res.folder.split(/[\\/]/).pop() || res.folder;
+        badge.innerHTML = `<i class="fas fa-folder-open"></i><span>${escapeHtml(folderName)}</span>`;
+        badge.title = res.folder;
+      }
+      gLastAudioScanAt = Date.now();
+      renderPlaylistUI();
+    } catch (_) {
+      if (savedTracks.length > 0 && gPlaylist.length === 0) {
+        gPlaylist = savedTracks;
+      }
+      renderPlaylistUI();
     }
-    renderPlaylistUI();
-  }).catch(() => {
-    if (savedTracks.length > 0 && gPlaylist.length === 0) {
-      gPlaylist = savedTracks;
-    }
-    renderPlaylistUI();
-  });
+  })();
+
+  gAudioScanInFlight = run;
+  try {
+    await run;
+  } finally {
+    if (gAudioScanInFlight === run) gAudioScanInFlight = null;
+  }
 }
 
 function addTracksToPlaylist(tracks) {
@@ -6605,6 +6644,36 @@ function formatCleanTrackTitle(raw) {
   return s || String(raw || 'مقطع صوتي').trim();
 }
 
+function syncActivePlaylistRowUI() {
+  const container = document.getElementById('audioPlaylist');
+  if (!container) return false;
+  const rows = container.querySelectorAll('.playlist-track-row');
+  if (!rows.length) return false;
+  const idxEl = document.getElementById('consoleTrackIndex');
+  if (idxEl) {
+    const curNum = gCurrentTrackIndex >= 0 && gCurrentTrackIndex < gPlaylist.length ? gCurrentTrackIndex + 1 : 0;
+    idxEl.textContent = `${String(curNum).padStart(2, '0')} / ${String(gPlaylist.length).padStart(2, '0')}`;
+  }
+  let matched = false;
+  rows.forEach(row => {
+    const rIdx = parseInt(row.getAttribute('data-idx'), 10);
+    const shouldPlay = rIdx === gCurrentTrackIndex;
+    const wasPlaying = row.classList.contains('playing');
+    if (shouldPlay) matched = true;
+    if (shouldPlay !== wasPlaying) {
+      row.classList.toggle('playing', shouldPlay);
+      const cell = row.querySelector('.track-idx-cell');
+      if (cell) {
+        const numStr = String(rIdx + 1).padStart(2, '0');
+        cell.innerHTML = shouldPlay
+          ? '<div class="eq-bars playing"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>'
+          : `<span class="track-idx-num">${numStr}</span><i class="fas fa-play track-idx-hover"></i>`;
+      }
+    }
+  });
+  return matched;
+}
+
 function renderPlaylistUI() {
   const container = document.getElementById('audioPlaylist');
   const countEl = document.getElementById('playlistCount');
@@ -6645,6 +6714,7 @@ function renderPlaylistUI() {
     return;
   }
 
+  const frag = document.createDocumentFragment();
   filtered.forEach(track => {
     const idx = gPlaylist.indexOf(track);
     const isPlaying = idx === gCurrentTrackIndex;
@@ -6682,8 +6752,9 @@ function renderPlaylistUI() {
       event.stopPropagation();
       onDeleteMusicTrack(idx, fp);
     });
-    container.appendChild(item);
+    frag.appendChild(item);
   });
+  container.appendChild(frag);
 }
 
 document.getElementById('viewAllBtn')?.addEventListener('click', () => {
@@ -7437,7 +7508,6 @@ function updateProgress(p) {
     // Avoid duplicate card flash: use backend history when available, otherwise add locally
     if (window.pywebview?.api?.get_history) {
       refreshHistoryUI();
-      setTimeout(() => { if (typeof refreshHistoryUI === 'function') refreshHistoryUI(); }, 450);
     } else if (downloadedFiles.length > 1) {
       downloadedFiles.forEach(f => {
         const fPath = f.filepath || '';
@@ -7453,7 +7523,7 @@ function updateProgress(p) {
       addRecentItem(fTitle, fIsAudio ? 'صوت MP3' : qualLabel, fIsAudio ? 'audio' : 'yt', fPath, firstFile?.playable_url || '', new Date().toISOString());
     }
 
-    if (typeof refreshAudioPlaylist === 'function') refreshAudioPlaylist();
+    if (typeof refreshAudioPlaylist === 'function') refreshAudioPlaylist(true);
 
     const newTracks = downloadedFiles.map(f => {
       const fPath = f.filepath || p.filepath || '';
@@ -8782,7 +8852,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.148';
+let CURRENT_VERSION = '1.0.149';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -9752,14 +9822,16 @@ function _drawLuxuryTurntableVinyl(ctx, W, H, t, spin, armEngage, b, m, h, bands
   }
   ctx.restore();
 
-  // 4. Grounded platter drop shadow
-  ctx.save();
+  // 4. Grounded platter drop shadow (zero-cost radial gradient instead of heavy 60fps Gaussian blur filter)
+  const shR = discR + 18;
+  const shG = ctx.createRadialGradient(cx, cy + 8, discR * 0.72, cx, cy + 8, shR);
+  shG.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+  shG.addColorStop(0.68, 'rgba(0, 0, 0, 0.34)');
+  shG.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.beginPath();
-  ctx.arc(cx, cy + 8, discR + 4, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-  ctx.filter = 'blur(12px)';
+  ctx.arc(cx, cy + 8, shR, 0, Math.PI * 2);
+  ctx.fillStyle = shG;
   ctx.fill();
-  ctx.restore();
 
   // 5. Spinning Sculpted Jet-Obsidian Vinyl Record
   ctx.save();
@@ -10095,25 +10167,31 @@ function _renderSilkVizFrame() {
     stage.style.setProperty('--beat-scale', (isActive ? (1 + b * 0.022) : 1).toFixed(4));
   }
 
-  if (coverCanvas) {
-    const ctx = coverCanvas.getContext('2d');
-    if (ctx) {
-      const W = coverCanvas.width, H = coverCanvas.height;
-      ctx.clearRect(0, 0, W, H);
-      ctx.save();
-      const s = W / 440;
-      ctx.scale(s, s);
-      _drawLuxuryTurntableVinyl(ctx, 440, 440, t, gSilkViz.spinAngle, gSilkViz.armEngage, b, m, h, gSilkViz.bands, gSilkViz.shockwaves, coverImg);
-      ctx.restore();
+  // Skip hidden canvas drawing completely while Lyrics stage is covering the vinyl (~0% GPU)
+  const lyricsOpen = typeof gLyricsState !== 'undefined' && gLyricsState.open;
+  if (!lyricsOpen) {
+    if (coverCanvas) {
+      const ctx = coverCanvas.getContext('2d');
+      if (ctx) {
+        const W = coverCanvas.width, H = coverCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+        if (W === 440 && H === 440) {
+          _drawLuxuryTurntableVinyl(ctx, 440, 440, t, gSilkViz.spinAngle, gSilkViz.armEngage, b, m, h, gSilkViz.bands, gSilkViz.shockwaves, coverImg);
+        } else {
+          ctx.save();
+          ctx.scale(W / 440, H / 440);
+          _drawLuxuryTurntableVinyl(ctx, 440, 440, t, gSilkViz.spinAngle, gSilkViz.armEngage, b, m, h, gSilkViz.bands, gSilkViz.shockwaves, coverImg);
+          ctx.restore();
+        }
+      }
     }
+    _drawSilkOscilloscopeStrip(stripCanvas, isActive, isLight, hasRealSignal, t, b, m);
   }
 
-  _drawSilkOscilloscopeStrip(stripCanvas, isActive, isLight, hasRealSignal, t, b, m);
-
   const armMoving = Math.abs(targetArm - gSilkViz.armEngage) > 0.004;
-  if (isActive || armMoving || gSilkViz.spinVel > 0.0003 || maxEnergy > 0.015 || gSilkViz.shockwaves.length > 0) {
+  if (!lyricsOpen && (isActive || armMoving || gSilkViz.spinVel > 0.0003 || maxEnergy > 0.015 || gSilkViz.shockwaves.length > 0)) {
     gSilkViz.rafId = requestAnimationFrame(_renderSilkVizFrame);
-  } else {
+  } else if (!lyricsOpen) {
     _drawSilkStripResting();
     if (stage) stage.style.setProperty('--beat-scale', '1');
   }
@@ -10127,10 +10205,14 @@ function _paintVinylRestingOnce() {
     if (ctx) {
       const W = coverCanvas.width, H = coverCanvas.height;
       ctx.clearRect(0, 0, W, H);
-      ctx.save();
-      ctx.scale(W / 440, H / 440);
-      _drawLuxuryTurntableVinyl(ctx, 440, 440, gSilkViz.phase, gSilkViz.spinAngle, gSilkViz.armEngage, 0, 0, 0, gSilkViz.bands, [], coverImg);
-      ctx.restore();
+      if (W === 440 && H === 440) {
+        _drawLuxuryTurntableVinyl(ctx, 440, 440, gSilkViz.phase, gSilkViz.spinAngle, gSilkViz.armEngage, 0, 0, 0, gSilkViz.bands, [], coverImg);
+      } else {
+        ctx.save();
+        ctx.scale(W / 440, H / 440);
+        _drawLuxuryTurntableVinyl(ctx, 440, 440, gSilkViz.phase, gSilkViz.spinAngle, gSilkViz.armEngage, 0, 0, 0, gSilkViz.bands, [], coverImg);
+        ctx.restore();
+      }
     }
   }
   _drawSilkStripResting();
@@ -10246,7 +10328,9 @@ function toggleAudioLyrics(forceState) {
   btn?.classList.toggle('active', nextOpen);
   if (nextOpen) {
     loadLyricsForCurrentTrack('', false);
-  } else if (!gSilkViz.playing) {
+  } else if (gSilkViz.playing) {
+    syncSilkAudioVisualizer(true);
+  } else {
     _paintVinylRestingOnce();
   }
 }

@@ -2680,9 +2680,10 @@ class MediaDownloader:
                 scan_targets = [save_dir]
                 if is_playlist and target_save_dir != save_dir and os.path.isdir(target_save_dir):
                     scan_targets.append(target_save_dir)
+                _skip_dup_dirs = {'.git', '.venv', 'venv', 'node_modules', '__pycache__', 'build', 'dist', 'android', 'site-packages', 'temp', 'tmp'}
                 with os.scandir(save_dir) as top_it:
                     for entry in top_it:
-                        if entry.is_dir():
+                        if entry.is_dir() and not entry.name.startswith(('.', '_', '$')) and entry.name.lower() not in _skip_dup_dirs:
                             scan_targets.append(entry.path)
                 for s_dir in scan_targets:
                     try:

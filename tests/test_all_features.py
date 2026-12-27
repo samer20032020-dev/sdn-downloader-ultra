@@ -689,6 +689,36 @@ class TestAllSDNFeatures(unittest.TestCase):
                     self.assertTrue(cached_res.get("cached"))
                     self.assertEqual(m_open.call_count, 0)
 
+    def test_16_performance_scan_skip_dirs_and_zero_blur_filter(self):
+        """Ensure bounded scan skips heavy dev folders (.venv/node_modules/.git), avoids eager FFmpeg on scan, and UI has zero 60fps canvas blur filter."""
+        api = object.__new__(main.DownloaderBridgeAPI)
+        api._media_lock = threading.Lock()
+        api._media_tokens = {}
+        api._media_path_tokens = {}
+        api._media_port = 54321
+        api._media_cache_dir = None
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            good_mp3 = Path(tmp_dir) / "good.mp3"
+            good_m4a = Path(tmp_dir) / "Album" / "track.m4a"
+            bad_venv = Path(tmp_dir) / ".venv" / "Lib" / "hidden.mp3"
+            bad_node = Path(tmp_dir) / "node_modules" / "pkg" / "hidden2.mp3"
+            bad_deep = Path(tmp_dir) / "a" / "b" / "c" / "d" / "too_deep.mp3"
+            for p in (good_mp3, good_m4a, bad_venv, bad_node, bad_deep):
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"ID3" + b"\x00" * 128)
+
+            with mock.patch("main.subprocess.run", side_effect=AssertionError("scan_music_folder must never spawn blocking FFmpeg")):
+                res = api.scan_music_folder(tmp_dir)
+
+            titles = sorted(t["title"] for t in res["tracks"])
+            self.assertEqual(titles, ["good", "track"])
+
+        ui_html = (Path(__file__).resolve().parent.parent / "ui" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("ctx.filter", ui_html)
+        self.assertIn("function syncActivePlaylistRowUI()", ui_html)
+        self.assertIn("gAudioScanInFlight", ui_html)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

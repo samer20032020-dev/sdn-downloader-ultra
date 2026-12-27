@@ -3112,25 +3112,27 @@ class DownloaderBridgeAPI:
             self._media_port = None
             _log.warning(f"Local media server failed: {exc}")
 
-    def _register_media_file(self, filepath):
+    def _register_media_file(self, filepath, verified_abs=False):
         """Return a tokenized HTTP URL for a real local audio file."""
         try:
-            path = Path(filepath).resolve(strict=True)
-            if not path.is_file() or not self._media_port:
-                return path.as_uri()
-            normalized = os.path.normcase(str(path))
+            abs_path = str(filepath) if verified_abs else os.path.abspath(str(filepath))
+            if not verified_abs and not os.path.isfile(abs_path):
+                return Path(abs_path).as_uri()
+            if not self._media_port:
+                return Path(abs_path).as_uri()
+            normalized = os.path.normcase(abs_path)
             with self._media_lock:
                 token = self._media_path_tokens.get(normalized)
                 if not token:
                     token = secrets.token_urlsafe(32)
                     self._media_path_tokens[normalized] = token
-                    self._media_tokens[token] = str(path)
+                    self._media_tokens[token] = abs_path
                     self._prune_media_tokens_locked()
             return f"http://127.0.0.1:{self._media_port}/media/{token}"
         except Exception as exc:
             _log.debug(f"Could not register media file {filepath}: {exc}")
             try:
-                return Path(filepath).resolve().as_uri()
+                return Path(filepath).as_uri()
             except Exception:
                 return str(filepath).replace("\\", "/")
 
@@ -3260,27 +3262,55 @@ class DownloaderBridgeAPI:
             _log.warning(f"Could not prepare audio playback for {filepath}: {exc}")
             return {'ok': False, 'error': 'تعذر تجهيز الملف الصوتي للتشغيل'}
 
-    def _build_audio_track(self, filepath, uploader):
-        """Build one player record and prefer the compatible cached URL."""
-        path_obj = Path(filepath).resolve(strict=True)
-        prepared = self.prepare_media_playback(str(path_obj))
-        playable_url = (
-            prepared.get('url')
-            if prepared.get('ok')
-            else self._register_media_file(str(path_obj))
-        )
+    def _build_audio_track(self, filepath, uploader, eager_prepare=False, pre_stat=None):
+        """Build one player record without spawning blocking FFmpeg transcodes during library scans."""
+        abs_path = os.path.abspath(str(filepath))
+        stat = pre_stat if pre_stat is not None else os.stat(abs_path)
+        base_name = os.path.basename(abs_path)
+        stem, raw_ext = os.path.splitext(base_name)
+        ext_low = raw_ext.lower()
+        playable_url = ''
+        transcoded = False
+        playback_ready = True
+        playback_error = ''
+
+        if eager_prepare and ext_low not in {'.mp3', '.wav'}:
+            prepared = self.prepare_media_playback(abs_path)
+            playable_url = (
+                prepared.get('url')
+                if prepared.get('ok')
+                else self._register_media_file(abs_path, verified_abs=True)
+            )
+            playback_ready = bool(prepared.get('ok'))
+            transcoded = bool(prepared.get('transcoded'))
+            playback_error = prepared.get('error', '')
+        else:
+            if ext_low not in {'.mp3', '.wav'}:
+                try:
+                    cache_key = hashlib.sha256(
+                        f"{os.path.normcase(abs_path)}|{stat.st_size}|{stat.st_mtime_ns}".encode("utf-8")
+                    ).hexdigest()
+                    cache_file = self._get_media_cache_dir() / f"{cache_key}.mp3"
+                    if cache_file.is_file() and cache_file.stat().st_size > 0:
+                        playable_url = self._register_media_file(str(cache_file), verified_abs=True)
+                        transcoded = True
+                except Exception:
+                    pass
+            if not playable_url:
+                playable_url = self._register_media_file(abs_path, verified_abs=True)
+
         return {
-            'title': path_obj.stem,
+            'title': stem,
             'uploader': uploader,
             'url': playable_url,
             'playable_url': playable_url,
-            'filepath': str(path_obj),
-            'format': path_obj.suffix.lstrip('.').upper(),
-            'size': path_obj.stat().st_size,
+            'filepath': abs_path,
+            'format': raw_ext.lstrip('.').upper(),
+            'size': stat.st_size,
             'thumbnail': '',
-            'playback_ready': bool(prepared.get('ok')),
-            'playback_transcoded': bool(prepared.get('transcoded')),
-            'playback_error': prepared.get('error', ''),
+            'playback_ready': playback_ready,
+            'playback_transcoded': transcoded,
+            'playback_error': playback_error,
         }
 
     def report_audio_error(self, filepath='', error=''):
@@ -3661,24 +3691,32 @@ class DownloaderBridgeAPI:
         return states
 
     def _start_history_file_watcher(self):
-        """Monitors download history file paths in real time.
-        If a file is deleted from disk (e.g. desktop/downloads), notifies the UI to hide it.
-        If restored (e.g. Ctrl+Z), notifies the UI to bring it back."""
+        """Lightweight file watcher (3.5s interval + JSON mtime cache) for history items."""
         def _watcher_loop():
             last_states = {}
+            cached_history = []
+            cached_hist_sig = None
+            hist_path = os.path.join(os.path.expanduser("~"), ".sdn_history.json")
             while True:
-                time.sleep(0.8)
+                time.sleep(3.5)
                 win = getattr(self, '_window', None)
                 if not win:
                     continue
-                history = self.get_history()
-                if not history:
+                try:
+                    st = os.stat(hist_path)
+                    sig = (st.st_mtime_ns, st.st_size)
+                except OSError:
+                    continue
+                if sig != cached_hist_sig:
+                    cached_history = self._read_history_raw()
+                    cached_hist_sig = sig
+                if not cached_history:
                     continue
 
                 current_states = {}
                 state_changed = False
-                for item in history:
-                    fp = item.get('filepath')
+                for item in cached_history[:200]:
+                    fp = item.get('filepath') if isinstance(item, dict) else None
                     if fp:
                         norm = os.path.normcase(os.path.normpath(str(fp)))
                         exists = os.path.exists(fp)
@@ -4696,35 +4734,67 @@ class DownloaderBridgeAPI:
             'message': 'لم يتم العثور على كلمات مطابقة لهذه الأغنية تلقائياً. يمكنك تعديل الاسم والبحث مجدداً.',
         }
 
+    _SKIP_SCAN_DIR_NAMES = frozenset({
+        '.git', '.venv', 'venv', '.gradle', '.idea', '.vscode', '.agents', '.cache',
+        'node_modules', '__pycache__', 'site-packages', 'build', 'dist', 'android',
+        'appdata', 'windows', 'program files', 'program files (x86)', 'programdata',
+        '$recycle.bin', 'system volume information', 'tmp', 'temp', 'logs',
+    })
+
     def scan_music_folder(self, folder_path=None):
-        """Recursively scan the download folder and return playable local tracks."""
+        """Fast bounded scan of download folder (skips dev/system trees so Desktop never freezes)."""
         scan_dir = folder_path or self.save_dir
-        if not os.path.isdir(scan_dir):
+        if not scan_dir or not os.path.isdir(scan_dir):
             return {'tracks': [], 'folder': scan_dir}
         audio_exts = {'.mp3', '.m4a', '.aac', '.flac', '.ogg', '.wav', '.opus', '.wma'}
-        tracks = []
+        root_norm = os.path.abspath(scan_dir)
+        root_depth = root_norm.rstrip(os.sep).count(os.sep)
+        max_depth = 3
+        max_dirs = 250
+        max_tracks = 1500
+        dirs_visited = 0
+        found_items = []  # (mtime, Path, uploader)
+
         try:
-            for entry in Path(scan_dir).rglob('*'):
-                try:
-                    if not entry.is_file() or entry.suffix.lower() not in audio_exts:
+            for dirpath, dirnames, filenames in os.walk(root_norm, topdown=True, followlinks=False):
+                dirs_visited += 1
+                cur_depth = dirpath.rstrip(os.sep).count(os.sep) - root_depth
+                if cur_depth >= max_depth or dirs_visited >= max_dirs:
+                    dirnames[:] = []
+                else:
+                    dirnames[:] = [
+                        d for d in dirnames
+                        if not d.startswith(('.', '_', '$'))
+                        and d.lower() not in self._SKIP_SCAN_DIR_NAMES
+                    ]
+
+                uploader = os.path.basename(dirpath) if dirpath != root_norm else 'مجلد التنزيلات'
+                for fname in filenames:
+                    ext = os.path.splitext(fname)[1].lower()
+                    if ext not in audio_exts:
                         continue
-                    uploader = entry.parent.name if entry.parent != Path(scan_dir) else 'مجلد التنزيلات'
-                    tracks.append(self._build_audio_track(entry, uploader))
-                except Exception as file_err:
-                    _log.debug(f"Music scan skipped {entry}: {file_err}")
+                    full_p = os.path.join(dirpath, fname)
+                    try:
+                        st = os.stat(full_p)
+                        found_items.append((st.st_mtime, full_p, uploader, st))
+                    except OSError:
+                        continue
+                    if len(found_items) >= max_tracks:
+                        break
+                if len(found_items) >= max_tracks or dirs_visited >= max_dirs:
+                    break
         except Exception as e:
             _log.warning(f"Music scan error: {e}")
 
-        # Sort by modification time without hitting the filesystem inside the
-        # comparison; files can be deleted while a large library is scanned.
-        def _track_mtime(track):
+        found_items.sort(key=lambda item: item[0], reverse=True)
+        tracks = []
+        for _, full_p, uploader, st in found_items:
             try:
-                return os.path.getmtime(track['filepath'])
-            except OSError:
-                return 0.0
+                tracks.append(self._build_audio_track(full_p, uploader, eager_prepare=False, pre_stat=st))
+            except Exception as file_err:
+                _log.debug(f"Music scan skipped {full_p}: {file_err}")
 
-        tracks.sort(key=_track_mtime, reverse=True)
-        _log.info(f"Scanned {len(tracks)} audio files in {scan_dir}")
+        _log.info(f"Scanned {len(tracks)} audio files in {scan_dir} ({dirs_visited} dirs)")
         return {'tracks': tracks, 'folder': scan_dir}
 
     def add_music_files(self):
@@ -6028,6 +6098,7 @@ class DownloaderBridgeAPI:
                         _log.debug(f"Quick DL session item update note: {ex}")
 
             last_progress_info = {'item_title': title or '', 'playlist_index': 1, 'playlist_count': option.get('playlist_count')}
+            last_ipc_emit = [0.0]
 
             def progress_cb(p_data):
                 if p_data.get('item_title'):
@@ -6039,14 +6110,25 @@ class DownloaderBridgeAPI:
 
                 if playlist_session and p_data.get('playlist_count'):
                     p_count = int(p_data['playlist_count'])
+                    session_dirty = False
                     if p_count > playlist_session.get('total_count', 0):
                         playlist_session['total_count'] = p_count
+                        session_dirty = True
                     if not playlist_session.get('selected_subset'):
                         completed = set(playlist_session.get('completed_indices', []))
-                        all_needed = {i for i in range(1, p_count + 1) if i not in completed}
-                        playlist_session['remaining_indices'] = sorted(list(all_needed))
-                        playlist_session['remaining_count'] = len(playlist_session['remaining_indices'])
-                    self._save_playlist_session(playlist_session)
+                        all_needed = sorted(i for i in range(1, p_count + 1) if i not in completed)
+                        if len(all_needed) != playlist_session.get('remaining_count'):
+                            playlist_session['remaining_indices'] = all_needed
+                            playlist_session['remaining_count'] = len(all_needed)
+                            session_dirty = True
+                    if session_dirty:
+                        self._save_playlist_session(playlist_session)
+
+                now_mono = time.monotonic()
+                is_terminal_tick = p_data.get('status') not in ('downloading', None)
+                if not is_terminal_tick and (now_mono - last_ipc_emit[0]) < 0.12:
+                    return
+                last_ipc_emit[0] = now_mono
 
                 if self._window:
                     try:
@@ -6444,14 +6526,24 @@ class DownloaderBridgeAPI:
 
             if playlist_session and p_data.get('playlist_count'):
                 p_count = int(p_data['playlist_count'])
+                session_dirty = False
                 if p_count > playlist_session.get('total_count', 0):
                     playlist_session['total_count'] = p_count
+                    session_dirty = True
                 if not playlist_session.get('selected_subset'):
                     completed = set(playlist_session.get('completed_indices', []))
-                    all_needed = {i for i in range(1, p_count + 1) if i not in completed}
-                    playlist_session['remaining_indices'] = sorted(list(all_needed))
-                    playlist_session['remaining_count'] = len(playlist_session['remaining_indices'])
-                self._save_playlist_session(playlist_session)
+                    all_needed = sorted(i for i in range(1, p_count + 1) if i not in completed)
+                    if len(all_needed) != playlist_session.get('remaining_count'):
+                        playlist_session['remaining_indices'] = all_needed
+                        playlist_session['remaining_count'] = len(all_needed)
+                        session_dirty = True
+                if session_dirty:
+                    self._save_playlist_session(playlist_session)
+            now_mono = time.monotonic()
+            is_terminal_tick = p_data.get('status') not in ('downloading', None)
+            if not is_terminal_tick and (now_mono - last_progress_info.get('_last_ipc', 0.0)) < 0.12:
+                return
+            last_progress_info['_last_ipc'] = now_mono
             if self._window:
                 try:
                     self._window.evaluate_js(f'updateProgress({json.dumps(p_data)})')
