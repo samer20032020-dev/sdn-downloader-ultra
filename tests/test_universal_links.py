@@ -1,5 +1,6 @@
 import http.server
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -663,6 +664,83 @@ class UniversalLinksTests(unittest.TestCase):
                 self.assertEqual(hist[0]["title"], "Quiz Video")
                 self.assertEqual(hist[0]["type"], "video")
                 self.assertTrue(hist[0]["file_exists"])
+
+    def test_subtitle_http_429_recovers_and_cleans_orphan_srt_files(self):
+        """Subtitle HTTP 429 must auto-recover video download, avoid greedy lang wildcards, and remove orphan .srt/.part files."""
+        dl = downloader.MediaDownloader()
+        calls = []
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            # Unrelated existing file that must NEVER be deleted
+            keep_file = os.path.join(tmp_dir, "keep_me.srt")
+            with open(keep_file, "w", encoding="utf-8") as f:
+                f.write("1\n00:00:01,000 --> 00:00:02,000\nKeep\n")
+
+            class FakeYDLSub429:
+                def __init__(self, opts):
+                    self.opts = dict(opts)
+                    calls.append(self.opts)
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc, tb):
+                    return False
+
+                def extract_info(self, url, download=True):
+                    out_tmpl = self.opts["outtmpl"]
+                    # Extract run_token embedded inside outtmpl (e.g. [20261227-...])
+                    m = re.search(r"\[(\d{8}-\d{6}-\d{3}-[0-9a-f]{6})\]", str(out_tmpl))
+                    tok = m.group(1) if m else "tok"
+                    if self.opts.get("writesubtitles"):
+                        # Simulate yt-dlp writing partial .srt + .part before YouTube returns HTTP 429 on timedtext
+                        orphan_srt = os.path.join(tmp_dir, f"Video [{tok}].ar.srt")
+                        orphan_part = os.path.join(tmp_dir, f"Video [{tok}].f299.mp4.part")
+                        with open(orphan_srt, "w", encoding="utf-8") as f:
+                            f.write("subtitle")
+                        with open(orphan_part, "wb") as f:
+                            f.write(b"partial")
+                        raise RuntimeError("ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests")
+
+                    final_mp4 = os.path.join(tmp_dir, f"Video [{tok}].mp4")
+                    with open(final_mp4, "wb") as f:
+                        f.write(b"ftypmp42" + b"\x00" * 2048)
+                    for hook in self.opts.get("progress_hooks", []):
+                        hook({"status": "finished", "filename": final_mp4, "info_dict": {"id": "KVIj3PXBUOE", "title": "Jordan Video", "filepath": final_mp4}})
+                    return {"id": "KVIj3PXBUOE", "title": "Jordan Video", "filepath": final_mp4}
+
+            statuses = []
+            with patch.object(downloader.yt_dlp, "YoutubeDL", FakeYDLSub429):
+                res = dl.download(
+                    "https://www.youtube.com/watch?v=KVIj3PXBUOE",
+                    {
+                        "format_id": "best",
+                        "ext": "mp4",
+                        "type": "video",
+                        "download_subtitles": True,
+                        "embed_subtitles": True,
+                        "subtitle_langs": "ar,en",
+                    },
+                    tmp_dir,
+                    status_callback=statuses.append,
+                )
+
+            self.assertEqual(len(calls), 2)
+            # First attempt must use exact deduplicated language codes (no ar.*/en.* wildcards) + subtitle sleep
+            self.assertEqual(calls[0].get("subtitleslangs"), ["ar", "en"])
+            self.assertEqual(calls[0].get("sleep_interval_subtitles"), 1)
+            # Second attempt must strip subtitles & FFmpegEmbedSubtitle
+            self.assertFalse(calls[1].get("writesubtitles"))
+            self.assertFalse(calls[1].get("writeautomaticsub"))
+            pp_keys_retry = [p.get("key") for p in calls[1].get("postprocessors", []) if isinstance(p, dict)]
+            self.assertNotIn("FFmpegEmbedSubtitle", pp_keys_retry)
+            # Final video must exist, orphan .srt & .part must be gone, unrelated file untouched
+            self.assertTrue(os.path.isfile(res["filepath"]))
+            remaining = os.listdir(tmp_dir)
+            self.assertIn("keep_me.srt", remaining)
+            self.assertFalse(any(fn.endswith(".part") for fn in remaining))
+            self.assertEqual([fn for fn in remaining if fn.endswith(".srt")], ["keep_me.srt"])
+            self.assertTrue(any("429" in s for s in statuses))
 
 
 if __name__ == "__main__":

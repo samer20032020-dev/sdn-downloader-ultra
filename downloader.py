@@ -2967,13 +2967,19 @@ class MediaDownloader:
             ydl_options["writeautomaticsub"] = True
             sub_langs_raw = str(option.get("subtitle_langs") or "ar,en").strip()
             sub_langs = [s.strip() for s in sub_langs_raw.split(",") if s.strip()] or ["ar", "en"]
-            expanded_langs: list[str] = []
+            # Use exact deduplicated language codes (never greedy `ar.*`/`en.*` wildcards) so
+            # YouTube doesn't download duplicate `.ar-orig.srt` + `.ar.srt` + `.en-US.srt` files
+            # or slam `/api/timedtext` into an immediate HTTP 429 rate-limit.
+            clean_langs: list[str] = []
+            seen_langs: set[str] = set()
             for lg in sub_langs:
-                expanded_langs.append(lg)
-                if ".*" not in lg:
-                    expanded_langs.append(f"{lg}.*")
-            ydl_options["subtitleslangs"] = expanded_langs
+                lg_norm = lg.lower()
+                if lg_norm not in seen_langs:
+                    seen_langs.add(lg_norm)
+                    clean_langs.append(lg)
+            ydl_options["subtitleslangs"] = clean_langs
             ydl_options["subtitlesformat"] = "srt/best"
+            ydl_options["sleep_interval_subtitles"] = 1
             if is_playlist:
                 ydl_options["ignoreerrors"] = True
 
@@ -3102,22 +3108,52 @@ class MediaDownloader:
         cookie_session_file = ydl_options.get("cookiefile")
         run_started_at = time.time()
 
-        def _cleanup_partial_files() -> None:
+        def _cleanup_partial_files(include_failed_artifacts: bool = False) -> None:
+            orphan_exts = (".srt", ".vtt", ".ass", ".ssa", ".lrc", ".webp", ".jpg", ".jpeg", ".png", ".info.json")
             try:
                 if not os.path.isdir(target_save_dir):
                     return
                 for fname in os.listdir(target_save_dir):
-                    if not fname.endswith((".part", ".ytdl")):
+                    low = fname.lower()
+                    is_partial = low.endswith((".part", ".ytdl")) or ".temp." in low
+                    is_failed_sidecar = include_failed_artifacts and bool(run_token) and (run_token in fname) and low.endswith(orphan_exts)
+                    if not (is_partial or is_failed_sidecar):
                         continue
                     fp = os.path.join(target_save_dir, fname)
                     try:
                         matches_run = (not run_token) or (run_token in fname) or (is_playlist and os.path.getmtime(fp) >= run_started_at - 2.0)
-                        if matches_run:
+                        if matches_run and os.path.isfile(fp):
                             os.remove(fp)
                     except Exception:
                         pass
             except Exception:
                 pass
+
+        def _strip_subtitle_options(opts: dict[str, Any]) -> dict[str, Any]:
+            cleaned = dict(opts)
+            cleaned["writesubtitles"] = False
+            cleaned["writeautomaticsub"] = False
+            cleaned.pop("subtitleslangs", None)
+            cleaned.pop("subtitlesformat", None)
+            cleaned.pop("sleep_interval_subtitles", None)
+            if isinstance(cleaned.get("postprocessors"), list):
+                cleaned["postprocessors"] = [
+                    pp for pp in cleaned["postprocessors"]
+                    if not (isinstance(pp, dict) and pp.get("key") == "FFmpegEmbedSubtitle")
+                ]
+            return cleaned
+
+        def _is_subtitle_failure(exc_obj: Exception, extra_errors: list[str] | None = None) -> bool:
+            if not ydl_options.get("writesubtitles"):
+                return False
+            combined = " ".join([str(exc_obj or "")] + list(extra_errors or [])).lower()
+            return any(tok in combined for tok in (
+                "unable to download video subtitles",
+                "timedtext",
+                "subtitle",
+                "429",
+                "too many requests",
+            ))
 
         m_title = option.get("media_title") or option.get("title") or ""
         if status_callback:
@@ -3377,17 +3413,27 @@ class MediaDownloader:
                     except Exception as item_exc:
                         if self._cancel_event.is_set():
                             raise _AbortPlaylistNow("Download cancelled by user") from item_exc
-                        if used_cookies:
+                        item_recovered = False
+                        if _is_subtitle_failure(item_exc):
+                            try:
+                                item_info = _run_item(_strip_subtitle_options(item_opts))
+                                item_recovered = True
+                            except (DownloadCancelled, _AbortPlaylistNow):
+                                raise
+                            except Exception as e_sub:
+                                _log.debug(f"Parallel playlist item #{orig_idx} subtitle fallback failed: {e_sub}")
+                        if not item_recovered and used_cookies:
                             try:
                                 clean_item_opts = dict(item_opts)
                                 clean_item_opts.pop("cookiefile", None)
                                 clean_item_opts.pop("cookiesfrombrowser", None)
                                 item_info = _run_item(clean_item_opts)
+                                item_recovered = True
                             except (DownloadCancelled, _AbortPlaylistNow):
                                 raise
                             except Exception as e2:
                                 _log.debug(f"Parallel playlist item #{orig_idx} failed: {e2}")
-                        else:
+                        if not item_recovered:
                             _log.debug(f"Parallel playlist item #{orig_idx} failed: {item_exc}")
                     finally:
                         resolved_t = (item_info.get("title") if isinstance(item_info, dict) else None) or ent_title
@@ -3470,16 +3516,33 @@ class MediaDownloader:
                 with yt_dlp.YoutubeDL(ydl_options) as ydl:
                     info = ydl.extract_info(active_url, download=True)
             except (DownloadCancelled, _AbortPlaylistNow) as _abort:
-                _cleanup_partial_files()
+                _cleanup_partial_files(include_failed_artifacts=True)
                 raise DownloadCancelled("Download cancelled by user") from _abort
             except Exception as exc:
                 if self._cancel_event.is_set():
-                    _cleanup_partial_files()
+                    _cleanup_partial_files(include_failed_artifacts=True)
                     raise DownloadCancelled("Download cancelled by user") from exc
 
-                # If download failed with cookie rejection, automatically retry without cookies
+                # If YouTube/platform rate-limited subtitles (HTTP 429 on timedtext), automatically
+                # complete the video download cleanly without subtitles instead of aborting the video.
                 download_recovered = False
-                if used_cookies:
+                if _is_subtitle_failure(exc, ydl_logger.errors):
+                    _cleanup_partial_files(include_failed_artifacts=True)
+                    if status_callback:
+                        status_callback("⚠️ المنصة قيّدت تحميل الترجمة مؤقتاً (429) — جاري إكمال تحميل الفيديو...")
+                    try:
+                        no_sub_opts = _strip_subtitle_options(ydl_options)
+                        with yt_dlp.YoutubeDL(no_sub_opts) as ydl_nosub:
+                            info = ydl_nosub.extract_info(active_url, download=True)
+                        download_recovered = True
+                    except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                        _cleanup_partial_files(include_failed_artifacts=True)
+                        raise DownloadCancelled("Download cancelled by user") from _abort
+                    except Exception:
+                        download_recovered = False
+
+                # If download failed with cookie rejection, automatically retry without cookies
+                if not download_recovered and used_cookies:
                     exc_str = str(exc).lower()
                     is_cookie_block = any(p in exc_str for p in (
                         "the page needs to be reloaded",
@@ -3581,6 +3644,7 @@ class MediaDownloader:
                                     continue
 
                 if not download_recovered:
+                    _cleanup_partial_files(include_failed_artifacts=True)
                     raise RuntimeError(clean_error_message(exc, url=url)) from exc
 
         # Resolve temporary merge files locked briefly by antivirus/indexing (scoped to current run)
