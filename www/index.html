@@ -1644,7 +1644,7 @@
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
         <div class="brand-title-col">
-          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.156</span></span>
+          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.157</span></span>
         </div>
       </div>
       <div class="hdr-actions">
@@ -1854,7 +1854,7 @@
               </div>
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.156</small>
+                <small id="updateStatusLabel">SDN Ultra v1.0.157</small>
               </div>
             </div>
             <button class="btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
@@ -2172,7 +2172,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.156';
+    let CURRENT_VERSION = '1.0.157';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
@@ -2543,6 +2543,26 @@
     function applyProbedQualityGrids(data) {
       const vGrid = document.getElementById('sheetVideoGrid');
       const aGrid = document.getElementById('sheetAudioGrid');
+      if (data && data._sdn_is_file) {
+        const fileExt = String(data._sdn_ext || (data._sdn_is_image ? 'jpg' : 'bin')).toUpperCase();
+        const isImg = Boolean(data._sdn_is_image);
+        const sizeLbl = data._sdn_size_str ? `${fileExt} • ${data._sdn_size_str}` : fileExt;
+        if (vGrid) {
+          vGrid.innerHTML = `
+            <div class="q-choice selected" data-q="direct" onclick="pickQuality(this)" style="grid-column:1/-1;">
+              <strong><span>${isImg ? '🖼️ تنزيل الصورة مباشرة' : '📦 تنزيل الملف مباشرة'}</span></strong>
+              <small class="tnum">${escapeHtml(sizeLbl)}</small>
+            </div>
+          `;
+        }
+        gSheetMode = 'video';
+        gSelectedQuality = 'direct';
+        document.getElementById('sheetTabVideo')?.classList.add('active');
+        document.getElementById('sheetTabAudio')?.classList.remove('active');
+        if (vGrid) vGrid.style.display = 'grid';
+        if (aGrid) aGrid.style.display = 'none';
+        return;
+      }
       const duration = Number(data?.duration || 0);
       const formats = Array.isArray(data?.formats) ? data.formats : [];
 
@@ -2862,11 +2882,16 @@
     }
 
     function buildDownloadOption(overrides = {}, useSheetState = true) {
-      const type = overrides.type || (useSheetState ? gSheetMode : 'video');
+      const probed = useSheetState ? gProbedData : null;
+      const isDirectFile = Boolean(probed && probed._sdn_is_file && !overrides.type);
+      const type = overrides.type || (isDirectFile ? 'file' : (useSheetState ? gSheetMode : 'video'));
       const q = overrides.quality || (useSheetState ? gSelectedQuality : (type === 'audio' ? '320' : '1080'));
       const isAudio = type === 'audio';
-      const probed = useSheetState ? gProbedData : null;
-      const ext = overrides.ext || (isAudio ? (['m4a', 'flac', 'opus', 'wav'].includes(q) ? q : 'mp3') : (probed?.ext || 'mp4'));
+      const ext = overrides.ext || (
+        isDirectFile
+          ? (probed._sdn_ext || (probed._sdn_is_image ? 'jpg' : 'bin'))
+          : (isAudio ? (['m4a', 'flac', 'opus', 'wav'].includes(q) ? q : 'mp3') : (probed?.ext || 'mp4'))
+      );
       const resolvedMediaTitle = overrides.media_title !== undefined ? overrides.media_title : (probed?.title || '');
       return {
         task_id: overrides.task_id || ('sdn_' + Date.now() + '_' + (++gTaskSeq)),

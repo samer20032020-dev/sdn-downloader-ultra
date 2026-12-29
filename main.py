@@ -3925,14 +3925,22 @@ class DownloaderBridgeAPI:
         if not resolved_fp:
             return False
         ext_lower = os.path.splitext(resolved_fp)[1].lower()
+        _IMAGE_HIST_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif', '.tiff', '.heic', '.svg')
         is_audio = (
             str(media_type or '').lower() == 'audio'
             or ext_lower in ('.mp3', '.m4a', '.aac', '.wav', '.flac', '.opus', '.ogg', '.wma')
         )
+        is_image = (
+            str(media_type or '').lower() == 'image'
+            or ext_lower in _IMAGE_HIST_EXTS
+        )
+        is_file = str(media_type or '').lower() == 'file' and not is_image and not is_audio
         clean_title = str(title or '').strip()
         if not clean_title or clean_title.startswith(('http://', 'https://')):
             clean_title = Path(resolved_fp).stem or 'وسائط محمّلة'
-        clean_quality = str(quality or '').strip() or ('صوت MP3' if is_audio else 'فيديو')
+        clean_quality = str(quality or '').strip() or (
+            'صوت MP3' if is_audio else ('صورة' if is_image else ('ملف' if is_file else 'فيديو'))
+        )
         eff_pl_dir = ''
         eff_pl_title = ''
         if is_playlist_item:
@@ -3941,7 +3949,7 @@ class DownloaderBridgeAPI:
         item = {
             'title': clean_title,
             'quality': clean_quality,
-            'type': 'audio' if is_audio else 'video',
+            'type': 'audio' if is_audio else ('image' if is_image else ('file' if is_file else 'video')),
             'filepath': resolved_fp,
             'url': str(url or ''),
             'date': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
@@ -4029,6 +4037,7 @@ class DownloaderBridgeAPI:
         _PLAYABLE_EXTS = {
             '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.wav', '.opus', '.wma',
             '.mp4', '.mkv', '.webm', '.avi', '.mov', '.flv', '.wmv', '.m4v', '.ts',
+            '.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif', '.svg', '.pdf',
         }
         try:
             norm_path = os.path.normpath(str(filepath or ''))
@@ -5013,13 +5022,6 @@ class DownloaderBridgeAPI:
                 ):
                     _record(urllib.parse.urljoin(url, m.group(1)))
 
-                if not captured:
-                    return None
-
-                captured.sort(key=lambda item: item[0])
-                best_url = captured[0][1]
-                backups = [u for _, u in captured[1:5]]
-
                 page_title = ''
                 t_m = re.search(r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
                 if not t_m:
@@ -5031,6 +5033,64 @@ class DownloaderBridgeAPI:
                 th_m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
                 if th_m:
                     page_thumb = th_m.group(1).strip()
+
+                if not captured:
+                    # Fallback for JS-rendered photo pages (Instagram/Pinterest/X/galleries): extract real high-res images
+                    img_junk_re = re.compile(
+                        r'(?:favicon|apple-touch-icon|sprite|spacer|blank|pixel|1x1|tracking|beacon|'
+                        r'avatar|emoji|smiley|badge|loader|spinner|placeholder|doubleclick|googlesyndication|'
+                        r'googletagmanager|google-analytics|\.(?:ico|svg|css|js)(?:[?#]|$))',
+                        re.IGNORECASE,
+                    )
+                    img_seen = set()
+                    img_cands = []
+
+                    def _add_sniff_img(raw_img):
+                        if not raw_img:
+                            return
+                        iu = urllib.parse.urljoin(url, str(raw_img).replace('\\/', '/').replace('&amp;', '&').strip(' "\'\r\n\t'))
+                        if not iu.startswith(('http://', 'https://')) or iu in img_seen or img_junk_re.search(iu):
+                            return
+                        img_seen.add(iu)
+                        i_ext_m = re.search(r'\.(jpg|jpeg|png|webp|gif|avif|bmp)(?:[/?#&]|$)', urllib.parse.urlsplit(iu).path.rstrip('/'), re.I)
+                        i_ext = i_ext_m.group(1).lower() if i_ext_m else 'jpg'
+                        if i_ext == 'jpeg':
+                            i_ext = 'jpg'
+                        img_cands.append({'url': iu, 'ext': i_ext})
+
+                    if page_thumb:
+                        _add_sniff_img(page_thumb)
+                    for im_m in re.finditer(r'<img\b([^>]{1,1200})>', html, re.I):
+                        attrs = im_m.group(1)
+                        wm = re.search(r'\bwidth=["\']?(\d+)', attrs, re.I)
+                        hm = re.search(r'\bheight=["\']?(\d+)', attrs, re.I)
+                        if (wm and int(wm.group(1)) < 64) or (hm and int(hm.group(1)) < 64):
+                            continue
+                        sm = re.search(r'\b(?:data-original|data-src|src)=["\']([^"\']+)["\']', attrs, re.I)
+                        if sm:
+                            _add_sniff_img(sm.group(1))
+                        if len(img_cands) >= 10:
+                            break
+                    if not img_cands:
+                        return None
+                    top_img = img_cands[0]
+                    return {
+                        'target_url': top_img['url'],
+                        'extra_images': img_cands[1:10],
+                        'title': page_title,
+                        'thumbnail': top_img['url'],
+                        'referer': url,
+                        'cookie_header': '',
+                        'user_agent': '',
+                        'ext': top_img['ext'],
+                        'is_audio': False,
+                        'is_direct_file': True,
+                        'is_image': True,
+                    }
+
+                captured.sort(key=lambda item: item[0])
+                best_url = captured[0][1]
+                backups = [u for _, u in captured[1:5]]
 
                 ext_m = re.search(r'\.([a-z0-9]{2,5})(?:[/?#&]|$)', urllib.parse.urlsplit(best_url).path.rstrip('/'), re.I)
                 ext = ext_m.group(1).lower() if ext_m else 'mp4'
@@ -5073,8 +5133,8 @@ class DownloaderBridgeAPI:
             if not isinstance(option, dict):
                 return {'started': False, 'error': 'خيار التنزيل غير صالح.'}
 
-        # Format-aware duplicate check for single item & playlist downloads
-        if not option.get('allow_duplicate'):
+        # Format-aware duplicate check for single item & playlist downloads (skip for direct image/file downloads)
+        if not option.get('allow_duplicate') and option.get('type') != 'file':
             target_type = option.get('type', 'video')
             if target_type not in ('audio', 'video'):
                 target_type = 'audio' if 'mp3' in str(option.get('ext', '')).lower() else 'video'

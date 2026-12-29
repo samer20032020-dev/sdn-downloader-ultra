@@ -50,6 +50,43 @@ class _UniversalHandler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)
+        elif self.path.startswith("/img/avatar"):
+            payload = b"RIFF\x1a\x00\x00\x00WEBPVP8 FAKE_WEBP_BYTES"
+            self.send_response(200)
+            self.send_header("Content-Type", "image/webp")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/photos/hero.jpg":
+            payload = b"\xff\xd8\xff\xe0FAKE_HERO_JPEG_BYTES"
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/photos/second.png":
+            payload = b"\x89PNG\r\n\x1a\nFAKE_SECOND_PNG_BYTES"
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        elif self.path == "/gallery":
+            html = (
+                "<html><head>"
+                "<title>Photo Showcase</title>"
+                '<meta property="og:image" content="/photos/hero.jpg">'
+                "</head><body>"
+                '<img src="/favicon.ico" width="16" height="16">'
+                '<img src="/pixel.gif" width="1" height="1">'
+                '<img src="/photos/second.png" width="1200" height="800">'
+                "</body></html>"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
         else:
             self.send_response(404)
             self.end_headers()
@@ -741,6 +778,239 @@ class UniversalLinksTests(unittest.TestCase):
             self.assertFalse(any(fn.endswith(".part") for fn in remaining))
             self.assertEqual([fn for fn in remaining if fn.endswith(".srt")], ["keep_me.srt"])
             self.assertTrue(any("429" in s for s in statuses))
+
+    def test_tls_handshake_timeout_fails_fast_with_isp_block_message(self):
+        dl = downloader.MediaDownloader(
+            browser_sniffer=lambda u: (_ for _ in ()).throw(AssertionError("sniffer must be skipped on TLS block"))
+        )
+
+        class TlsBlockedYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                inner = TimeoutError("_ssl.c:983: The handshake operation timed out")
+                raise RuntimeError("ERROR: [TikTok] 7723355457435225350: Read timed out. (read timeout=6.0)") from inner
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", TlsBlockedYDL), patch.object(
+            downloader,
+            "_probe_universal_source",
+            side_effect=AssertionError("universal probe must be skipped on TLS block"),
+        ):
+            with self.assertRaises(RuntimeError) as ctx:
+                dl.fetch_info("https://www.tiktok.com/@ahmed_jakk/video/7723355457435225350")
+            self.assertIn("VPN", str(ctx.exception))
+            self.assertIn("Proxy", str(ctx.exception))
+
+        # _fetch_url_resilient must also flag TLS handshake timeout as blocked without falling back to curl
+        tls_err = TimeoutError("_ssl.c:983: The handshake operation timed out")
+        wrapped_err = RuntimeError("Read timed out")
+        wrapped_err.__cause__ = tls_err
+        with patch("requests.Session.get", side_effect=wrapped_err), patch.object(
+            downloader, "_curl_fetch_probe", side_effect=AssertionError("curl probe must be skipped on TLS block")
+        ):
+            res = downloader._fetch_url_resilient("https://www.tiktok.com/@ahmed_jakk/video/123")
+            self.assertIsNotNone(res)
+            self.assertTrue(res.get("blocked"))
+
+    def test_direct_image_url_with_and_without_extension_returns_image_card_and_downloads(self):
+        img_url = f"http://127.0.0.1:{self.port}/img/avatar?id=99"
+        dl = downloader.MediaDownloader()
+
+        # Case A: yt-dlp does not support it -> universal probe detects Content-Type: image/webp
+        class UnsupportedYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("ERROR: Unsupported URL")
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", UnsupportedYDL):
+            info = dl.fetch_info(img_url)
+            self.assertTrue(info.get("is_image"))
+            self.assertEqual(info["thumbnail"], img_url)
+            self.assertEqual(info["audio_options"], [])
+            self.assertEqual(info["video_options"][0]["type"], "file")
+            self.assertEqual(info["video_options"][0]["ext"], "webp")
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                res = dl.download(img_url, info["video_options"][0], tmp_dir)
+                self.assertTrue(res["filepath"].endswith(".webp"))
+                self.assertEqual(Path(res["filepath"]).read_bytes(), b"RIFF\x1a\x00\x00\x00WEBPVP8 FAKE_WEBP_BYTES")
+
+        # Case B: yt-dlp Generic extractor matches a direct PNG URL -> must still return clean image card (not 9 MP4 options!)
+        png_url = f"http://127.0.0.1:{self.port}/photos/second.png"
+
+        class GenericImageYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                return {
+                    "id": "second",
+                    "title": "second",
+                    "extractor_key": "Generic",
+                    "ext": "png",
+                    "url": png_url,
+                    "vcodec": "none",
+                    "acodec": "none",
+                }
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", GenericImageYDL):
+            info2 = dl.fetch_info(png_url)
+            self.assertTrue(info2.get("is_image"))
+            self.assertEqual(info2["thumbnail"], png_url)
+            self.assertNotIn("i.ytimg.com", info2["thumbnail"])
+            self.assertEqual(info2["audio_options"], [])
+            self.assertEqual(len(info2["video_options"]), 1)
+            self.assertEqual(info2["video_options"][0]["type"], "file")
+            self.assertEqual(info2["video_options"][0]["ext"], "png")
+
+        # Case C: real yt-dlp Generic returns ext='unknown_video' for extensionless CDN images (e.g. httpbin.org/image/png)
+        class GenericUnknownVideoImageYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                return {
+                    "id": "avatar",
+                    "title": "avatar",
+                    "extractor_key": "Generic",
+                    "ext": "unknown_video",
+                    "url": img_url,
+                    "vcodec": None,
+                    "acodec": None,
+                    "formats": None,
+                }
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", GenericUnknownVideoImageYDL):
+            info3 = dl.fetch_info(img_url)
+            self.assertTrue(info3.get("is_image"))
+            self.assertEqual(info3["thumbnail"], img_url)
+            self.assertEqual(info3["audio_options"], [])
+            self.assertEqual(info3["video_options"][0]["type"], "file")
+            self.assertEqual(info3["video_options"][0]["ext"], "webp")
+
+    def test_webpage_with_images_only_extracts_images_and_downloads_selected_image(self):
+        gallery_url = f"http://127.0.0.1:{self.port}/gallery"
+        dl = downloader.MediaDownloader()
+
+        class UnsupportedYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("ERROR: Unsupported URL")
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", UnsupportedYDL):
+            info = dl.fetch_info(gallery_url)
+            self.assertTrue(info.get("is_image"))
+            self.assertEqual(info["title"], "Photo Showcase")
+            self.assertEqual(info["audio_options"], [])
+            opt_urls = [o.get("direct_url", "") for o in info["video_options"]]
+            self.assertTrue(any(u.endswith("/photos/hero.jpg") for u in opt_urls))
+            self.assertTrue(any(u.endswith("/photos/second.png") for u in opt_urls))
+            self.assertFalse(any("favicon.ico" in u or "pixel.gif" in u for u in opt_urls))
+
+            second_opt = next(o for o in info["video_options"] if o.get("direct_url", "").endswith("/photos/second.png"))
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                res = dl.download(gallery_url, second_opt, tmp_dir)
+                self.assertTrue(res["filepath"].endswith(".png"))
+                self.assertEqual(Path(res["filepath"]).read_bytes(), b"\x89PNG\r\n\x1a\nFAKE_SECOND_PNG_BYTES")
+
+    def test_non_youtube_media_never_fabricates_ytimg_thumbnail(self):
+        dl = downloader.MediaDownloader()
+
+        class NoThumbTikTokYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                return {
+                    "id": "7723355457435225350",
+                    "title": "Sample Clip",
+                    "uploader": "ahmed_jakk",
+                    "extractor_key": "TikTok",
+                    "ext": "mp4",
+                }
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", NoThumbTikTokYDL):
+            info = dl.fetch_info("https://www.tiktok.com/@ahmed_jakk/video/7723355457435225350")
+            self.assertEqual(info["thumbnail"], "")
+
+    def test_browser_sniffer_image_result_propagates_direct_file_flag(self):
+        def fake_img_sniffer(target_url):
+            return {
+                "target_url": "https://cdn.example.com/photo_hd.jpg",
+                "title": "JS Rendered Photo",
+                "thumbnail": "https://cdn.example.com/photo_hd.jpg",
+                "referer": target_url,
+                "cookie_header": "",
+                "user_agent": "",
+                "ext": "jpg",
+                "is_direct_file": True,
+                "is_image": True,
+            }
+
+        dl = downloader.MediaDownloader(browser_sniffer=fake_img_sniffer)
+
+        class BlockedYDL:
+            def __init__(self, opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("HTTP Error 403: Forbidden")
+
+        with patch.object(downloader.yt_dlp, "YoutubeDL", BlockedYDL), patch.object(
+            downloader, "_fetch_url_resilient", return_value=None
+        ):
+            info = dl.fetch_info("https://example.com/p/photo123")
+            self.assertTrue(info.get("is_image"))
+            self.assertEqual(info["audio_options"], [])
+            self.assertEqual(info["video_options"][0]["type"], "file")
+            self.assertEqual(info["video_options"][0]["ext"], "jpg")
 
 
 if __name__ == "__main__":

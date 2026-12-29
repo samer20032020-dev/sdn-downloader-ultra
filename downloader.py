@@ -99,7 +99,41 @@ AUDIO_EXTENSIONS = {
 VIDEO_EXTENSIONS = {
     ".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".flv", ".3gp", ".ts",
 }
+IMAGE_EXTENSIONS = {
+    ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".avif", ".tiff", ".tif", ".heic", ".svg",
+}
+_DIRECT_FILE_EXTENSIONS = {
+    ".zip", ".rar", ".7z", ".tar", ".gz", ".pdf", ".apk", ".exe", ".msi",
+    ".iso", ".dmg", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+}
 MEDIA_EXTENSIONS = AUDIO_EXTENSIONS | VIDEO_EXTENSIONS
+_MIME_TO_EXT = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "image/bmp": "bmp",
+    "image/avif": "avif",
+    "image/svg+xml": "svg",
+    "image/heic": "heic",
+    "image/tiff": "tiff",
+    "application/pdf": "pdf",
+    "application/zip": "zip",
+    "application/x-zip-compressed": "zip",
+    "application/x-rar-compressed": "rar",
+    "application/vnd.rar": "rar",
+    "application/x-7z-compressed": "7z",
+    "application/gzip": "gz",
+    "application/x-tar": "tar",
+    "application/vnd.android.package-archive": "apk",
+    "application/msword": "doc",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+    "application/vnd.ms-excel": "xls",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+    "application/vnd.ms-powerpoint": "ppt",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+}
 _NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 _CHROME_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -674,9 +708,63 @@ def _is_web_url(url: str) -> bool:
         return False
 
 
+def _extract_full_error_chain(err: Exception | str) -> str:
+    """Collect the error message together with any wrapped __cause__/__context__/exc_info messages."""
+    parts: list[str] = []
+    seen: set[int] = set()
+    cur: Any = err
+    for _ in range(10):
+        if cur is None:
+            break
+        obj_id = id(cur)
+        if obj_id in seen:
+            break
+        seen.add(obj_id)
+        try:
+            s = str(cur).strip()
+            if s and s not in parts:
+                parts.append(s)
+        except Exception:
+            pass
+        if isinstance(cur, BaseException):
+            ei = getattr(cur, "exc_info", None)
+            if isinstance(ei, tuple) and len(ei) >= 2 and isinstance(ei[1], BaseException):
+                s_ei = str(ei[1]).strip()
+                if s_ei and s_ei not in parts:
+                    parts.append(s_ei)
+            nxt = cur.__cause__ or cur.__context__
+            if nxt is None and isinstance(ei, tuple) and len(ei) >= 2 and isinstance(ei[1], BaseException):
+                nxt = ei[1]
+            cur = nxt
+        else:
+            break
+    return " | ".join(parts)
+
+
+_ISP_BLOCK_MARKERS = (
+    "10054",
+    "forcibly closed",
+    "connection was reset",
+    "getaddrinfo failed",
+    "nameresolutionerror",
+    "failed to resolve",
+    "handshake operation timed out",
+    "ssl handshake",
+    "tls handshake",
+)
+
+
+def _is_isp_network_block(err: Exception | str, has_proxy: bool = False) -> bool:
+    if has_proxy:
+        return False
+    chain = _extract_full_error_chain(err).lower()
+    return any(marker in chain for marker in _ISP_BLOCK_MARKERS)
+
+
 def clean_error_message(err: Exception | str, url: str | None = None) -> str:
     text = str(err or "").strip()
-    lowered = text.lower()
+    chain_lowered = _extract_full_error_chain(err).lower()
+    lowered = chain_lowered or text.lower()
     url_lowered = str(url or "").lower()
 
     if isinstance(err, DownloadCancelled) or "download cancelled by user" in lowered:
@@ -700,7 +788,7 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
     if "members-only" in lowered or "login required" in lowered or "sign in to confirm" in lowered:
         return "🔐 يتطلب هذا المحتوى تسجيل الدخول. استخدم Cookies من المتصفح."
     if "unsupported url" in lowered:
-        return "❌ هذا الرابط غير مدعوم أو لم يتم العثور على ملف أو فيديو قابل للتنزيل فيه."
+        return "❌ هذا الرابط غير مدعوم أو لم يتم العثور على ملف أو صورة أو فيديو قابل للتنزيل فيه."
     if "redirect loop" in lowered or "too many redirects" in lowered or "exceeded 30 redirects" in lowered:
         return "🔄 الموقع يعيد توجيه الرابط بشكل دائري مستمر (Redirect Loop) أو يحجب الطلبات الآلية. جرب البروكسي أو الكوكيز من الإعدادات."
     if "403" in text or "forbidden" in lowered:
@@ -717,7 +805,7 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
         return "⚙️ ملف FFmpeg المطلوب لدمج الفيديو والصوت غير موجود."
     if "404" in text or "not found" in lowered:
         return "❌ الرابط غير موجود أو القائمة خاصة."
-    if "10054" in lowered or "forcibly closed" in lowered or "connection was reset" in lowered or "getaddrinfo failed" in lowered or "nameresolutionerror" in lowered or "failed to resolve" in lowered:
+    if any(marker in lowered for marker in _ISP_BLOCK_MARKERS):
         return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (حجب DNS/TLS من مزود الإنترنت). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة."
     if any(part in lowered for part in ("network", "connection", "timed out", "temporary failure")):
         return "🌐 تعذر الاتصال بالشبكة. تحقق من الإنترنت ثم أعد المحاولة."
@@ -991,6 +1079,22 @@ def _extract_meta_refresh_url(html_text: str, base_url: str) -> str | None:
     return None
 
 
+def _ext_from_content_type(content_type: str, fallback_ext: str = "") -> str:
+    ct = (content_type or "").split(";")[0].strip().lower()
+    if ct in _MIME_TO_EXT:
+        return _MIME_TO_EXT[ct]
+    if ct.startswith("image/"):
+        sub = ct.split("/", 1)[1].split("+", 1)[0].strip()
+        if sub == "jpeg":
+            return "jpg"
+        if re.fullmatch(r"[a-z0-9]{2,5}", sub):
+            return sub
+    if fallback_ext:
+        return fallback_ext.lstrip(".").lower()
+    guessed = (mimetypes.guess_extension(ct) or "").lstrip(".").lower()
+    return "jpg" if guessed == "jpe" else guessed
+
+
 def _is_direct_media_or_file_response(url: str, content_type: str, content_disposition: str) -> tuple[bool, bool, str]:
     """Return (is_direct, is_media_stream, extension_without_dot)."""
     ct = (content_type or "").split(";")[0].strip().lower()
@@ -1016,16 +1120,20 @@ def _is_direct_media_or_file_response(url: str, content_type: str, content_dispo
         fallback_ext = ext.lstrip(".") or (mimetypes.guess_extension(ct) or ".mp4").lstrip(".")
         return True, True, fallback_ext
 
+    if ct.startswith("image/"):
+        img_ext = _ext_from_content_type(ct, ext) or "jpg"
+        return True, False, img_ext
+
     if "attachment" in cd or (
         ct
-        and not ct.startswith(("text/html", "application/xhtml", "text/plain", "application/json"))
-        and (ct == "application/octet-stream" or ext in {
-            ".zip", ".rar", ".7z", ".tar", ".gz", ".pdf", ".apk", ".exe", ".msi",
-            ".iso", ".dmg", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
-            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp",
-        })
+        and not ct.startswith(("text/html", "application/xhtml", "text/plain", "application/json", "application/javascript", "text/javascript", "text/css"))
+        and (
+            ct == "application/octet-stream"
+            or ct in _MIME_TO_EXT
+            or ext in (IMAGE_EXTENSIONS | _DIRECT_FILE_EXTENSIONS)
+        )
     ):
-        guessed = ext.lstrip(".") or (mimetypes.guess_extension(ct) or ".bin").lstrip(".")
+        guessed = _ext_from_content_type(ct, ext) or "bin"
         return True, False, guessed
 
     return False, False, ext.lstrip(".")
@@ -1159,13 +1267,16 @@ def _fetch_url_resilient(url: str, proxy: str | None = None, referer: str | None
                     stream=True,
                 )
             except Exception as req_exc:
-                err_low = str(req_exc).lower()
-                is_net_block = not proxies and any(
-                    k in err_low
-                    for k in ("10054", "forcibly closed", "connection was reset", "getaddrinfo failed", "nameresolutionerror", "failed to resolve")
-                )
-                if is_net_block:
-                    return {"final_url": current, "status": 0, "blocked": True, "error": str(req_exc), "html": "", "cookies": "", "is_html": False}, False
+                if _is_isp_network_block(req_exc, has_proxy=bool(proxies)):
+                    return {
+                        "final_url": current,
+                        "status": 0,
+                        "blocked": True,
+                        "error": _extract_full_error_chain(req_exc),
+                        "html": "",
+                        "cookies": "",
+                        "is_html": False,
+                    }, False
                 return None, False
 
             last_resp = resp
@@ -1430,13 +1541,86 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
     for m in re.finditer(r'<(?:iframe|embed)\b[^>]*?\b(?:src|data-src)=["\']([^"\']+)["\']', html_text, re.IGNORECASE):
         _add(m.group(1), "iframe")
 
-    # 7. Direct downloadable <a href="..."> links as final fallback
+    # 7. Direct downloadable <a href="..."> links as fallback
     for m in re.finditer(
-        r'<a\b[^>]*?\bhref=["\']([^"\']+\.(?:mp4|mkv|webm|mov|mp3|m4a|wav|flac|zip|rar|7z|pdf|apk)(?:\?[^"\']*)?)["\']',
+        r'<a\b[^>]*?\bhref=["\']([^"\']+\.(?:mp4|mkv|webm|mov|mp3|m4a|wav|flac|zip|rar|7z|tar|gz|pdf|apk|exe|msi|iso|dmg|docx?|xlsx?|pptx?|jpg|jpeg|png|webp|gif|avif|bmp)(?:\?[^"\']*)?)["\']',
         html_text,
         re.IGNORECASE,
     ):
         _add(m.group(1), "file")
+
+    # 8. High-resolution webpage images (og:image, twitter:image, <picture>, <img>) kept separately for photo pages/galleries
+    junk_img_re = re.compile(
+        r"(?:favicon|apple-touch-icon|sprite|spacer|blank|pixel|1x1|tracking|beacon|"
+        r"avatar|emoji|smiley|badge|flag|rating|loader|spinner|placeholder|doubleclick|"
+        r"googlesyndication|googletagmanager|google-analytics|adservice|/ads/|"
+        r"\.(?:ico|svg|css|js)(?:[?#]|$))",
+        re.IGNORECASE,
+    )
+    img_seen: set[str] = set()
+    images: list[dict[str, str]] = []
+
+    def _add_image(raw_url: str) -> None:
+        cleaned = _clean_candidate_url(raw_url, page_url, kvs_license_code)
+        if not cleaned or cleaned in img_seen or cleaned == page_url:
+            return
+        if junk_img_re.search(cleaned):
+            return
+        img_seen.add(cleaned)
+        path_lower = urllib.parse.urlsplit(cleaned).path.lower().rstrip("/")
+        ext = Path(path_lower).suffix.lower().lstrip(".")
+        if ext and f".{ext}" not in IMAGE_EXTENSIONS:
+            ext = ""
+        if not ext:
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(cleaned).query)
+            fmt_q = (qs.get("format") or qs.get("fm") or qs.get("ext") or [""])[0].lower().strip(".")
+            if fmt_q == "jpeg":
+                fmt_q = "jpg"
+            if f".{fmt_q}" in IMAGE_EXTENSIONS:
+                ext = fmt_q
+        images.append({"url": cleaned, "kind": "image", "ext": ext or "jpg"})
+
+    if thumbnail:
+        _add_image(thumbnail)
+
+    for pat in (
+        r'<meta[^>]+(?:property|name)=["\'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["\']',
+        r'<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)["\']',
+    ):
+        for m in re.finditer(pat, html_text, re.IGNORECASE):
+            _add_image(m.group(1))
+
+    for m in re.finditer(r'<(?:img|source)\b([^>]{1,1200})>', html_text, re.IGNORECASE):
+        attrs = m.group(1)
+        w_m = re.search(r'\bwidth=["\']?(\d+)', attrs, re.IGNORECASE)
+        h_m = re.search(r'\bheight=["\']?(\d+)', attrs, re.IGNORECASE)
+        if (w_m and int(w_m.group(1)) < 64) or (h_m and int(h_m.group(1)) < 64):
+            continue
+        srcset_m = re.search(r'\b(?:data-srcset|srcset)=["\']([^"\']+)["\']', attrs, re.IGNORECASE)
+        if srcset_m:
+            best_ss_url = ""
+            best_ss_score = -1
+            for part in srcset_m.group(1).split(","):
+                tokens = part.strip().split()
+                if not tokens:
+                    continue
+                u_tok = tokens[0]
+                score = 0
+                if len(tokens) > 1:
+                    num_m = re.match(r"(\d+(?:\.\d+)?)(w|x)", tokens[1], re.IGNORECASE)
+                    if num_m:
+                        val = float(num_m.group(1))
+                        score = int(val * (1000 if num_m.group(2).lower() == "x" else 1))
+                if score >= best_ss_score:
+                    best_ss_score = score
+                    best_ss_url = u_tok
+            if best_ss_url:
+                _add_image(best_ss_url)
+        for attr_m in re.finditer(r'\b(?:data-original|data-lazy-src|data-src|src)=["\']([^"\']+)["\']', attrs, re.IGNORECASE):
+            _add_image(attr_m.group(1))
+        if len(images) >= 20:
+            break
 
     # Rank full/HD streams above low-res & preview thumbnails while keeping iframe/file order
     def _candidate_rank(idx_cand: tuple[int, dict[str, str]]) -> tuple[int, int, int]:
@@ -1466,7 +1650,7 @@ def _extract_media_from_html(html_text: str, page_url: str) -> dict[str, Any]:
         return (0, is_preview * 10000 + res_score, idx)
 
     candidates = [c for _, c in sorted(enumerate(candidates), key=_candidate_rank)]
-    return {"title": title, "thumbnail": thumbnail, "candidates": candidates}
+    return {"title": title, "thumbnail": thumbnail, "candidates": candidates, "images": images}
 
 
 def _build_universal_info_dict(
@@ -1478,11 +1662,17 @@ def _build_universal_info_dict(
     thumbnail: str = "",
     ext: str = "mp4",
     is_direct_file: bool = False,
+    is_image: bool = False,
     is_audio_only: bool = False,
     content_length: int | None = None,
     referer: str | None = None,
     cookie_header: str | None = None,
+    extra_images: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
+    ext_clean = (ext or ("jpg" if is_image else "bin" if is_direct_file else "mp4")).lower().lstrip(".")
+    is_img_file = bool(is_image or (is_direct_file and f".{ext_clean}" in IMAGE_EXTENSIONS))
+    effective_thumb = thumbnail or (target_url if is_img_file else "")
+
     _cache_resolved_source(
         source_url,
         {
@@ -1490,20 +1680,67 @@ def _build_universal_info_dict(
             "referer": referer or source_url,
             "cookie_header": cookie_header or "",
             "user_agent": _CHROME_UA,
-            "is_direct_file": is_direct_file,
-            "ext": ext,
+            "is_direct_file": is_direct_file or is_img_file,
+            "is_image": is_img_file,
+            "ext": ext_clean,
             "title": title,
         },
     )
-    if is_direct_file:
-        ext_clean = (ext or "bin").lower().lstrip(".")
+    if is_direct_file or is_img_file:
         size_str = format_bytes(content_length) or ext_clean.upper()
+        if is_img_file:
+            img_options: list[dict[str, Any]] = []
+            all_imgs = [{"url": target_url, "ext": ext_clean}]
+            seen_img_u = {target_url}
+            for extra in (extra_images or []):
+                eu = str(extra.get("url") or "").strip()
+                if eu and eu not in seen_img_u:
+                    seen_img_u.add(eu)
+                    all_imgs.append({"url": eu, "ext": (extra.get("ext") or "jpg").lower().lstrip(".")})
+            multi = len(all_imgs) > 1
+            for idx_img, img_item in enumerate(all_imgs[:10], 1):
+                i_ext = img_item["ext"] or "jpg"
+                lbl = (
+                    f"🖼️ الصورة {idx_img}{' (الرئيسية)' if idx_img == 1 else ''} ({i_ext.upper()})"
+                    if multi
+                    else f"🖼️ تنزيل الصورة مباشرة ({i_ext.upper()})"
+                )
+                img_options.append(
+                    {
+                        "label": lbl,
+                        "format_id": f"direct_img_{idx_img}",
+                        "ext": i_ext,
+                        "type": "file",
+                        "media_kind": "image",
+                        "quality_tag": i_ext.upper(),
+                        "size_str": size_str if idx_img == 1 else i_ext.upper(),
+                        "direct_url": img_item["url"],
+                    }
+                )
+            return {
+                "is_playlist": False,
+                "is_image": True,
+                "media_kind": "image",
+                "title": title,
+                "uploader": uploader,
+                "duration": f"{len(img_options)} صور متاحة" if multi else "صورة مباشرة",
+                "thumbnail": effective_thumb,
+                "extractor": "DirectFile",
+                "is_live": False,
+                "live_status": "",
+                "video_options": img_options,
+                "audio_options": [],
+                "cleaned_url": source_url,
+            }
+
         return {
             "is_playlist": False,
+            "is_image": False,
+            "media_kind": "file",
             "title": title,
             "uploader": uploader,
             "duration": "ملف مباشر",
-            "thumbnail": thumbnail,
+            "thumbnail": effective_thumb,
             "extractor": "DirectFile",
             "is_live": False,
             "live_status": "",
@@ -1513,6 +1750,7 @@ def _build_universal_info_dict(
                     "format_id": "direct",
                     "ext": ext_clean,
                     "type": "file",
+                    "media_kind": "file",
                     "quality_tag": ext_clean.upper(),
                     "size_str": size_str,
                     "direct_url": target_url,
@@ -1581,13 +1819,19 @@ def _probe_universal_source(
     )
     if is_direct:
         is_audio = ext in {e.lstrip(".") for e in AUDIO_EXTENSIONS} or fetched.get("content_type", "").lower().startswith("audio/")
+        is_img = (not is_media) and (
+            fetched.get("content_type", "").lower().startswith("image/")
+            or f".{ext}" in IMAGE_EXTENSIONS
+        )
         card = _build_universal_info_dict(
             source_url=url,
             target_url=final_url,
             title=fallback_title,
             uploader=host,
-            ext=ext or "mp4",
+            thumbnail=final_url if is_img else "",
+            ext=ext or ("jpg" if is_img else "mp4"),
             is_direct_file=not is_media,
+            is_image=is_img,
             is_audio_only=is_audio,
             content_length=fetched.get("content_length"),
             referer=referer or final_url,
@@ -1720,17 +1964,38 @@ def _probe_universal_source(
         top = file_cands[0]
         ext_f = top["ext"] or "bin"
         is_media_ext = f".{ext_f}" in MEDIA_EXTENSIONS
+        is_img_ext = f".{ext_f}" in IMAGE_EXTENSIONS
         card = _build_universal_info_dict(
             source_url=url,
             target_url=top["url"],
             title=title,
             uploader=host,
-            thumbnail=thumbnail,
+            thumbnail=top["url"] if is_img_ext else thumbnail,
             ext=ext_f,
             is_direct_file=not is_media_ext,
+            is_image=is_img_ext,
             is_audio_only=f".{ext_f}" in AUDIO_EXTENSIONS,
             referer=final_url,
             cookie_header=fetched.get("cookies"),
+        )
+        return None, card
+
+    # 6. Fallback to webpage images / photo galleries when page has no video or direct file
+    image_cands = list(extracted.get("images") or [])
+    if image_cands:
+        top = image_cands[0]
+        card = _build_universal_info_dict(
+            source_url=url,
+            target_url=top["url"],
+            title=title,
+            uploader=host,
+            thumbnail=top["url"],
+            ext=top["ext"] or "jpg",
+            is_direct_file=True,
+            is_image=True,
+            referer=final_url,
+            cookie_header=fetched.get("cookies"),
+            extra_images=image_cands[1:10],
         )
         return None, card
 
@@ -1743,7 +2008,7 @@ def validate_link(url: str, proxy: str | None = None) -> dict[str, Any]:
         return {"valid": False, "reason": "أدخل رابطًا يبدأ بـ http:// أو https://"}
 
     options = _common_ydl_options(proxy)
-    options.update({"extract_flat": True, "playlistend": 1})
+    options.update({"extract_flat": True, "playlistend": 1, "socket_timeout": 6, "retries": 0, "extractor_retries": 0})
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(normalized, download=False)
@@ -1756,6 +2021,8 @@ def validate_link(url: str, proxy: str | None = None) -> dict[str, Any]:
             "cleaned_url": normalized,
         }
     except Exception as exc:
+        if _is_isp_network_block(exc, has_proxy=bool(proxy)):
+            return {"valid": False, "reason": clean_error_message(exc, url=normalized)}
         if "unviewable" in str(exc).lower():
             fallback = _find_youtube_video_fallback(url) or _find_youtube_video_fallback(normalized)
             if fallback and fallback != normalized:
@@ -2429,11 +2696,19 @@ class MediaDownloader:
                         else:
                             raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
                     else:
+                        if _is_isp_network_block(exc, has_proxy=bool(proxy)):
+                            raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
+
                         if not _is_youtube_url(normalized):
                             prefetched_data = None
                             if prefetched_future is not None:
                                 try:
                                     prefetched_data = prefetched_future.result(timeout=5.0)
+                                except Exception:
+                                    prefetched_data = None
+                            elif is_major:
+                                try:
+                                    prefetched_data = _fetch_url_resilient(normalized, proxy=proxy)
                                 except Exception:
                                     prefetched_data = None
 
@@ -2467,10 +2742,12 @@ class MediaDownloader:
                                             uploader=host,
                                             thumbnail=sniffed.get("thumbnail") or "",
                                             ext=sniffed.get("ext") or "mp4",
-                                            is_direct_file=False,
+                                            is_direct_file=bool(sniffed.get("is_direct_file")),
+                                            is_image=bool(sniffed.get("is_image")),
                                             is_audio_only=bool(sniffed.get("is_audio")),
                                             referer=sniffed.get("referer") or normalized,
                                             cookie_header=sniffed.get("cookie_header") or "",
+                                            extra_images=sniffed.get("extra_images"),
                                         )
                                         cached = _get_cached_source(normalized) or {}
                                         if sniffed.get("user_agent"):
@@ -2484,6 +2761,49 @@ class MediaDownloader:
 
                         if not info:
                             raise RuntimeError(clean_error_message(exc, url=normalized)) from exc
+
+            # When yt-dlp's Generic extractor returns ext='unknown_video' on an extensionless direct image/file URL
+            # (e.g. CDN photo URLs or /image/png), inspect the already-running prefetch response's Content-Type.
+            if isinstance(info, dict) and not info.get("entries") and info.get("_type") not in {"playlist", "multi_video"}:
+                g_ext = str(info.get("ext") or "").lower().lstrip(".")
+                g_key = str(info.get("extractor_key") or info.get("extractor") or "").lower()
+                g_has_codecs = any(
+                    str(info.get(k) or "none").lower() not in ("", "none")
+                    for k in ("vcodec", "acodec")
+                )
+                if g_key == "generic" and g_ext in ("", "unknown_video", "bin") and not info.get("formats") and not g_has_codecs:
+                    probe_data = None
+                    if prefetched_future is not None:
+                        try:
+                            probe_data = prefetched_future.result(timeout=3.5)
+                        except Exception:
+                            probe_data = None
+                    elif not _is_youtube_url(normalized):
+                        try:
+                            probe_data = _fetch_url_resilient(normalized, proxy=proxy, budget_sec=3.5)
+                        except Exception:
+                            probe_data = None
+                    if probe_data and not probe_data.get("blocked"):
+                        p_url = probe_data.get("final_url") or normalized
+                        p_ct = probe_data.get("content_type") or ""
+                        p_cd = probe_data.get("content_disposition") or ""
+                        p_direct, p_media, p_ext = _is_direct_media_or_file_response(p_url, p_ct, p_cd)
+                        if p_direct and not p_media:
+                            p_is_img = p_ct.lower().startswith("image/") or f".{p_ext}" in IMAGE_EXTENSIONS
+                            p_host = urllib.parse.urlsplit(p_url).hostname or "Web"
+                            return _build_universal_info_dict(
+                                source_url=normalized,
+                                target_url=p_url,
+                                title=info.get("title") or Path(urllib.parse.urlsplit(p_url).path).stem or p_host,
+                                uploader=info.get("uploader") or info.get("channel") or p_host,
+                                thumbnail=p_url if p_is_img else (info.get("thumbnail") or ""),
+                                ext=p_ext or ("jpg" if p_is_img else "bin"),
+                                is_direct_file=True,
+                                is_image=p_is_img,
+                                content_length=probe_data.get("content_length"),
+                                referer=normalized,
+                                cookie_header=probe_data.get("cookies"),
+                            )
         finally:
             if prefetch_pool is not None:
                 prefetch_pool.shutdown(wait=False)
@@ -2549,10 +2869,50 @@ class MediaDownloader:
                 "cleaned_url": normalized,
             }
 
+        # Direct image or direct non-media file matched by yt-dlp's Generic extractor
+        if not is_playlist:
+            info_ext = str(info.get("ext") or "").lower().lstrip(".")
+            info_direct_url = str(info.get("url") or normalized).strip()
+            has_media_codecs = any(
+                str(info.get(k) or "none").lower() not in ("", "none")
+                for k in ("vcodec", "acodec")
+            )
+            info_formats = info.get("formats") or []
+            if info_ext and f".{info_ext}" in IMAGE_EXTENSIONS and (not info_formats or not has_media_codecs):
+                host = urllib.parse.urlsplit(normalized).hostname or "Web"
+                return _build_universal_info_dict(
+                    source_url=normalized,
+                    target_url=info_direct_url,
+                    title=info.get("title") or Path(urllib.parse.urlsplit(info_direct_url).path).stem or host,
+                    uploader=info.get("uploader") or info.get("channel") or host,
+                    thumbnail=info.get("thumbnail") or info_direct_url,
+                    ext=info_ext,
+                    is_direct_file=True,
+                    is_image=True,
+                    content_length=info.get("filesize") or info.get("filesize_approx"),
+                    referer=info.get("webpage_url") or normalized,
+                )
+            if info_ext and f".{info_ext}" in _DIRECT_FILE_EXTENSIONS and not has_media_codecs:
+                host = urllib.parse.urlsplit(normalized).hostname or "Web"
+                return _build_universal_info_dict(
+                    source_url=normalized,
+                    target_url=info_direct_url,
+                    title=info.get("title") or Path(urllib.parse.urlsplit(info_direct_url).path).stem or host,
+                    uploader=info.get("uploader") or info.get("channel") or host,
+                    thumbnail=info.get("thumbnail") or "",
+                    ext=info_ext,
+                    is_direct_file=True,
+                    is_image=False,
+                    content_length=info.get("filesize") or info.get("filesize_approx"),
+                    referer=info.get("webpage_url") or normalized,
+                )
+
         duration = info.get("duration")
         media_id = info.get("id") or ""
         thumbnail = info.get("thumbnail") or (
-            f"https://i.ytimg.com/vi/{media_id}/hqdefault.jpg" if media_id else ""
+            f"https://i.ytimg.com/vi/{media_id}/hqdefault.jpg"
+            if (media_id and _is_youtube_url(normalized))
+            else ""
         )
         return {
             "is_playlist": False,
@@ -3165,7 +3525,7 @@ class MediaDownloader:
 
         cached_meta = _get_cached_source(url)
         direct_opt_url = str(option.get("direct_url") or "").strip()
-        active_url = (cached_meta or {}).get("target_url") or direct_opt_url or url
+        active_url = direct_opt_url or (cached_meta or {}).get("target_url") or url
         if cached_meta or direct_opt_url:
             ydl_options = _browser_ydl_options(
                 ydl_options,
@@ -3918,6 +4278,12 @@ class MediaDownloader:
                     resp.raise_for_status()
                     resp_ct = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
                     final_resp_url = resp.url or target_url
+                    if is_direct_file and resp_ct:
+                        inferred_ext = _ext_from_content_type(resp_ct, "")
+                        if inferred_ext and (ext_clean in {"", "bin", "php", "aspx"} or (resp_ct.startswith("image/") and f".{ext_clean}" not in IMAGE_EXTENSIONS)):
+                            ext_clean = inferred_ext
+                            dest_path = _unique_dest(ext_clean, with_tag=False)
+                            part_path = dest_path + ".part"
                     if not is_direct_file:
                         if "mpegurl" in resp_ct or "dash+xml" in resp_ct or re.search(r"\.(?:m3u8|mpd)(?:$|\?)", final_resp_url, re.IGNORECASE):
                             switch_to_stream_url = final_resp_url

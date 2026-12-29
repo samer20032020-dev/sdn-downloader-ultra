@@ -800,10 +800,62 @@ public class MainActivity extends BridgeActivity {
         try {
             String path = Uri.parse(url).getPath();
             if (path == null) return false;
-            return path.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|m4v|mov|webm|mkv|avi|flv|mp3|m4a|aac|flac|ogg|opus|wav|m3u8|mpd|zip|rar|7z|pdf|apk|exe|jpg|jpeg|png|webp|gif)$");
+            return path.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|m4v|mov|webm|mkv|avi|flv|mp3|m4a|aac|flac|ogg|opus|wav|m3u8|mpd|zip|rar|7z|pdf|apk|exe|docx?|xlsx?|pptx?|jpg|jpeg|png|webp|gif|avif|bmp|svg)$");
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    private String fullErrorChain(Throwable t) {
+        StringBuilder sb = new StringBuilder();
+        Throwable cur = t;
+        int depth = 0;
+        while (cur != null && depth++ < 8) {
+            String m = cur.getMessage();
+            if (m != null && !m.trim().isEmpty()) {
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(m.trim());
+            } else {
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(cur.getClass().getSimpleName());
+            }
+            cur = cur.getCause();
+        }
+        return sb.toString();
+    }
+
+    private boolean isIspNetworkBlock(Throwable t, String proxy) {
+        if (proxy != null && !proxy.trim().isEmpty()) return false;
+        String lower = fullErrorChain(t).toLowerCase(Locale.ROOT);
+        return lower.contains("10054")
+            || lower.contains("forcibly closed")
+            || lower.contains("econnreset")
+            || lower.contains("connection reset")
+            || lower.contains("unknownhost")
+            || lower.contains("unable to resolve host")
+            || lower.contains("getaddrinfo failed")
+            || lower.contains("handshake operation timed out")
+            || lower.contains("sslhandshakeexception")
+            || (lower.contains("handshake") && lower.contains("timed out"));
+    }
+
+    private String inferExtFromMime(String ct, String existingExt) {
+        String cleanCt = ct == null ? "" : ct.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        if (cleanCt.equals("image/jpeg") || cleanCt.equals("image/jpg")) return "jpg";
+        if (cleanCt.equals("image/png")) return "png";
+        if (cleanCt.equals("image/webp")) return "webp";
+        if (cleanCt.equals("image/gif")) return "gif";
+        if (cleanCt.equals("image/bmp")) return "bmp";
+        if (cleanCt.equals("image/avif")) return "avif";
+        if (cleanCt.equals("image/svg+xml")) return "svg";
+        if (cleanCt.equals("application/pdf")) return "pdf";
+        if (cleanCt.equals("application/zip") || cleanCt.equals("application/x-zip-compressed")) return "zip";
+        if (cleanCt.equals("application/vnd.android.package-archive")) return "apk";
+        if (cleanCt.startsWith("image/")) {
+            String sub = cleanCt.substring(6).split("\\+", 2)[0].trim();
+            if (sub.matches("[a-z0-9]{2,5}")) return sub;
+        }
+        return (existingExt == null || existingExt.isEmpty()) ? "" : existingExt;
     }
 
     private boolean looksLikeDirectDownloadableStream(String url) {
@@ -901,6 +953,9 @@ public class MainActivity extends BridgeActivity {
                     resolvedData = runYtdlpInfo(targetUrl, probeOptions, null, null, null);
                 } catch (Exception firstErr) {
                     primaryFailure = firstErr;
+                }
+                if (resolvedData == null && primaryFailure != null && isIspNetworkBlock(primaryFailure, proxy)) {
+                    throw primaryFailure;
                 }
                 if (resolvedData == null && !isYouTubeUrl(targetUrl)) {
                     resolvedData = probeUniversalAndroid(targetUrl, probeOptions, proxy, null, 0);
@@ -1220,8 +1275,15 @@ public class MainActivity extends BridgeActivity {
             boolean isMedia = isStream || ct.startsWith("video/") || ct.startsWith("audio/")
                 || ext.matches("^(mp4|mkv|webm|mov|avi|m4v|flv|mp3|m4a|aac|ogg|opus|wav|flac)$");
             boolean isDirectFile = !isMedia && (cd.contains("attachment")
+                || ct.startsWith("image/")
                 || (!ct.isEmpty() && !ct.contains("html") && !ct.contains("text/") && !ct.contains("json"))
-                || ext.matches("^(zip|rar|7z|pdf|apk|exe|jpg|jpeg|png|webp|gif)$"));
+                || ext.matches("^(zip|rar|7z|pdf|apk|exe|docx?|xlsx?|pptx?|jpg|jpeg|png|webp|gif|avif|bmp|svg)$"));
+
+            String resolvedExt = inferExtFromMime(ct, ext);
+            boolean isImage = isDirectFile && (
+                ct.startsWith("image/")
+                || resolvedExt.matches("^(jpg|jpeg|png|webp|gif|avif|bmp|svg)$")
+            );
 
             String baseTitle = (lastSeg != null && !lastSeg.isEmpty())
                 ? lastSeg.replaceFirst("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim()
@@ -1229,22 +1291,27 @@ public class MainActivity extends BridgeActivity {
             if (baseTitle.isEmpty()) baseTitle = host;
 
             if (isMedia || isDirectFile) {
+                String finalExt = !resolvedExt.isEmpty()
+                    ? resolvedExt
+                    : (isImage ? "jpg" : (ct.startsWith("audio/") ? "mp3" : (isDirectFile ? "bin" : "mp4")));
                 JSONObject cacheMeta = new JSONObject();
                 cacheMeta.put("target_url", finalUrl);
                 cacheMeta.put("referer", referer != null ? referer : finalUrl);
                 cacheMeta.put("cookies", cookies);
                 cacheMeta.put("is_direct_file", isDirectFile);
-                cacheMeta.put("ext", ext.isEmpty() ? "mp4" : ext);
+                cacheMeta.put("ext", finalExt);
                 cacheMeta.put("title", baseTitle);
                 resolvedSourceCache.put(sourceUrl, cacheMeta);
 
                 JSONObject card = new JSONObject();
                 card.put("title", baseTitle);
                 card.put("uploader", host);
+                if (isImage) card.put("thumbnail", finalUrl);
                 card.put("_sdn_direct_url", finalUrl);
                 card.put("_sdn_referer", referer != null ? referer : finalUrl);
-                card.put("_sdn_ext", ext.isEmpty() ? (ct.startsWith("audio/") ? "mp3" : "mp4") : ext);
+                card.put("_sdn_ext", finalExt);
                 card.put("_sdn_is_file", isDirectFile);
+                card.put("_sdn_is_image", isImage);
                 if (cl > 0) card.put("_sdn_size_str", Math.max(1, cl / 1024) + " KB");
                 return card;
             }
@@ -1371,6 +1438,55 @@ public class MainActivity extends BridgeActivity {
                         return sub;
                     }
                 }
+            }
+
+            // Fallback: extract webpage hero image (og:image / large <img>) for photo pages with no video
+            String bestImg = "";
+            if (!thumb.isEmpty() && !thumb.toLowerCase(Locale.ROOT).matches(".*(favicon|sprite|spacer|pixel|1x1|avatar|emoji|logo|\\.ico|\\.svg).*")) {
+                bestImg = thumb;
+            }
+            if (bestImg.isEmpty()) {
+                Matcher imgM = Pattern.compile("(?is)<img\\b[^>]*?\\b(?:data-original|data-src|src)=[\"']([^\"']+)[\"']").matcher(html);
+                while (imgM.find()) {
+                    try {
+                        String candImg = new URL(new URL(finalUrl), imgM.group(1).trim()).toString();
+                        String lowImg = candImg.toLowerCase(Locale.ROOT);
+                        if (!lowImg.startsWith("http://") && !lowImg.startsWith("https://")) continue;
+                        if (lowImg.matches(".*(favicon|sprite|spacer|pixel|1x1|avatar|emoji|logo|badge|\\.ico|\\.svg).*")) continue;
+                        bestImg = candImg;
+                        break;
+                    } catch (Exception ignored) {}
+                }
+            }
+            if (!bestImg.isEmpty()) {
+                String imgExt = "jpg";
+                try {
+                    String imgPath = Uri.parse(bestImg).getPath();
+                    if (imgPath != null && imgPath.contains(".")) {
+                        String e2 = imgPath.substring(imgPath.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+                        if (e2.matches("^(jpg|jpeg|png|webp|gif|avif|bmp)$")) {
+                            imgExt = "jpeg".equals(e2) ? "jpg" : e2;
+                        }
+                    }
+                } catch (Exception ignored) {}
+                JSONObject cacheMeta = new JSONObject();
+                cacheMeta.put("target_url", bestImg);
+                cacheMeta.put("referer", finalUrl);
+                cacheMeta.put("cookies", cookies);
+                cacheMeta.put("is_direct_file", true);
+                cacheMeta.put("ext", imgExt);
+                cacheMeta.put("title", title);
+                resolvedSourceCache.put(sourceUrl, cacheMeta);
+                JSONObject card = new JSONObject();
+                card.put("title", title);
+                card.put("uploader", host);
+                card.put("thumbnail", bestImg);
+                card.put("_sdn_direct_url", bestImg);
+                card.put("_sdn_referer", finalUrl);
+                card.put("_sdn_ext", imgExt);
+                card.put("_sdn_is_file", true);
+                card.put("_sdn_is_image", true);
+                return card;
             }
         } catch (Exception e) {
             Log.w(TAG, "probeUniversalAndroid error", e);
@@ -3764,7 +3880,8 @@ public class MainActivity extends BridgeActivity {
     private String cleanAndroidError(Exception exception) {
         String message = exception.getLocalizedMessage();
         if (message == null || message.trim().isEmpty()) message = exception.toString();
-        String lower = message.toLowerCase(Locale.ROOT);
+        String chain = fullErrorChain(exception);
+        String lower = (message + " | " + chain).toLowerCase(Locale.ROOT);
         if (lower.contains("unviewable") || lower.contains("this playlist type is unviewable")) {
             return "قائمة التشغيل هذه من نوع ميكس (Mix) أو خاصة وغير متاحة كقائمة.";
         }
@@ -3788,15 +3905,19 @@ public class MainActivity extends BridgeActivity {
             return "هذا المحتوى خاص أو يتطلب تسجيل الدخول. أضف ملف كوكيز من الإعدادات.";
         }
         if (lower.contains("unavailable")) return "هذا المحتوى غير متاح أو محذوف.";
-        if (lower.contains("unsupported url")) return "لم يتم العثور على ملف أو فيديو قابل للتنزيل في هذا الرابط.";
+        if (lower.contains("unsupported url")) return "لم يتم العثور على ملف أو صورة أو فيديو قابل للتنزيل في هذا الرابط.";
         if (lower.contains("redirect loop") || lower.contains("too many redirects")) {
             return "الموقع يعيد توجيه الرابط بشكل دائري مستمر (Redirect Loop) أو يحجب الطلبات الآلية.";
         }
         if (lower.contains("match filter") || lower.contains("does not pass filter")) {
             return "تم رفض البث المباشر حسب الإعدادات. فعّل خيار البث المباشر أولًا.";
         }
-        if (lower.contains("econnreset") || lower.contains("connection reset") || lower.contains("unknownhost") || lower.contains("unable to resolve host")) {
-            return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (DNS/TLS). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة.";
+        if (lower.contains("10054") || lower.contains("forcibly closed") || lower.contains("econnreset")
+            || lower.contains("connection reset") || lower.contains("unknownhost")
+            || lower.contains("unable to resolve host") || lower.contains("handshake operation timed out")
+            || lower.contains("sslhandshakeexception")
+            || (lower.contains("handshake") && lower.contains("timed out"))) {
+            return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (حجب DNS/TLS من مزود الإنترنت). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة.";
         }
         if (lower.contains("network") || lower.contains("connection") || lower.contains("timed out")) {
             return "تعذر الاتصال بالشبكة. تحقق من الإنترنت.";
