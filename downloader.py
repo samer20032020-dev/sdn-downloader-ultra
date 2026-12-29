@@ -745,12 +745,30 @@ _ISP_BLOCK_MARKERS = (
     "10054",
     "forcibly closed",
     "connection was reset",
+    "connection reset by peer",
     "getaddrinfo failed",
     "nameresolutionerror",
     "failed to resolve",
     "handshake operation timed out",
     "ssl handshake",
     "tls handshake",
+    "ssl connect error",
+    "curl: (28)",
+    "curl: (35)",
+    "curl: (56)",
+)
+
+_HTTP_403_RE = re.compile(
+    r"(?:http\s*(?:error|status)?\s*:?\s*403\b|\bstatus\s*(?:code)?\s*[:=]?\s*403\b|\bforbidden\b)",
+    re.IGNORECASE,
+)
+_HTTP_429_RE = re.compile(
+    r"(?:http\s*(?:error|status)?\s*:?\s*429\b|\bstatus\s*(?:code)?\s*[:=]?\s*429\b|\btoo many requests\b)",
+    re.IGNORECASE,
+)
+_HTTP_404_RE = re.compile(
+    r"(?:http\s*(?:error|status)?\s*:?\s*404\b|\bstatus\s*(?:code)?\s*[:=]?\s*404\b|\bnot found\b)",
+    re.IGNORECASE,
 )
 
 
@@ -759,6 +777,26 @@ def _is_isp_network_block(err: Exception | str, has_proxy: bool = False) -> bool
         return False
     chain = _extract_full_error_chain(err).lower()
     return any(marker in chain for marker in _ISP_BLOCK_MARKERS)
+
+
+def _is_definitive_platform_error(err: Exception | str) -> bool:
+    chain = _extract_full_error_chain(err)
+    low = chain.lower()
+    return bool(
+        _HTTP_429_RE.search(chain)
+        or _HTTP_404_RE.search(chain)
+        or any(tok in low for tok in (
+            "private video",
+            "login required",
+            "sign in to confirm",
+            "members-only",
+            "video unavailable",
+            "is unavailable",
+            "not available in your country",
+            "your ip address is blocked",
+            "do not have permission to view",
+        ))
+    )
 
 
 def clean_error_message(err: Exception | str, url: str | None = None) -> str:
@@ -791,9 +829,9 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
         return "❌ هذا الرابط غير مدعوم أو لم يتم العثور على ملف أو صورة أو فيديو قابل للتنزيل فيه."
     if "redirect loop" in lowered or "too many redirects" in lowered or "exceeded 30 redirects" in lowered:
         return "🔄 الموقع يعيد توجيه الرابط بشكل دائري مستمر (Redirect Loop) أو يحجب الطلبات الآلية. جرب البروكسي أو الكوكيز من الإعدادات."
-    if "403" in text or "forbidden" in lowered:
+    if _HTTP_403_RE.search(text) or _HTTP_403_RE.search(chain_lowered):
         return "🔒 خوادم المنصة رفضت الطلب مؤقتًا (HTTP 403: Forbidden). جرب جودة أخرى أو أعد المحاولة بعد قليل."
-    if "429" in text or "too many requests" in lowered:
+    if _HTTP_429_RE.search(text) or _HTTP_429_RE.search(chain_lowered):
         return "⏳ المنصة حدّت عدد الطلبات مؤقتًا (HTTP 429: Too Many Requests). انتظر قليلًا أو استخدم Cookies/Proxy."
     if "geo" in lowered or "not available in your country" in lowered:
         return "🌍 هذا المحتوى غير متاح في منطقتك الجغرافية."
@@ -803,7 +841,7 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
         return "⚙️ تعذر تضمين صورة الغلاف (مكتبة mutagen غير متوفرة)."
     if "ffmpeg" in lowered and ("not found" in lowered or "not installed" in lowered):
         return "⚙️ ملف FFmpeg المطلوب لدمج الفيديو والصوت غير موجود."
-    if "404" in text or "not found" in lowered:
+    if _HTTP_404_RE.search(text) or _HTTP_404_RE.search(chain_lowered):
         return "❌ الرابط غير موجود أو القائمة خاصة."
     if any(marker in lowered for marker in _ISP_BLOCK_MARKERS):
         return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (حجب DNS/TLS من مزود الإنترنت). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة."
@@ -821,10 +859,10 @@ def _common_ydl_options(proxy: str | None = None) -> dict[str, Any]:
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
-        "socket_timeout": 15,
-        "retries": 3,
-        "fragment_retries": 5,
-        "extractor_retries": 2,
+        "socket_timeout": 10,
+        "retries": 2,
+        "fragment_retries": 4,
+        "extractor_retries": 1,
         "file_access_retries": 3,
         "concurrent_fragment_downloads": 12,
         "continuedl": True,
@@ -3445,22 +3483,30 @@ class MediaDownloader:
         ydl_options["postprocessors"] = postprocessors
         _apply_safe_custom_ytdlp_args(ydl_options, option.get("custom_args"))
 
+        cancel_evt = self._cancel_event
+
         class _YDLDownloadLogger:
             def __init__(self):
                 self.errors: list[str] = []
                 self.warnings: list[str] = []
 
             def debug(self, msg):
-                pass
+                if cancel_evt.is_set():
+                    raise _AbortPlaylistNow("Download cancelled by user")
 
             def info(self, msg):
-                pass
+                if cancel_evt.is_set():
+                    raise _AbortPlaylistNow("Download cancelled by user")
 
             def warning(self, msg):
                 self.warnings.append(str(msg))
+                if cancel_evt.is_set():
+                    raise _AbortPlaylistNow("Download cancelled by user")
 
             def error(self, msg):
                 self.errors.append(str(msg))
+                if cancel_evt.is_set():
+                    raise _AbortPlaylistNow("Download cancelled by user")
 
         ydl_logger = _YDLDownloadLogger()
         ydl_options["logger"] = ydl_logger
@@ -3884,6 +3930,11 @@ class MediaDownloader:
                     _cleanup_partial_files(include_failed_artifacts=True)
                     raise DownloadCancelled("Download cancelled by user") from exc
 
+                # Fail fast on ISP DNS/TLS blocks (never waste 60-80s retrying blocked hosts)
+                if _is_isp_network_block(exc, has_proxy=bool(option.get("proxy"))):
+                    _cleanup_partial_files(include_failed_artifacts=True)
+                    raise RuntimeError(clean_error_message(exc, url=url)) from exc
+
                 # If YouTube/platform rate-limited subtitles (HTTP 429 on timedtext), automatically
                 # complete the video download cleanly without subtitles instead of aborting the video.
                 download_recovered = False
@@ -3903,9 +3954,9 @@ class MediaDownloader:
                         download_recovered = False
 
                 # If download failed with cookie rejection, automatically retry without cookies
-                if not download_recovered and used_cookies:
-                    exc_str = str(exc).lower()
-                    is_cookie_block = any(p in exc_str for p in (
+                if not download_recovered and used_cookies and not self._cancel_event.is_set():
+                    exc_chain_low = _extract_full_error_chain(exc).lower()
+                    is_cookie_block = any(p in exc_chain_low for p in (
                         "the page needs to be reloaded",
                         "page needs to be reloaded",
                         "sign in to confirm",
@@ -3913,9 +3964,8 @@ class MediaDownloader:
                         "playability",
                         "dpapi",
                         "cookie database",
-                        "403",
                         "forbidden",
-                    ))
+                    )) or bool(_HTTP_403_RE.search(exc_chain_low))
                     if is_cookie_block:
                         try:
                             no_cookie_opts = dict(ydl_options)
@@ -3930,10 +3980,40 @@ class MediaDownloader:
                         except Exception:
                             download_recovered = False
 
-                if not download_recovered and not _is_youtube_url(url):
-                    if not cached_meta:
+                if self._cancel_event.is_set():
+                    _cleanup_partial_files(include_failed_artifacts=True)
+                    raise DownloadCancelled("Download cancelled by user") from exc
+
+                # For major platforms (TikTok/Instagram/Facebook/X/etc.), never waste 60s running
+                # generic HTML probing or raw direct-HTTP on definitive errors (429/403/404/login/private).
+                is_major_dl = _is_major_platform(url)
+                if not download_recovered and is_major_dl and not _is_youtube_url(url):
+                    if _is_definitive_platform_error(exc):
+                        _cleanup_partial_files(include_failed_artifacts=True)
+                        raise RuntimeError(clean_error_message(exc, url=url)) from exc
+                    if _HTTP_403_RE.search(_extract_full_error_chain(exc)):
+                        # Single fast fallback to progressive best[ext=mp4]/best without clobbering curl_cffi headers
+                        if not is_audio and ydl_options.get("format") != "best[ext=mp4]/best":
+                            try:
+                                simple_opts = dict(ydl_options)
+                                simple_opts.update({"format": "best[ext=mp4]/best", "retries": 1, "extractor_retries": 0})
+                                with yt_dlp.YoutubeDL(simple_opts) as ydl_simple:
+                                    info = ydl_simple.extract_info(active_url, download=True)
+                                download_recovered = True
+                            except (DownloadCancelled, _AbortPlaylistNow) as _abort:
+                                _cleanup_partial_files(include_failed_artifacts=True)
+                                raise DownloadCancelled("Download cancelled by user") from _abort
+                            except Exception:
+                                download_recovered = False
+                        if not download_recovered:
+                            _cleanup_partial_files(include_failed_artifacts=True)
+                            raise RuntimeError(clean_error_message(exc, url=url)) from exc
+
+                if not download_recovered and not _is_youtube_url(url) and not self._cancel_event.is_set():
+                    if not cached_meta and not is_major_dl:
                         try:
                             retry_opts = _browser_ydl_options(ydl_options, referer=url)
+                            retry_opts.update({"socket_timeout": 8, "retries": 1, "extractor_retries": 0})
                             with yt_dlp.YoutubeDL(retry_opts) as ydl_retry:
                                 info = ydl_retry.extract_info(active_url, download=True)
                             download_recovered = True
@@ -3942,6 +4022,10 @@ class MediaDownloader:
                             raise DownloadCancelled("Download cancelled by user") from _abort
                         except Exception:
                             pass
+
+                    if self._cancel_event.is_set():
+                        _cleanup_partial_files(include_failed_artifacts=True)
+                        raise DownloadCancelled("Download cancelled by user") from exc
 
                     if not download_recovered:
                         if not cached_meta:
@@ -3952,6 +4036,9 @@ class MediaDownloader:
                                 ffmpeg_path=self.ffmpeg_path,
                             )
                             cached_meta = _get_cached_source(url)
+                        if self._cancel_event.is_set():
+                            _cleanup_partial_files(include_failed_artifacts=True)
+                            raise DownloadCancelled("Download cancelled by user") from exc
                         resolved_target = (cached_meta or {}).get("target_url") or active_url
                         resolved_headers = {
                             "User-Agent": (cached_meta or {}).get("user_agent") or _CHROME_UA,
@@ -3968,6 +4055,7 @@ class MediaDownloader:
                                     cookie_header=resolved_headers.get("Cookie"),
                                     user_agent=resolved_headers["User-Agent"],
                                 )
+                                probe_opts.update({"socket_timeout": 8, "retries": 1, "extractor_retries": 0})
                                 with yt_dlp.YoutubeDL(probe_opts) as ydl_probe:
                                     info = ydl_probe.extract_info(resolved_target, download=True)
                                 download_recovered = True
@@ -3977,11 +4065,20 @@ class MediaDownloader:
                             except Exception:
                                 pass
 
+                        if self._cancel_event.is_set():
+                            _cleanup_partial_files(include_failed_artifacts=True)
+                            raise DownloadCancelled("Download cancelled by user") from exc
+
                         if not download_recovered and not is_playlist:
                             candidates_to_try = [resolved_target] + [
                                 u for u in ((cached_meta or {}).get("backup_urls") or []) if u and u != resolved_target
                             ]
                             for dl_cand in candidates_to_try:
+                                if self._cancel_event.is_set():
+                                    _cleanup_partial_files(include_failed_artifacts=True)
+                                    raise DownloadCancelled("Download cancelled by user") from exc
+                                if is_major_dl and dl_cand == url:
+                                    continue
                                 cand_ext = Path(urllib.parse.urlsplit(dl_cand).path.rstrip("/")).suffix.lower().lstrip(".") or (cached_meta or {}).get("ext") or output_ext
                                 try:
                                     return self._download_direct_http(
@@ -4252,6 +4349,9 @@ class MediaDownloader:
                 raise RuntimeError("تعذر تنزيل البث المباشر عبر FFmpeg.")
             return out_file
 
+        if self._cancel_event.is_set():
+            raise DownloadCancelled("Download cancelled by user")
+
         if ext_clean in {"m3u8", "mpd"}:
             dest_path = _run_ffmpeg_stream(target_url)
         else:
@@ -4274,7 +4374,7 @@ class MediaDownloader:
                 proxies = {"http": proxy.strip(), "https": proxy.strip()} if (proxy and proxy.strip()) else None
                 req_headers = dict(_BROWSER_HEADERS)
                 req_headers.update(headers or {})
-                with requests.get(target_url, headers=req_headers, proxies=proxies, stream=True, timeout=30) as resp:
+                with requests.get(target_url, headers=req_headers, proxies=proxies, stream=True, timeout=(6, 15)) as resp:
                     resp.raise_for_status()
                     resp_ct = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
                     final_resp_url = resp.url or target_url
@@ -4340,6 +4440,8 @@ class MediaDownloader:
                 raise
             except Exception:
                 _remove_part()
+                if self._cancel_event.is_set():
+                    raise DownloadCancelled("Download cancelled by user")
                 curl_exe = shutil.which("curl.exe") or shutil.which("curl")
                 if curl_exe:
                     cmd = [curl_exe, "-fsSL", "--max-redirs", "15", "-A", _CHROME_UA, "-o", part_path]

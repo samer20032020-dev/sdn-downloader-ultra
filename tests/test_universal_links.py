@@ -1012,6 +1012,220 @@ class UniversalLinksTests(unittest.TestCase):
             self.assertEqual(info["video_options"][0]["type"], "file")
             self.assertEqual(info["video_options"][0]["ext"], "jpg")
 
+    def test_clean_error_message_never_matches_403_429_404_inside_video_ids(self):
+        err_403_id = (
+            "ERROR: [TikTok] 7722913888664030485: Unable to download webpage: "
+            "Failed to perform, curl: (28) Connection timed out after 5011 milliseconds."
+        )
+        msg1 = downloader.clean_error_message(err_403_id)
+        self.assertNotIn("403", msg1)
+        self.assertIn("VPN", msg1)
+        self.assertIn("Proxy", msg1)
+
+        err_429_id = (
+            "ERROR: [TikTok] 7724072351737842983: Unable to download webpage: "
+            "Failed to perform, curl: (28) Connection timed out after 5011 milliseconds."
+        )
+        msg2 = downloader.clean_error_message(err_429_id)
+        self.assertNotIn("429", msg2)
+        self.assertIn("VPN", msg2)
+
+        err_404_id = (
+            "ERROR: [TikTok] 7724041234567890123: Unable to download webpage: "
+            "Failed to perform, curl: (35) SSL connect error."
+        )
+        msg3 = downloader.clean_error_message(err_404_id)
+        self.assertNotIn("غير موجود", msg3)
+        self.assertIn("VPN", msg3)
+
+        # Real HTTP status codes must still map accurately
+        self.assertIn("403", downloader.clean_error_message("HTTP Error 403: Forbidden"))
+        self.assertIn("429", downloader.clean_error_message("HTTP Error 429: Too Many Requests"))
+        self.assertIn("غير موجود", downloader.clean_error_message("HTTP Error 404: Not Found"))
+
+    def test_download_fails_fast_on_isp_block_and_never_runs_direct_http_on_major_platform(self):
+        dl = downloader.MediaDownloader()
+        calls = []
+
+        class Curl28YDL:
+            def __init__(self, opts):
+                calls.append(opts)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError(
+                    "ERROR: [TikTok] 7722913888664030485: Unable to download webpage: "
+                    "Failed to perform, curl: (28) Connection timed out after 5011 milliseconds."
+                )
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch.object(downloader.yt_dlp, "YoutubeDL", Curl28YDL), patch.object(
+                downloader, "_probe_universal_source", side_effect=AssertionError("probe must be skipped on ISP block")
+            ), patch.object(
+                dl, "_download_direct_http", side_effect=AssertionError("direct_http must be skipped on ISP block")
+            ):
+                with self.assertRaises(RuntimeError) as ctx:
+                    dl.download(
+                        "https://www.tiktok.com/@makariosfaiz/video/7722913888664030485",
+                        {"type": "video", "ext": "mp4"},
+                        tmp_dir,
+                    )
+                self.assertEqual(len(calls), 1)
+                self.assertIn("VPN", str(ctx.exception))
+                self.assertNotIn("403", str(ctx.exception))
+
+        # Definitive HTTP 429 on major platform must also skip webpage direct-http fallback
+        calls.clear()
+
+        class Http429YDL:
+            def __init__(self, opts):
+                calls.append(opts)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                raise RuntimeError("ERROR: [TikTok] 12345: Unable to download webpage: HTTP Error 429: Too Many Requests")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch.object(downloader.yt_dlp, "YoutubeDL", Http429YDL), patch.object(
+                downloader, "_probe_universal_source", side_effect=AssertionError("probe must be skipped on major 429")
+            ), patch.object(
+                dl, "_download_direct_http", side_effect=AssertionError("direct_http must be skipped on major 429")
+            ):
+                with self.assertRaises(RuntimeError) as ctx:
+                    dl.download(
+                        "https://www.tiktok.com/@user/video/12345",
+                        {"type": "video", "ext": "mp4"},
+                        tmp_dir,
+                    )
+                self.assertEqual(len(calls), 1)
+                self.assertIn("429", str(ctx.exception))
+
+    def test_download_cancellation_aborts_ytdlp_logger_immediately(self):
+        dl = downloader.MediaDownloader()
+        continued_after_log = [False]
+
+        class SlowRetryYDL:
+            def __init__(self, opts):
+                self.logger = opts.get("logger")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                dl.cancel()
+                if self.logger:
+                    self.logger.debug("Retrying download...")
+                continued_after_log[0] = True
+                return {}
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch.object(downloader.yt_dlp, "YoutubeDL", SlowRetryYDL), patch.object(
+                downloader, "_probe_universal_source", side_effect=AssertionError("probe must not run after cancel")
+            ):
+                with self.assertRaises(downloader.DownloadCancelled):
+                    dl.download(
+                        "https://www.tiktok.com/@user/video/99999",
+                        {"type": "video", "ext": "mp4"},
+                        tmp_dir,
+                    )
+                self.assertFalse(continued_after_log[0], "logger.debug must abort yt-dlp immediately on cancel")
+
+    def test_parallel_batch_queue_runs_up_to_3_downloads_concurrently_and_cancel_stops_all(self):
+        import main as app_main
+
+        api = object.__new__(app_main.DownloaderBridgeAPI)
+        api._window = None
+        api._youtube_browser_win = None
+        api._active_yt_hud = None
+        api._dl_state_lock = threading.RLock()
+        api._queue_lock = threading.RLock()
+        api._history_lock = threading.RLock()
+        api._sniffer_lock = threading.Lock()
+        api._download_thread = None
+        api._active_queue_id = None
+        api._batch_workers = {}
+        api._batch_progress = {}
+        api._cancel_requested = False
+        api.downloader = None
+        api._queue_items = []
+
+        active_count = [0]
+        peak_concurrency = [0]
+        done_event = threading.Event()
+        cnt_lock = threading.Lock()
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            api.save_dir = tmp_dir
+            api._save_queue_items = lambda: None
+            api._notify_queue_updated = lambda: None
+            api._notify_history_updated = lambda force=False: None
+            api._record_download_history_item = lambda *a, **kw: True
+
+            class FakeBatchDownloader:
+                def __init__(self, browser_sniffer=None):
+                    self._cancelled = threading.Event()
+
+                def cancel(self):
+                    self._cancelled.set()
+
+                def download(self, url, option, save_dir, **kwargs):
+                    with cnt_lock:
+                        active_count[0] += 1
+                        peak_concurrency[0] = max(peak_concurrency[0], active_count[0])
+                    try:
+                        for _ in range(15):
+                            if self._cancelled.is_set():
+                                raise downloader.DownloadCancelled("Download cancelled by user")
+                            time.sleep(0.02)
+                        fp = os.path.join(save_dir, f"{url.rsplit('/', 1)[-1]}.mp4")
+                        Path(fp).write_bytes(b"ftypmp42" + b"\x00" * 2048)
+                        return {"filepath": fp, "files": [{"filepath": fp, "title": url.rsplit('/', 1)[-1]}], "count": 1}
+                    finally:
+                        with cnt_lock:
+                            active_count[0] -= 1
+
+            urls = [f"https://example.com/v/{i}" for i in range(4)]
+            with patch("downloader.MediaDownloader", FakeBatchDownloader):
+                res = api.enqueue_batch_downloads(urls, {"type": "video", "ext": "mp4", "turbo": True})
+                self.assertEqual(res["added"], 4)
+                deadline = time.time() + 5.0
+                while time.time() < deadline:
+                    statuses = [it["status"] for it in api.get_download_queue()]
+                    if all(s == "completed" for s in statuses):
+                        done_event.set()
+                        break
+                    time.sleep(0.03)
+                self.assertTrue(done_event.is_set(), f"Batch did not finish in time: {api.get_download_queue()}")
+                self.assertGreaterEqual(peak_concurrency[0], 2)
+                self.assertLessEqual(peak_concurrency[0], 3)
+
+                # Now verify cancel_download cancels active batch workers AND queued batch items immediately
+                api._queue_items = []
+                api.enqueue_batch_downloads([f"https://example.com/c/{i}" for i in range(5)], {"type": "video", "ext": "mp4", "turbo": True})
+                time.sleep(0.08)
+                api.cancel_download()
+                deadline2 = time.time() + 2.0
+                while time.time() < deadline2:
+                    statuses2 = [it["status"] for it in api.get_download_queue()]
+                    if all(s in ("cancelled", "completed", "failed") for s in statuses2):
+                        break
+                    time.sleep(0.03)
+                final_statuses = [it["status"] for it in api.get_download_queue()]
+                self.assertTrue(all(s == "cancelled" for s in final_statuses), f"Expected all cancelled, got {final_statuses}")
+
 
 if __name__ == "__main__":
     unittest.main()

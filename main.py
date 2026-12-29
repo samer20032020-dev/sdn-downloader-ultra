@@ -2975,6 +2975,8 @@ class DownloaderBridgeAPI:
         self._queue_lock = threading.Lock()
         self._queue_items = self._load_queue_items()
         self._active_queue_id = None
+        self._batch_workers = {}
+        self._batch_progress = {}
         self._scheduler_stop = threading.Event()
         self._scheduler_thread = threading.Thread(
             target=self._queue_scheduler_loop,
@@ -5175,6 +5177,28 @@ class DownloaderBridgeAPI:
         self._active_yt_hud = None
         if self.downloader:
             self.downloader.cancel()
+        workers_map = getattr(self, '_batch_workers', None) or {}
+        with self._dl_state_lock:
+            active_workers = list(workers_map.values())
+        for _, worker_dl in active_workers:
+            try:
+                if worker_dl:
+                    worker_dl.cancel()
+            except Exception:
+                pass
+        # Also cancel remaining queued items in an active batch so Stop truly stops the batch
+        cancelled_queued = False
+        if active_workers or getattr(self, '_active_queue_id', None):
+            with self._queue_lock:
+                for qx in getattr(self, '_queue_items', []):
+                    if qx.get('status') == 'queued':
+                        qx['status'] = 'cancelled'
+                        qx['error'] = 'تم إلغاء التنزيل.'
+                        cancelled_queued = True
+                if cancelled_queued:
+                    self._save_queue_items()
+            if cancelled_queued:
+                self._notify_queue_updated()
         _log.info("Download cancellation requested")
         if self._window:
             try:
@@ -5232,40 +5256,225 @@ class DownloaderBridgeAPI:
                 _log.debug(f"Queue scheduler error: {ex}")
             self._scheduler_stop.wait(timeout=5.0)
 
+    def _emit_batch_progress(self, force=False):
+        if not self._window:
+            return
+        now = time.monotonic()
+        with self._dl_state_lock:
+            if not force and (now - getattr(self, '_last_batch_ipc', 0.0)) < 0.14:
+                return
+            self._last_batch_ipc = now
+            bprog = dict(getattr(self, '_batch_progress', {}) or {})
+        if not bprog:
+            return
+        with self._queue_lock:
+            active_items = [x for x in self._queue_items if x.get('status') == 'downloading']
+            queued_items = [x for x in self._queue_items if x.get('status') == 'queued']
+            done_items = [x for x in self._queue_items if x.get('status') == 'completed']
+        active_n = max(1, len(bprog))
+        avg_pct = sum(float(v.get('percent') or 0.0) for v in bprog.values()) / active_n
+        titles = [v.get('title') for v in bprog.values() if v.get('title')]
+        disp_title = titles[0] if titles else f"دفعة روابط ({active_n} متوازي)"
+        payload = {
+            'status': 'downloading',
+            'percent': max(0.0, min(99.5, avg_pct)),
+            'item_percent': max(0.0, min(100.0, avg_pct)),
+            'downloaded_str': f"{len(done_items)}/{len(done_items) + len(active_items) + len(queued_items)}",
+            'total_str': f"{len(active_items) + len(queued_items)} متبقي",
+            'speed_str': f"⚡ متوازي ×{active_n}",
+            'eta_str': '',
+            'item_title': disp_title,
+        }
+        try:
+            self._window.evaluate_js(f'updateProgress({json.dumps(payload)})')
+        except Exception:
+            pass
+
+    def _run_batch_queue_worker(self, item):
+        from downloader import MediaDownloader, clean_error_message
+        q_id = item['id']
+        url = item['url']
+        option = dict(item.get('option') or {})
+        browser_cookies = item.get('cookies', 'none')
+        worker_dl = MediaDownloader(browser_sniffer=self._sniff_media_via_webview)
+        start_t = time.time()
+
+        with self._dl_state_lock:
+            workers_map = getattr(self, '_batch_workers', None)
+            if workers_map is None:
+                self._batch_workers = {}
+                workers_map = self._batch_workers
+            workers_map[q_id] = (threading.current_thread(), worker_dl)
+            bprog = getattr(self, '_batch_progress', None)
+            if bprog is None:
+                self._batch_progress = {}
+                bprog = self._batch_progress
+            bprog[q_id] = {'percent': 0.0, 'title': option.get('media_title') or url[:50]}
+
+        def _worker_progress(p_data):
+            with self._dl_state_lock:
+                bp = getattr(self, '_batch_progress', None)
+                if bp is not None and q_id in bp:
+                    bp[q_id]['percent'] = float(p_data.get('percent') or 0.0)
+                    if p_data.get('item_title'):
+                        bp[q_id]['title'] = p_data['item_title']
+            self._emit_batch_progress(force=False)
+
+        _log.info(f"Batch worker queued: {url[:80]}... (type: {option.get('type', 'video')})")
+        try:
+            result = worker_dl.download(
+                url,
+                option,
+                self.save_dir,
+                progress_callback=_worker_progress,
+                status_callback=None,
+                browser_cookies=browser_cookies,
+            )
+            elapsed = time.time() - start_t
+            _log.info(f"Batch item complete: {result.get('count', 0)} file(s) ({elapsed:.1f}s)")
+            downloaded_files = result.get('files') or []
+            media_title = option.get('media_title') or ''
+            quality_label = option.get('label') or option.get('quality_tag') or 'جودة افتراضية'
+            media_type = option.get('type') or 'video'
+            for file_item in downloaded_files:
+                filepath = file_item.get('filepath') or ''
+                is_audio_file = bool(file_item.get('is_audio')) or media_type == 'audio' or filepath.lower().endswith(('.mp3', '.m4a', '.wav', '.flac', '.opus'))
+                self._record_download_history_item(
+                    filepath,
+                    title=file_item.get('title') or media_title,
+                    quality='صوت MP3' if is_audio_file else quality_label,
+                    media_type='audio' if is_audio_file else media_type,
+                    url=url,
+                    output_ext=option.get('ext') or ('mp3' if is_audio_file else 'mp4'),
+                    notify=False,
+                )
+            self._notify_history_updated(force=True)
+            resolved_q_title = (downloaded_files[0].get('title') if downloaded_files else None) or ''
+            with self._queue_lock:
+                for qx in self._queue_items:
+                    if qx.get('id') == q_id:
+                        qx['status'] = 'completed'
+                        qx['filepath'] = result.get('filepath') or ''
+                        if resolved_q_title and not str(resolved_q_title).startswith(('http://', 'https://')):
+                            qx['title'] = resolved_q_title
+                self._save_queue_items()
+            self._notify_queue_updated()
+        except Exception as e:
+            elapsed = time.time() - start_t
+            error_message = clean_error_message(e, url=url)
+            _log.error(f"Batch item failed after {elapsed:.1f}s: {error_message}")
+            is_cancelled = 'إلغاء' in error_message
+            with self._queue_lock:
+                for qx in self._queue_items:
+                    if qx.get('id') == q_id:
+                        qx['status'] = 'cancelled' if is_cancelled else 'failed'
+                        qx['error'] = error_message
+                self._save_queue_items()
+            self._notify_queue_updated()
+            if self._window and not is_cancelled:
+                try:
+                    self._window.evaluate_js(f"toast({json.dumps(error_message)}, 'error');")
+                except Exception:
+                    pass
+        finally:
+            remaining_active = 0
+            with self._dl_state_lock:
+                workers_map = getattr(self, '_batch_workers', None) or {}
+                workers_map.pop(q_id, None)
+                bprog = getattr(self, '_batch_progress', None) or {}
+                bprog.pop(q_id, None)
+                remaining_active = len(workers_map)
+            if remaining_active == 0:
+                with self._queue_lock:
+                    has_more = any(x.get('status') == 'queued' for x in self._queue_items)
+                    completed_cnt = sum(1 for x in self._queue_items if x.get('status') == 'completed')
+                if not has_more and self._window:
+                    try:
+                        if completed_cnt > 0:
+                            payload = {
+                                'status': 'complete',
+                                'count': completed_cnt,
+                                'directory': self.save_dir,
+                                'media_type': option.get('type') or 'video',
+                            }
+                            self._window.evaluate_js(f'updateProgress({json.dumps(payload)})')
+                        else:
+                            self._window.evaluate_js("if (window.handleDownloadCancelled) window.handleDownloadCancelled();")
+                    except Exception:
+                        pass
+            threading.Thread(target=self._dispatch_next_queue_item, daemon=True).start()
+
     def _dispatch_next_queue_item(self):
         with self._dl_state_lock:
-            if self._download_thread and self._download_thread.is_alive():
-                return
+            single_busy = bool(self._download_thread and self._download_thread.is_alive())
+            workers_map = getattr(self, '_batch_workers', None)
+            if workers_map is None:
+                self._batch_workers = {}
+                workers_map = self._batch_workers
+            # Prune finished batch worker threads
+            for wid in [k for k, (th, _) in list(workers_map.items()) if not th.is_alive()]:
+                workers_map.pop(wid, None)
+            active_batch = len(workers_map)
+        if single_busy:
+            return
+
         now_ms = int(time.time() * 1000)
-        picked = None
+        to_launch = []
+        use_parallel_batch = False
         with self._queue_lock:
-            for item in self._queue_items:
-                st = item.get('status')
-                sched = int(item.get('schedule_at_ms') or 0)
-                if st == 'queued' or (st == 'scheduled' and sched <= now_ms):
-                    item['status'] = 'downloading'
-                    picked = item
-                    with self._dl_state_lock:
-                        self._active_queue_id = item['id']
-                    break
-            if picked:
+            ready = [
+                item for item in self._queue_items
+                if item.get('status') == 'queued'
+                or (item.get('status') == 'scheduled' and int(item.get('schedule_at_ms') or 0) <= now_ms)
+            ]
+            if not ready:
+                return
+            first_turbo = bool((ready[0].get('option') or {}).get('turbo', True))
+            use_parallel_batch = first_turbo and (active_batch > 0 or len(ready) >= 2)
+            max_slots = 3 if use_parallel_batch else 1
+            avail = max(0, max_slots - active_batch)
+            if avail <= 0:
+                return
+            for item in ready[:avail]:
+                item['status'] = 'downloading'
+                to_launch.append(item)
+            if not use_parallel_batch and to_launch:
+                with self._dl_state_lock:
+                    self._active_queue_id = to_launch[0]['id']
+            self._save_queue_items()
+
+        if not to_launch:
+            return
+        self._notify_queue_updated()
+
+        if use_parallel_batch:
+            for item in to_launch:
+                t = threading.Thread(
+                    target=self._run_batch_queue_worker,
+                    args=(item,),
+                    daemon=True,
+                    name=f"BatchDL-{item['id'][-6:]}",
+                )
+                with self._dl_state_lock:
+                    self._batch_workers[item['id']] = (t, None)
+                t.start()
+            return
+
+        picked = to_launch[0]
+        res = self.start_download(
+            picked['url'],
+            picked.get('option') or {},
+            browser_cookies=picked.get('cookies', 'none'),
+            _queue_id=picked['id'],
+        )
+        if not res.get('started'):
+            with self._queue_lock:
+                picked['status'] = 'failed'
+                picked['error'] = res.get('error') or 'تعذر البدء'
+                with self._dl_state_lock:
+                    self._active_queue_id = None
                 self._save_queue_items()
-        if picked:
             self._notify_queue_updated()
-            res = self.start_download(
-                picked['url'],
-                picked.get('option') or {},
-                browser_cookies=picked.get('cookies', 'none'),
-                _queue_id=picked['id'],
-            )
-            if not res.get('started'):
-                with self._queue_lock:
-                    picked['status'] = 'failed'
-                    picked['error'] = res.get('error') or 'تعذر البدء'
-                    with self._dl_state_lock:
-                        self._active_queue_id = None
-                    self._save_queue_items()
-                self._notify_queue_updated()
 
     def _make_queue_item(self, clean_u, option, browser_cookies='none', schedule_at_ms=None):
         now_ms = int(time.time() * 1000)
@@ -5322,13 +5531,22 @@ class DownloaderBridgeAPI:
 
     def cancel_queue_item(self, item_id):
         cancel_active = False
+        batch_dl_to_cancel = None
         with self._queue_lock:
             before = len(self._queue_items)
             with self._dl_state_lock:
                 if item_id and self._active_queue_id == item_id:
                     cancel_active = True
+                workers_map = getattr(self, '_batch_workers', None) or {}
+                if item_id and item_id in workers_map:
+                    batch_dl_to_cancel = workers_map[item_id][1]
             self._queue_items = [x for x in self._queue_items if x.get('id') != item_id]
             self._save_queue_items()
+        if batch_dl_to_cancel is not None:
+            try:
+                batch_dl_to_cancel.cancel()
+            except Exception:
+                pass
         if cancel_active:
             self.cancel_download()
         self._notify_queue_updated()

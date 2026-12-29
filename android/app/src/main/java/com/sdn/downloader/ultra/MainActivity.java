@@ -836,6 +836,10 @@ public class MainActivity extends BridgeActivity {
             || lower.contains("getaddrinfo failed")
             || lower.contains("handshake operation timed out")
             || lower.contains("sslhandshakeexception")
+            || lower.contains("ssl connect error")
+            || lower.contains("curl: (28)")
+            || lower.contains("curl: (35)")
+            || lower.contains("curl: (56)")
             || (lower.contains("handshake") && lower.contains("timed out"));
     }
 
@@ -3894,10 +3898,10 @@ public class MainActivity extends BridgeActivity {
             }
             return "❌ قائمة التشغيل غير موجودة أو تم حذفها، أو أنها خاصة وتتطلب كوكيز مسجلة الدخول.";
         }
-        if (lower.contains("403") || lower.contains("forbidden")) {
+        if (Pattern.compile("(?i)(?:http\\s*(?:error|status)?\\s*:?\\s*403\\b|\\bforbidden\\b)").matcher(lower).find()) {
             return "خوادم المنصة رفضت الطلب مؤقتًا (HTTP 403: Forbidden). جرب جودة أخرى.";
         }
-        if (lower.contains("429") || lower.contains("too many requests")) {
+        if (Pattern.compile("(?i)(?:http\\s*(?:error|status)?\\s*:?\\s*429\\b|\\btoo many requests\\b)").matcher(lower).find()) {
             return "المنصة حدّت الطلبات مؤقتًا (HTTP 429). انتظر قليلًا أو استخدم الكوكيز/البروكسي.";
         }
         if (lower.contains("private video") || lower.contains("login required")
@@ -3915,7 +3919,8 @@ public class MainActivity extends BridgeActivity {
         if (lower.contains("10054") || lower.contains("forcibly closed") || lower.contains("econnreset")
             || lower.contains("connection reset") || lower.contains("unknownhost")
             || lower.contains("unable to resolve host") || lower.contains("handshake operation timed out")
-            || lower.contains("sslhandshakeexception")
+            || lower.contains("sslhandshakeexception") || lower.contains("ssl connect error")
+            || lower.contains("curl: (28)") || lower.contains("curl: (35)") || lower.contains("curl: (56)")
             || (lower.contains("handshake") && lower.contains("timed out"))) {
             return "🚫 الموقع محجوب على شبكتك أو تعذر الاتصال به (حجب DNS/TLS من مزود الإنترنت). شغّل VPN أو أضف Proxy في الإعدادات ثم أعد المحاولة.";
         }
