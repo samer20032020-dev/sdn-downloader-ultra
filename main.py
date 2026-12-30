@@ -2936,6 +2936,7 @@ class DownloaderBridgeAPI:
     _history_lock = threading.RLock()
     _dl_state_lock = threading.RLock()
     _playlist_session_lock = threading.RLock()
+    _tray_lock = threading.Lock()
     
     def __init__(self):
         self._config_lock = threading.RLock()
@@ -2948,6 +2949,16 @@ class DownloaderBridgeAPI:
         self._resize_active = False
         self.save_dir = self._load_save_dir()
         self._light_theme = self._load_theme_pref()
+        self._minimize_to_tray = self._load_minimize_to_tray_pref()
+        self._force_quit = False
+        self._hidden_to_tray = False
+        self._tray_icon = None
+        self._tray_menu = None
+        self._tray_handlers = []
+        self._tray_balloon_shown = False
+        self._tray_lock = threading.Lock()
+        self._restore_event_handle = None
+        self._restore_event_stop = threading.Event()
         self.downloader = None
         self.latest_update_info = None
         self._startup_time = time.time()
@@ -3402,6 +3413,19 @@ class DownloaderBridgeAPI:
             pass
         return False
 
+    def _load_minimize_to_tray_pref(self):
+        config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
+        try:
+            with self._config_lock:
+                if os.path.exists(config_path):
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    if isinstance(data, dict) and "minimize_to_tray" in data:
+                        return bool(data.get("minimize_to_tray"))
+        except Exception:
+            pass
+        return True
+
     def _save_config(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
         try:
@@ -3411,10 +3435,25 @@ class DownloaderBridgeAPI:
                     {
                         "save_dir": self.save_dir,
                         "light_theme": bool(getattr(self, "_light_theme", False)),
+                        "minimize_to_tray": bool(getattr(self, "_minimize_to_tray", True)),
                     },
                 )
         except Exception as e:
             _log.warning(f"Failed to save config: {e}")
+
+    def get_minimize_to_tray(self):
+        """Return whether clicking X hides SDN to the Windows system tray."""
+        return bool(getattr(self, "_minimize_to_tray", True))
+
+    def set_minimize_to_tray(self, enabled=True):
+        """Persist whether clicking X keeps SDN running in the Windows system tray."""
+        flag = bool(enabled)
+        changed = bool(getattr(self, "_minimize_to_tray", True)) != flag
+        self._minimize_to_tray = flag
+        if changed:
+            self._save_config()
+        _log.info(f"Minimize to system tray on close {'enabled' if flag else 'disabled'}")
+        return {"ok": True, "enabled": flag}
 
     def set_window_theme(self, is_light=False):
         """Sync native Windows title bar & border theme with the app UI."""
@@ -3640,17 +3679,342 @@ class DownloaderBridgeAPI:
         threading.Thread(target=_resize_loop, daemon=True, name="WinResize").start()
         return {"ok": True}
 
-    def close_window(self):
-        """Close the main desktop window cleanly (respecting active YouTube browser window)."""
-        if getattr(self, "_youtube_browser_win", None) is not None and self._window:
+    def _resolve_app_icon_path(self):
+        """Locate app_icon.ico across PyInstaller, live-update, and dev layouts."""
+        candidates = []
+        if ACTIVE_LIVE_UPDATE_DIR is not None:
+            candidates.append(str(ACTIVE_LIVE_UPDATE_DIR / 'app_icon.ico'))
+        meipass = getattr(sys, '_MEIPASS', None)
+        if meipass:
+            candidates.append(os.path.join(meipass, 'app_icon.ico'))
+        candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app_icon.ico'))
+        if getattr(sys, 'frozen', False):
+            candidates.append(os.path.join(os.path.dirname(os.path.abspath(sys.executable)), 'app_icon.ico'))
+        for path in candidates:
+            if path and os.path.isfile(path):
+                return path
+        return None
+
+    def init_system_tray(self):
+        """Create the native Windows system tray icon (NotifyIcon) next to the clock."""
+        if sys.platform != 'win32' or not self._window:
+            return False
+        form = getattr(self._window, 'native', None)
+        if form is None:
+            return False
+        with self._tray_lock:
+            if self._tray_icon is not None:
+                return True
+        try:
+            import importlib
+            winforms = importlib.import_module("System.Windows.Forms")
+            drawing = importlib.import_module("System.Drawing")
+            MethodInvoker = getattr(winforms, "MethodInvoker", None)
+        except Exception as exc:
+            _log.debug(f"WinForms tray unavailable: {exc}")
+            return False
+
+        created_event = threading.Event()
+        created_ok = [False]
+
+        def _create_tray():
             try:
-                self._main_hidden_by_user = True
-                self._window.hide()
-                return {"ok": True, "hidden": True}
+                with self._tray_lock:
+                    if self._tray_icon is not None:
+                        created_ok[0] = True
+                        return
+                    notify = winforms.NotifyIcon()
+                    icon_obj = None
+                    icon_path = self._resolve_app_icon_path()
+                    if icon_path:
+                        try:
+                            icon_obj = drawing.Icon(icon_path)
+                        except Exception:
+                            icon_obj = None
+                    if icon_obj is None:
+                        try:
+                            icon_obj = getattr(form, "Icon", None)
+                        except Exception:
+                            icon_obj = None
+                    if icon_obj is None:
+                        icon_obj = drawing.SystemIcons.Application
+                    notify.Icon = icon_obj
+                    notify.Text = "SDN Downloader Ultra"
+
+                    menu = winforms.ContextMenuStrip()
+                    handlers = []
+
+                    def _on_show(sender, args):
+                        threading.Thread(target=self.restore_from_tray, daemon=True, name="TrayRestore").start()
+
+                    def _on_open_folder(sender, args):
+                        threading.Thread(target=self.open_folder, daemon=True, name="TrayOpenFolder").start()
+
+                    def _on_quit(sender, args):
+                        self.quit_app()
+
+                    def _on_mouse_click(sender, args):
+                        try:
+                            if args.Button == winforms.MouseButtons.Left:
+                                threading.Thread(target=self.restore_from_tray, daemon=True, name="TrayClickRestore").start()
+                        except Exception:
+                            pass
+
+                    def _on_double_click(sender, args):
+                        threading.Thread(target=self.restore_from_tray, daemon=True, name="TrayDblRestore").start()
+
+                    item_show = winforms.ToolStripMenuItem("فتح SDN")
+                    item_show.Click += _on_show
+                    item_folder = winforms.ToolStripMenuItem("فتح مجلد التحميلات")
+                    item_folder.Click += _on_open_folder
+                    sep = winforms.ToolStripSeparator()
+                    item_quit = winforms.ToolStripMenuItem("إنهاء البرنامج")
+                    item_quit.Click += _on_quit
+
+                    menu.Items.Add(item_show)
+                    menu.Items.Add(item_folder)
+                    menu.Items.Add(sep)
+                    menu.Items.Add(item_quit)
+
+                    notify.ContextMenuStrip = menu
+                    notify.MouseClick += _on_mouse_click
+                    notify.MouseDoubleClick += _on_double_click
+                    notify.Visible = True
+
+                    handlers.extend([_on_show, _on_open_folder, _on_quit, _on_mouse_click, _on_double_click])
+                    self._tray_icon = notify
+                    self._tray_menu = menu
+                    self._tray_handlers = handlers
+                    created_ok[0] = True
+                    _log.info("Windows system tray icon initialized")
+            except Exception as exc:
+                _log.warning(f"System tray init failed: {exc}")
+            finally:
+                created_event.set()
+
+        try:
+            if MethodInvoker and getattr(form, "InvokeRequired", False):
+                form.BeginInvoke(MethodInvoker(_create_tray))
+                created_event.wait(timeout=2.0)
+            else:
+                _create_tray()
+        except Exception as exc:
+            _log.warning(f"System tray dispatch failed: {exc}")
+            return False
+        return bool(created_ok[0])
+
+    def cleanup_system_tray(self):
+        """Remove and dispose the Windows system tray icon cleanly on exit."""
+        lock = getattr(self, "_tray_lock", None)
+        if lock is not None:
+            with lock:
+                notify = getattr(self, "_tray_icon", None)
+                menu = getattr(self, "_tray_menu", None)
+                self._tray_icon = None
+                self._tray_menu = None
+                self._tray_handlers = []
+        else:
+            notify = getattr(self, "_tray_icon", None)
+            menu = getattr(self, "_tray_menu", None)
+            self._tray_icon = None
+            self._tray_menu = None
+            self._tray_handlers = []
+        if notify is None and menu is None:
+            return
+        form = getattr(getattr(self, '_window', None), 'native', None)
+
+        def _dispose():
+            try:
+                if notify is not None:
+                    notify.Visible = False
+                    notify.Dispose()
             except Exception:
                 pass
+            try:
+                if menu is not None:
+                    menu.Dispose()
+            except Exception:
+                pass
+
+        try:
+            if form is not None and not getattr(form, "IsDisposed", False):
+                import importlib
+                winforms = importlib.import_module("System.Windows.Forms")
+                MethodInvoker = getattr(winforms, "MethodInvoker", None)
+                if MethodInvoker and getattr(form, "InvokeRequired", False):
+                    form.BeginInvoke(MethodInvoker(_dispose))
+                    return
+            _dispose()
+        except Exception:
+            _dispose()
+
+    def hide_to_tray(self, show_notice=True):
+        """Hide the main window into the Windows system tray next to the clock."""
+        if not self._window:
+            return {"ok": False, "hidden": False}
+        tray_ready = self.init_system_tray()
+        if not tray_ready:
+            return {"ok": False, "hidden": False}
+
+        self._hidden_to_tray = True
+        self._main_hidden_by_user = True
+        form = getattr(self._window, 'native', None)
+
+        if form is not None:
+            def _do_hide():
+                try:
+                    if self._tray_icon is not None:
+                        self._tray_icon.Visible = True
+                    form.ShowInTaskbar = False
+                    form.Hide()
+                    if show_notice and not self._tray_balloon_shown and self._tray_icon is not None:
+                        self._tray_balloon_shown = True
+                        try:
+                            import importlib
+                            winforms = importlib.import_module("System.Windows.Forms")
+                            self._tray_icon.ShowBalloonTip(
+                                2800,
+                                "SDN Downloader Ultra",
+                                "البرنامج يعمل في الخلفية بجانب الساعة — اضغط على الأيقونة لإعادته",
+                                winforms.ToolTipIcon.Info,
+                            )
+                        except Exception:
+                            pass
+                except Exception as exc:
+                    _log.debug(f"Hide to tray UI action note: {exc}")
+
+            try:
+                import importlib
+                winforms = importlib.import_module("System.Windows.Forms")
+                MethodInvoker = getattr(winforms, "MethodInvoker", None)
+                # Always post async with BeginInvoke so FormClosing finishes cancelling before Hide()
+                if MethodInvoker and hasattr(form, "BeginInvoke") and not getattr(form, "IsDisposed", False):
+                    form.BeginInvoke(MethodInvoker(_do_hide))
+                else:
+                    _do_hide()
+            except Exception:
+                _do_hide()
+        else:
+            try:
+                self._window.hide()
+            except Exception:
+                pass
+        _log.info("Main window minimized to Windows system tray")
+        return {"ok": True, "hidden": True}
+
+    def restore_from_tray(self):
+        """Restore the main window from the system tray and bring it to foreground."""
+        if not self._window:
+            return {"ok": False, "restored": False}
+        self._hidden_to_tray = False
+        self._main_hidden_by_user = False
+        form = getattr(self._window, 'native', None)
+
+        if form is not None:
+            try:
+                import importlib
+                winforms = importlib.import_module("System.Windows.Forms")
+                FormWindowState = getattr(winforms, "FormWindowState", None)
+                MethodInvoker = getattr(winforms, "MethodInvoker", None)
+
+                def _do_restore():
+                    try:
+                        form.ShowInTaskbar = True
+                        form.Visible = True
+                        if FormWindowState and form.WindowState == FormWindowState.Minimized:
+                            form.WindowState = FormWindowState.Normal
+                        form.Show()
+                        form.Activate()
+                        form.BringToFront()
+                    except Exception:
+                        pass
+
+                if MethodInvoker and getattr(form, "InvokeRequired", False):
+                    form.BeginInvoke(MethodInvoker(_do_restore))
+                else:
+                    _do_restore()
+            except Exception as exc:
+                _log.debug(f"WinForms tray restore note: {exc}")
+
+        try:
+            self._window.show()
+            self._window.restore()
+        except Exception:
+            pass
+
+        if sys.platform == 'win32':
+            try:
+                user32 = ctypes.windll.user32
+                hwnd = 0
+                if form is not None and hasattr(form, 'Handle'):
+                    try:
+                        hwnd = int(form.Handle.ToInt64())
+                    except Exception:
+                        try:
+                            hwnd = int(str(form.Handle))
+                        except Exception:
+                            hwnd = 0
+                if not hwnd:
+                    hwnd = user32.FindWindowW(None, "SDN")
+                if hwnd:
+                    user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                    user32.ShowWindow(hwnd, 5)  # SW_SHOW
+                    user32.SetForegroundWindow(hwnd)
+                    user32.BringWindowToTop(hwnd)
+                    if hasattr(user32, 'SwitchToThisWindow'):
+                        user32.SwitchToThisWindow(hwnd, True)
+            except Exception as exc:
+                _log.debug(f"Win32 tray foreground note: {exc}")
+        return {"ok": True, "restored": True}
+
+    def _start_single_instance_restore_listener(self):
+        """Listen on a Win32 named event so launching SDN again restores it from the tray."""
+        if sys.platform != 'win32':
+            return
+        if self._restore_event_handle is not None:
+            return
+        try:
+            kernel32 = ctypes.windll.kernel32
+            ev = kernel32.CreateEventW(None, False, False, "SDN_Downloader_Ultra_RestoreEvent")
+            if not ev:
+                return
+            self._restore_event_handle = ev
+
+            def _watch_restore():
+                while not self._restore_event_stop.is_set():
+                    try:
+                        res = kernel32.WaitForSingleObject(ev, 500)
+                        if self._restore_event_stop.is_set():
+                            break
+                        if res == 0:  # WAIT_OBJECT_0
+                            self.restore_from_tray()
+                    except Exception:
+                        time.sleep(0.5)
+
+            threading.Thread(target=_watch_restore, daemon=True, name="SDN-TrayWakeListener").start()
+        except Exception as exc:
+            _log.debug(f"Restore event listener skipped: {exc}")
+
+    def _shutdown_background_services(self):
+        """Cleanly tear down tray icon, scheduler, AirBeam, and child windows before exit."""
+        try:
+            self._restore_event_stop.set()
+            if self._restore_event_handle and sys.platform == 'win32':
+                try:
+                    ctypes.windll.kernel32.SetEvent(self._restore_event_handle)
+                    ctypes.windll.kernel32.CloseHandle(self._restore_event_handle)
+                except Exception:
+                    pass
+                self._restore_event_handle = None
+        except Exception:
+            pass
+        self.cleanup_system_tray()
         try:
             self._scheduler_stop.set()
+        except Exception:
+            pass
+        try:
+            self.stop_airbeam_share()
         except Exception:
             pass
         if getattr(self, "_sniffer_win", None) is not None:
@@ -3658,6 +4022,61 @@ class DownloaderBridgeAPI:
                 self._sniffer_win.destroy()
             except Exception:
                 pass
+        if getattr(self, "_youtube_browser_win", None) is not None:
+            try:
+                self._youtube_browser_win.destroy()
+            except Exception:
+                pass
+
+    def handle_main_closing(self):
+        """Handle main window close (X): hide to system tray unless explicitly quitting."""
+        if getattr(self, "_force_quit", False) or getattr(self, "_update_restart_started", False):
+            self._shutdown_background_services()
+            return True
+
+        if getattr(self, "_minimize_to_tray", True):
+            try:
+                res = self.hide_to_tray(show_notice=True)
+                if res.get("ok"):
+                    return False
+            except Exception as exc:
+                _log.debug(f"Minimize to tray fallback to close: {exc}")
+
+        if getattr(self, "_youtube_browser_win", None) is not None and self._window:
+            try:
+                self._main_hidden_by_user = True
+                self._window.hide()
+                return False
+            except Exception:
+                pass
+
+        self._shutdown_background_services()
+        return True
+
+    def quit_app(self):
+        """Explicitly exit SDN completely (e.g. from the system tray Exit menu)."""
+        self._force_quit = True
+        self._shutdown_background_services()
+        form = getattr(self._window, 'native', None) if self._window else None
+        try:
+            if form is not None and not getattr(form, "IsDisposed", False):
+                import importlib
+                winforms = importlib.import_module("System.Windows.Forms")
+                MethodInvoker = getattr(winforms, "MethodInvoker", None)
+                if MethodInvoker and hasattr(form, "BeginInvoke"):
+                    form.BeginInvoke(MethodInvoker(form.Close))
+                    return {"ok": True, "quitting": True}
+            if self._window:
+                self._window.destroy()
+        except Exception as exc:
+            _log.debug(f"Quit close note: {exc}")
+        return {"ok": True, "quitting": True}
+
+    def close_window(self):
+        """Close the main desktop window cleanly (hides to tray when minimize-to-tray is active)."""
+        if self.handle_main_closing() is False:
+            return {"ok": True, "hidden": True}
+        self._force_quit = True
         try:
             if self._window:
                 self._window.destroy()
@@ -5716,6 +6135,8 @@ class DownloaderBridgeAPI:
             else:
                 subprocess.Popen([sys.executable, os.path.abspath(__file__)], close_fds=True)
             _log.info("Restarting application for engine update")
+            self._force_quit = True
+            self.cleanup_system_tray()
             time.sleep(0.2)
             try:
                 if self._window:
@@ -5978,12 +6399,7 @@ class DownloaderBridgeAPI:
                 self._youtube_browser_win = None
                 self._youtube_browser_opening = False
                 if getattr(self, '_main_hidden_by_user', False) and getattr(self, '_window', None):
-                    self._main_hidden_by_user = False
-                    try:
-                        self._window.show()
-                        self._window.restore()
-                    except Exception:
-                        pass
+                    self.restore_from_tray()
 
             def on_loaded():
                 try:
@@ -6531,64 +6947,7 @@ class DownloaderBridgeAPI:
     def load_url_in_main(self, url, auto_playlist_select=False):
         """Send URL to main window input bar, restore/unhide, bring to foreground, and fetch info."""
         if self._window:
-            self._main_hidden_by_user = False
-            form = getattr(self._window, 'native', None)
-
-            # 1. Direct WinForms restoration
-            if form is not None:
-                try:
-                    import importlib
-                    winforms = importlib.import_module("System.Windows.Forms")
-                    FormWindowState = getattr(winforms, "FormWindowState", None)
-                    MethodInvoker = getattr(winforms, "MethodInvoker", None)
-                    def _do_restore():
-                        try:
-                            form.Visible = True
-                            if FormWindowState and form.WindowState == FormWindowState.Minimized:
-                                form.WindowState = FormWindowState.Normal
-                            form.Show()
-                            form.Activate()
-                            form.BringToFront()
-                        except Exception:
-                            pass
-                    if MethodInvoker and getattr(form, "InvokeRequired", False):
-                        form.BeginInvoke(MethodInvoker(_do_restore))
-                    else:
-                        _do_restore()
-                except Exception as ex:
-                    _log.debug(f"Direct WinForms restore note: {ex}")
-
-            try:
-                self._window.show()
-                self._window.restore()
-            except Exception:
-                pass
-
-            # 2. Win32 foreground activation
-            try:
-                import ctypes
-                user32 = ctypes.windll.user32
-                hwnd = 0
-                if form is not None and hasattr(form, 'Handle'):
-                    try:
-                        hwnd = int(form.Handle.ToInt64())
-                    except Exception:
-                        try:
-                            hwnd = int(str(form.Handle))
-                        except Exception:
-                            hwnd = 0
-                if not hwnd:
-                    hwnd = user32.FindWindowW(None, "SDN")
-                if hwnd:
-                    user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-                    user32.ShowWindow(hwnd, 5)  # SW_SHOW
-                    user32.SetForegroundWindow(hwnd)
-                    user32.BringWindowToTop(hwnd)
-                    if hasattr(user32, 'SwitchToThisWindow'):
-                        user32.SwitchToThisWindow(hwnd, True)
-            except Exception as e:
-                _log.debug(f"Bring to front error: {e}")
-
+            self.restore_from_tray()
             import json
             safe_url = json.dumps(str(url))
             safe_auto = json.dumps(bool(auto_playlist_select))
@@ -7537,6 +7896,8 @@ class DownloaderBridgeAPI:
                 raise RuntimeError('نوع حزمة التحديث غير معروف')
 
             self._update_restart_started = True
+            self._force_quit = True
+            self.cleanup_system_tray()
             _log.info(f"Closing SDN to apply {update_kind} update in the background")
             time.sleep(0.25 if update_kind == 'hotpatch' else 0.35)
             try:
@@ -8101,10 +8462,19 @@ def _ensure_single_instance() -> bool:
                     pass
                 time.sleep(0.15)
             else:
+                # Signal the running instance (even if hidden in the system tray) to restore itself
+                try:
+                    ev = kernel32.OpenEventW(0x0002, False, "SDN_Downloader_Ultra_RestoreEvent")
+                    if ev:
+                        kernel32.SetEvent(ev)
+                        kernel32.CloseHandle(ev)
+                except Exception:
+                    pass
                 user32 = ctypes.windll.user32
                 hwnd = user32.FindWindowW(None, "SDN")
                 if hwnd:
                     user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                    user32.ShowWindow(hwnd, 5)  # SW_SHOW
                     user32.SetForegroundWindow(hwnd)
                 _log.info("Another SDN instance is already running; focusing it and exiting")
                 return False
@@ -8185,6 +8555,8 @@ def main():
 
     def _on_main_shown():
         _sync_main_frame()
+        api.init_system_tray()
+        api._start_single_instance_restore_listener()
         # Re-apply briefly after first DWM composition pass so Windows 10/11 dark titlebar locks in cleanly
         def _delayed_repaint():
             time.sleep(0.18)
@@ -8199,30 +8571,7 @@ def main():
     if ACTIVE_LIVE_UPDATE_DIR is not None and bundle_updater is not None:
         bundle_updater.mark_live_update_healthy()
 
-    def on_main_closing():
-        if getattr(api, '_youtube_browser_win', None) is not None:
-            try:
-                api._main_hidden_by_user = True
-                window.hide()
-                return False
-            except Exception:
-                pass
-        try:
-            api._scheduler_stop.set()
-        except Exception:
-            pass
-        try:
-            api.stop_airbeam_share()
-        except Exception:
-            pass
-        if getattr(api, '_sniffer_win', None) is not None:
-            try:
-                api._sniffer_win.destroy()
-            except Exception:
-                pass
-        return True
-
-    window.events.closing += on_main_closing
+    window.events.closing += api.handle_main_closing
     
     user_data_dir = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), 'SDN', 'WebView2_Data')
     os.makedirs(user_data_dir, exist_ok=True)
