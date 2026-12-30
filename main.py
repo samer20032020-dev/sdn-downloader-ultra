@@ -3707,6 +3707,12 @@ class DownloaderBridgeAPI:
                 return True
         try:
             import importlib
+            try:
+                clr = importlib.import_module("clr")
+                clr.AddReference("System.Windows.Forms")
+                clr.AddReference("System.Drawing")
+            except Exception:
+                pass
             winforms = importlib.import_module("System.Windows.Forms")
             drawing = importlib.import_module("System.Drawing")
             MethodInvoker = getattr(winforms, "MethodInvoker", None)

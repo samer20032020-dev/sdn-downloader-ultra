@@ -211,6 +211,13 @@ class TestSystemTrayBehavior(unittest.TestCase):
         self.assertIn('id="minimizeToTrayToggle"', html)
         self.assertIn("set_minimize_to_tray", html)
 
+    def test_hotpatch_min_core_version_requires_tray_core(self):
+        import bundle_updater
+        self.assertGreaterEqual(
+            bundle_updater.version_key(bundle_updater.MIN_CORE_VERSION),
+            (1, 0, 161, 0),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
