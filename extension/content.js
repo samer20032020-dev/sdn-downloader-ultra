@@ -168,6 +168,298 @@
     toastTimer = setTimeout(function () { t.style.display = 'none'; }, retryPayload ? 7500 : 4200);
   }
 
+  function sanitizeBrowserFilename(rawName, fallbackExt) {
+    var ext = String(fallbackExt || 'mp4').replace(/^\.+/, '').toLowerCase() || 'mp4';
+    var base = String(rawName || '')
+      .replace(/[<>:"/\\|?*\x00-\x1f\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^\.+|\.+$/g, '');
+    if (!base) base = 'SDN_Media_' + Date.now();
+    if (base.length > 95) base = base.slice(0, 95).trim();
+    var suffix = '.' + ext;
+    if (!base.toLowerCase().endsWith(suffix)) {
+      base = base.replace(/\.[a-z0-9]{2,5}$/i, '') + suffix;
+    }
+    return base;
+  }
+
+  function isHttpUrl(u) {
+    return typeof u === 'string' && /^https?:\/\//i.test(u);
+  }
+
+  function parseTikTokStructFromText(rawJson, expectedId) {
+    try {
+      var parsed = JSON.parse(rawJson);
+      var item = null;
+      if (parsed && parsed.__DEFAULT_SCOPE__) {
+        var scope = parsed.__DEFAULT_SCOPE__;
+        var det = scope['webapp.video-detail'] || scope['webapp.reflow.video.detail'];
+        item = det && det.itemInfo && det.itemInfo.itemStruct;
+      } else if (parsed && parsed.ItemModule) {
+        if (expectedId && parsed.ItemModule[expectedId]) {
+          item = parsed.ItemModule[expectedId];
+        } else {
+          var keys = Object.keys(parsed.ItemModule);
+          if (keys.length > 0) item = parsed.ItemModule[keys[0]];
+        }
+      }
+      if (!item) return null;
+      if (expectedId && item.id && String(item.id) !== String(expectedId)) return null;
+      return item;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function tiktokItemToDownloads(item, mode) {
+    if (!item || typeof item !== 'object') return [];
+    var wantMode = String(mode || 'auto').toLowerCase();
+    var author = (item.author && (item.author.uniqueId || item.author.nickname)) || 'tiktok';
+    var desc = String(item.desc || '').trim().slice(0, 65);
+    var titleBase = [author, desc || item.id].filter(Boolean).join(' - ');
+
+    if (wantMode === 'audio') {
+      var mUrl = item.music && (item.music.playUrl || item.music.play_url);
+      if (isHttpUrl(mUrl)) {
+        return [{ url: mUrl, filename: sanitizeBrowserFilename(titleBase, 'mp3'), ext: 'mp3', kind: 'audio' }];
+      }
+    }
+
+    var imgPost = item.imagePost && Array.isArray(item.imagePost.images) ? item.imagePost.images : [];
+    if (imgPost.length > 0 && (wantMode === 'image' || !(item.video && (item.video.playAddr || item.video.downloadAddr)))) {
+      var photos = [];
+      for (var i = 0; i < imgPost.length; i++) {
+        var list = imgPost[i] && imgPost[i].imageURL && imgPost[i].imageURL.urlList;
+        if (Array.isArray(list)) {
+          for (var j = 0; j < list.length; j++) {
+            if (isHttpUrl(list[j])) {
+              photos.push({ url: list[j], filename: sanitizeBrowserFilename(titleBase + '_' + (i + 1), 'jpg'), ext: 'jpg', kind: 'image' });
+              break;
+            }
+          }
+        }
+      }
+      if (photos.length > 0) return photos;
+    }
+
+    var video = item.video || {};
+    var cands = [];
+    if (Array.isArray(video.bitrateInfo)) {
+      for (var bi = 0; bi < video.bitrateInfo.length; bi++) {
+        var ul = video.bitrateInfo[bi] && video.bitrateInfo[bi].PlayAddr && video.bitrateInfo[bi].PlayAddr.UrlList;
+        if (Array.isArray(ul)) {
+          for (var ui = 0; ui < ul.length; ui++) {
+            if (isHttpUrl(ul[ui]) && cands.indexOf(ul[ui]) === -1) cands.push(ul[ui]);
+          }
+        }
+      }
+    }
+    if (isHttpUrl(video.playAddr) && cands.indexOf(video.playAddr) === -1) cands.unshift(video.playAddr);
+    if (isHttpUrl(video.downloadAddr) && cands.indexOf(video.downloadAddr) === -1) cands.push(video.downloadAddr);
+    if (cands.length > 0) {
+      return [{ url: cands[0], backups: cands.slice(1, 4), filename: sanitizeBrowserFilename(titleBase, 'mp4'), ext: 'mp4', kind: 'video' }];
+    }
+    return [];
+  }
+
+  function findBestVisibleVideoUrl() {
+    var videos = Array.prototype.slice.call(document.querySelectorAll('video'));
+    var best = null;
+    var bestScore = -1;
+    var vh = window.innerHeight || 800;
+    for (var i = 0; i < videos.length; i++) {
+      var v = videos[i];
+      var src = v.currentSrc || v.src || '';
+      if (!isHttpUrl(src)) {
+        var srcEl = v.querySelector('source[src]');
+        if (srcEl && isHttpUrl(srcEl.src)) src = srcEl.src;
+      }
+      if (!isHttpUrl(src)) continue;
+      var rect = v.getBoundingClientRect();
+      var area = Math.max(0, rect.width) * Math.max(0, rect.height);
+      var inView = rect.bottom > 0 && rect.top < vh ? 1 : 0;
+      var score = (inView * 10000000) + ((!v.paused ? 5000000 : 0)) + area;
+      if (score > bestScore) {
+        bestScore = score;
+        best = src;
+      }
+    }
+    return best;
+  }
+
+  function findBestPageImageUrl() {
+    var ogImg = document.querySelector('meta[property="og:image"], meta[property="og:image:secure_url"], meta[name="twitter:image"]');
+    if (ogImg && isHttpUrl(ogImg.content)) return ogImg.content;
+    var imgs = Array.prototype.slice.call(document.querySelectorAll('img'));
+    var bestUrl = '';
+    var bestArea = 0;
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      var u = im.currentSrc || im.src || '';
+      if (!isHttpUrl(u)) continue;
+      if (/\.(svg|ico)(?:[?#]|$)/i.test(u) || /(avatar|emoji|favicon|sprite|pixel|1x1)/i.test(u)) continue;
+      var w = im.naturalWidth || im.width || 0;
+      var h = im.naturalHeight || im.height || 0;
+      if (w < 180 || h < 120) continue;
+      if (w * h > bestArea) {
+        bestArea = w * h;
+        bestUrl = u;
+      }
+    }
+    return bestUrl;
+  }
+
+  async function extractPageMediaForBrowser(mode) {
+    var wantMode = String(mode || 'auto').toLowerCase();
+    var host = (window.location.hostname || '').toLowerCase();
+    var href = window.location.href || '';
+    var title = getPageTitle() || host;
+    var isTT = host === 'tiktok.com' || host.endsWith('.tiktok.com') || host === 'tiktokv.com' || host.endsWith('.tiktokv.com');
+
+    if (isTT) {
+      var idMatch = href.match(/\/(?:video|photo)\/(\d+)/i);
+      var expectedId = idMatch ? idMatch[1] : '';
+      var uniEl = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
+      var item = uniEl ? parseTikTokStructFromText(uniEl.textContent || '', expectedId) : null;
+      if (!item) {
+        var sigiEl = document.getElementById('SIGI_STATE');
+        if (sigiEl) item = parseTikTokStructFromText(sigiEl.textContent || '', expectedId);
+      }
+      if (!item && expectedId) {
+        try {
+          var freshResp = await fetch(href, { credentials: 'include' });
+          if (freshResp.ok) {
+            var freshHtml = await freshResp.text();
+            var m = freshHtml.match(/<script[^>]+id=["']__UNIVERSAL_DATA_FOR_REHYDRATION__["'][^>]*>([\s\S]*?)<\/script>/i);
+            if (m && m[1]) item = parseTikTokStructFromText(m[1], expectedId);
+          }
+        } catch (_) {}
+      }
+      if (item) {
+        var ttItems = tiktokItemToDownloads(item, wantMode);
+        if (ttItems.length > 0) return ttItems;
+      }
+    }
+
+    if (wantMode !== 'image') {
+      if (wantMode === 'audio') {
+        var aud = document.querySelector('audio');
+        var aSrc = aud && (aud.currentSrc || aud.src || '');
+        if (isHttpUrl(aSrc)) {
+          return [{ url: aSrc, filename: sanitizeBrowserFilename(title, 'mp3'), ext: 'mp3', kind: 'audio' }];
+        }
+      }
+      var vidSrc = findBestVisibleVideoUrl();
+      if (vidSrc) {
+        return [{ url: vidSrc, filename: sanitizeBrowserFilename(title, 'mp4'), ext: 'mp4', kind: 'video' }];
+      }
+      var ogVid = document.querySelector('meta[property="og:video"], meta[property="og:video:secure_url"]');
+      if (ogVid && isHttpUrl(ogVid.content)) {
+        return [{ url: ogVid.content, filename: sanitizeBrowserFilename(title, 'mp4'), ext: 'mp4', kind: 'video' }];
+      }
+      try {
+        var perfEntries = performance.getEntriesByType('resource') || [];
+        for (var pi = perfEntries.length - 1; pi >= 0; pi--) {
+          var pName = perfEntries[pi] && perfEntries[pi].name;
+          if (isHttpUrl(pName) && (/\/video\/tos\//i.test(pName) || /mime_type=video_mp4/i.test(pName) || /\.(mp4|webm|mov)(?:[?#]|$)/i.test(pName))) {
+            return [{ url: pName, filename: sanitizeBrowserFilename(title, 'mp4'), ext: 'mp4', kind: 'video' }];
+          }
+        }
+      } catch (_) {}
+    }
+
+    var imgUrl = findBestPageImageUrl();
+    if (imgUrl) {
+      var imgExtMatch = imgUrl.match(/\.(jpg|jpeg|png|webp|gif|avif|bmp)(?:[?#]|$)/i);
+      var imgExt = imgExtMatch ? imgExtMatch[1].toLowerCase().replace('jpeg', 'jpg') : 'jpg';
+      return [{ url: imgUrl, filename: sanitizeBrowserFilename(title, imgExt), ext: imgExt, kind: 'image' }];
+    }
+    return [];
+  }
+
+  function triggerBackgroundDownload(url, filename) {
+    return new Promise(function (resolve) {
+      try {
+        chrome.runtime.sendMessage({ type: 'SDN_BROWSER_DOWNLOAD', url: url, filename: filename }, function (res) {
+          if (chrome.runtime.lastError) {
+            resolve({ ok: false, error: chrome.runtime.lastError.message });
+            return;
+          }
+          resolve(res || { ok: false });
+        });
+      } catch (err) {
+        resolve({ ok: false, error: String(err) });
+      }
+    });
+  }
+
+  async function saveSingleItemViaChrome(item) {
+    // 1. Try authenticated in-page fetch (preserves Chrome VPN + TikTok session cookies + Referer!)
+    var urlsToTry = [item.url].concat(Array.isArray(item.backups) ? item.backups : []);
+    for (var i = 0; i < urlsToTry.length; i++) {
+      var candidate = urlsToTry[i];
+      try {
+        var resp = await fetch(candidate, { credentials: 'include' });
+        if (resp.ok) {
+          var ct = String(resp.headers.get('content-type') || '').toLowerCase();
+          if (ct.indexOf('text/html') === -1) {
+            var blob = await resp.blob();
+            if (blob && blob.size > 1024) {
+              var objUrl = URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              a.href = objUrl;
+              a.download = item.filename || 'SDN_Media.mp4';
+              a.style.display = 'none';
+              (document.body || document.documentElement).appendChild(a);
+              a.click();
+              setTimeout(function () {
+                try { a.remove(); } catch (_) {}
+                try { URL.revokeObjectURL(objUrl); } catch (_) {}
+              }, 15000);
+              return { ok: true };
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 2. CORS fallback: delegate directly to chrome.downloads.download (still runs through Chrome VPN!)
+    for (var j = 0; j < urlsToTry.length; j++) {
+      var bgRes = await triggerBackgroundDownload(urlsToTry[j], item.filename || '');
+      if (bgRes && bgRes.ok) return { ok: true };
+    }
+    return { ok: false, error: 'تعذر حفظ الملف عبر المتصفح.' };
+  }
+
+  async function downloadViaBrowserInPage(mode) {
+    showToast('🌐 جاري التقاط الملف عبر متصفح Chrome...');
+    var items = await extractPageMediaForBrowser(mode);
+    if (!items || items.length === 0) {
+      showToast('⚠️ لم يُعثر على فيديو أو صورة مباشرة هنا — شغّل الفيديو ثانية ثم أعد المحاولة');
+      return { ok: false, error: 'لم يُعثر على وسائط قابلة للتنزيل المباشر في هذه الصفحة.' };
+    }
+    var saved = 0;
+    for (var i = 0; i < items.length; i++) {
+      var r = await saveSingleItemViaChrome(items[i]);
+      if (r && r.ok) saved++;
+    }
+    if (saved > 0) {
+      showToast(saved > 1 ? ('✅ تم تنزيل ' + saved + ' ملفات عبر Chrome VPN!') : '✅ بدأ التنزيل عبر متصفح Chrome!');
+      return { ok: true, count: saved };
+    }
+    showToast('⚠️ تعذر تنزيل الملف عبر المتصفح — جرّب تنزيله عبر تطبيق SDN');
+    return { ok: false, error: 'تعذر حفظ الملف عبر المتصفح.' };
+  }
+
+  if (chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+      if (!msg || msg.type !== 'SDN_CAPTURE_TAB_MEDIA') return false;
+      downloadViaBrowserInPage(msg.mode || 'auto').then(sendResponse);
+      return true;
+    });
+  }
+
   function sendAction(payload) {
     try {
       chrome.runtime.sendMessage({ type: 'SDN_ACTION', payload: payload }, function (res) {
@@ -282,6 +574,14 @@
     var div = document.createElement('div');
     div.className = 'sdn-ext-div';
     menu.appendChild(div);
+
+    addSec('تنزيل مباشر عبر المتصفح (يدعم VPN Chrome):');
+    addItem(menu, '🌐 تنزيل الفيديو عبر Chrome', 'VPN Chrome', function () { downloadViaBrowserInPage('video'); });
+    addItem(menu, '🖼️ تنزيل الصورة عبر Chrome', 'صورة', function () { downloadViaBrowserInPage('image'); });
+
+    var div2 = document.createElement('div');
+    div2.className = 'sdn-ext-div';
+    menu.appendChild(div2);
 
     addItem(menu, '🛑 إيقاف التنزيل الحالي', 'إيقاف', function () { sendAction({ action: 'cancel' }); });
     addItem(menu, '📁 فتح مجلد التنزيلات', 'مجلد', function () { sendAction({ action: 'open_folder' }); });

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SDN Downloader Ultra — Smart Capture",
-  "version": "1.0.158",
+  "version": "1.0.159",
   "description": "اربط متصفحك بتطبيق SDN Downloader Ultra على جهازك لإرسال روابط الوسائط والملفات وإدارتها بنقرة واحدة.",
   "browser_specific_settings": {
     "gecko": {
@@ -17,10 +17,15 @@
   "permissions": [
     "contextMenus",
     "activeTab",
+    "tabs",
+    "downloads",
+    "storage",
     "notifications"
   ],
   "host_permissions": [
-    "http://127.0.0.1:4567/*"
+    "http://127.0.0.1:4567/*",
+    "https://*.tiktok.com/*",
+    "https://*.tiktokv.com/*"
   ],
   "background": {
     "scripts": [

@@ -1226,6 +1226,160 @@ class UniversalLinksTests(unittest.TestCase):
                 final_statuses = [it["status"] for it in api.get_download_queue()]
                 self.assertTrue(all(s == "cancelled" for s in final_statuses), f"Expected all cancelled, got {final_statuses}")
 
+    def test_chrome_extension_supports_browser_vpn_direct_and_batch_downloads(self):
+        import json
+        import shutil
+        import subprocess
+
+        root = Path(__file__).resolve().parent.parent
+        ext_dir = root / "extension"
+
+        for mf_name in ("manifest.json", "manifest.firefox.json"):
+            mf = json.loads((ext_dir / mf_name).read_text(encoding="utf-8"))
+            self.assertEqual(mf["manifest_version"], 3)
+            self.assertIn("downloads", mf.get("permissions", []), f"{mf_name} missing downloads permission")
+            self.assertIn("tabs", mf.get("permissions", []), f"{mf_name} missing tabs permission")
+            hosts = mf.get("host_permissions", [])
+            self.assertIn("https://*.tiktok.com/*", hosts, f"{mf_name} missing tiktok host permission")
+            self.assertNotIn("youtube", mf.get("description", "").lower())
+
+        content_js = (ext_dir / "content.js").read_text(encoding="utf-8")
+        self.assertNotIn(".innerHTML", content_js, "content.js must remain TrustedHTML-safe (zero .innerHTML)")
+        self.assertIn("SDN_CAPTURE_TAB_MEDIA", content_js)
+        self.assertIn("__UNIVERSAL_DATA_FOR_REHYDRATION__", content_js)
+
+        popup_html = (ext_dir / "popup.html").read_text(encoding="utf-8")
+        self.assertIn('id="btnBrowserDl"', popup_html)
+        self.assertIn('id="batchBrowserArea"', popup_html)
+        self.assertIn('id="btnBatchBrowserGo"', popup_html)
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            return
+
+        # Execute real extension/background.js inside Node.js to test SDN_BROWSER_DOWNLOAD & SDN_BROWSER_BATCH
+        harness = r"""
+const fs = require('fs');
+const vm = require('vm');
+const bgCode = fs.readFileSync(process.argv[1], 'utf8');
+
+const downloads = [];
+const listeners = [];
+const storageData = {};
+
+const fakeTikTokHtml = (id, title) =>
+  '<html><head></head><body><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">' +
+  JSON.stringify({
+    __DEFAULT_SCOPE__: {
+      'webapp.video-detail': {
+        itemInfo: {
+          itemStruct: {
+            id,
+            desc: title,
+            author: { uniqueId: 'creator_' + id },
+            video: {
+              playAddr: 'https://v16-webapp-prime.tiktok.com/video/tos/' + id + '.mp4',
+              bitrateInfo: [{ PlayAddr: { UrlList: ['https://v16-webapp-prime.tiktok.com/video/tos/' + id + '_hd.mp4'] } }]
+            },
+            music: { playUrl: 'https://sf16.tiktokcdn.com/obj/' + id + '.mp3' }
+          }
+        }
+      }
+    }
+  }) + '</script></body></html>';
+
+const sandbox = {
+  console,
+  URL,
+  setTimeout,
+  clearTimeout,
+  fetch: async (url) => {
+    const m = String(url).match(/video\/(\d+)/);
+    if (m) {
+      return { ok: true, status: 200, text: async () => fakeTikTokHtml(m[1], 'Clip ' + m[1]) };
+    }
+    return { ok: false, status: 404, text: async () => '' };
+  },
+  chrome: {
+    runtime: {
+      lastError: null,
+      onInstalled: { addListener: () => {} },
+      onMessage: { addListener: (fn) => listeners.push(fn) }
+    },
+    contextMenus: {
+      removeAll: (cb) => cb && cb(),
+      create: () => {},
+      onClicked: { addListener: () => {} }
+    },
+    commands: { onCommand: { addListener: () => {} } },
+    notifications: { create: () => {} },
+    tabs: { query: (_q, cb) => cb([]), sendMessage: () => {} },
+    storage: {
+      session: {
+        get: async (k) => (typeof k === 'string' ? { [k]: storageData[k] } : { ...storageData }),
+        set: async (obj) => Object.assign(storageData, obj)
+      }
+    },
+    downloads: {
+      download: (opts, cb) => {
+        downloads.push(opts);
+        const id = downloads.length;
+        if (cb) cb(id);
+        return Promise.resolve(id);
+      }
+    }
+  }
+};
+
+vm.runInNewContext(bgCode, sandbox, { filename: 'background.js' });
+
+function sendMsg(msg) {
+  return new Promise((resolve) => {
+    listeners[0](msg, {}, resolve);
+  });
+}
+
+(async () => {
+  const r1 = await sendMsg({
+    type: 'SDN_BROWSER_DOWNLOAD',
+    url: 'https://cdn.example.com/pic.png',
+    filename: 'my_pic.png'
+  });
+  if (!r1 || !r1.ok || downloads.length !== 1 || downloads[0].filename !== 'my_pic.png') {
+    throw new Error('SDN_BROWSER_DOWNLOAD failed: ' + JSON.stringify({ r1, downloads }));
+  }
+
+  const r2 = await sendMsg({
+    type: 'SDN_BROWSER_BATCH',
+    urls: [
+      'https://www.tiktok.com/@a/video/7722913888664030485',
+      'https://www.tiktok.com/@b/video/7724072351737842983',
+      'https://cdn.example.com/direct_photo.jpg'
+    ]
+  });
+  if (!r2 || !r2.ok || r2.downloaded !== 3 || downloads.length !== 4) {
+    throw new Error('SDN_BROWSER_BATCH failed: ' + JSON.stringify({ r2, downloads }));
+  }
+  const dlUrls = downloads.map(d => d.url);
+  if (!dlUrls.some(u => u.includes('7722913888664030485')) || !dlUrls.some(u => u.includes('7724072351737842983'))) {
+    throw new Error('Expected extracted TikTok MP4 URLs, got: ' + JSON.stringify(dlUrls));
+  }
+  console.log('EXT_NODE_HARNESS_OK');
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
+"""
+        proc = subprocess.run(
+            [node_bin, "-e", harness, str(ext_dir / "background.js")],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=15,
+        )
+        self.assertEqual(proc.returncode, 0, f"Node extension test failed:\n{proc.stdout}\n{proc.stderr}")
+        self.assertIn("EXT_NODE_HARNESS_OK", proc.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

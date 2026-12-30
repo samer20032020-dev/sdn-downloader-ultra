@@ -43,6 +43,24 @@
       width: 100%; background: linear-gradient(135deg, #3b82f6, #60a5fa);
       border-color: transparent; color: #fff; margin-bottom: 8px; padding: 10px;
     }
+    button.browser-vpn {
+      width: 100%; background: linear-gradient(135deg, #059669, #10b981);
+      border-color: transparent; color: #fff; margin-bottom: 8px; padding: 10px;
+    }
+    button.browser-vpn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #10b981, #34d399); border-color: transparent;
+    }
+    .batch-wrap {
+      display: none; margin-bottom: 8px; padding: 9px; border-radius: 12px;
+      background: rgba(21, 31, 52, 0.92); border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+    .batch-wrap textarea {
+      width: 100%; min-height: 76px; resize: vertical; padding: 7px 9px;
+      border-radius: 9px; border: 1px solid rgba(147, 197, 253, 0.2);
+      background: #0b1120; color: #eff6ff; font-size: 11px; direction: ltr;
+      font-family: Consolas, monospace; margin-bottom: 7px; outline: none;
+    }
+    .batch-wrap textarea:focus { border-color: #34d399; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .pl-box { display: none; margin-bottom: 8px; }
     .status {
@@ -61,7 +79,9 @@
 
   <div class="url-box" id="url">جاري قراءة الرابط...</div>
 
-  <button class="primary" id="btnBest" disabled>⚡ تنزيل فوري (أفضل جودة)</button>
+  <button class="browser-vpn" id="btnBrowserDl" disabled>🌐 تنزيل عبر المتصفح (يدعم VPN Chrome)</button>
+
+  <button class="primary" id="btnBest" disabled>⚡ تنزيل فوري عبر تطبيق SDN</button>
 
   <div class="grid">
     <button id="btn1080" disabled>🎬 فيديو 1080p</button>
@@ -75,7 +95,15 @@
     </div>
   </div>
 
-  <button id="send" style="width:100%;" disabled>↗ فتح وتعديل الرابط في تطبيق SDN</button>
+  <div class="grid">
+    <button id="btnBatchBrowserToggle" type="button">📋 دفعة عبر VPN</button>
+    <button id="send" disabled>↗ فتح في SDN</button>
+  </div>
+
+  <div class="batch-wrap" id="batchBrowserWrap">
+    <textarea id="batchBrowserArea" placeholder="ألصق روابط TikTok أو صور/فيديوهات (رابط في كل سطر)..."></textarea>
+    <button class="browser-vpn" id="btnBatchBrowserGo" type="button" style="margin-bottom:0; padding:8px;">⚡ تنزيل الكل عبر Chrome VPN</button>
+  </div>
 
   <div class="status" id="status"></div>
   <script src="popup.js"></script>
