@@ -550,6 +550,51 @@
       menu.appendChild(s);
     }
 
+    function getPlaylistDomItems() {
+      var items = [];
+      var seen = {};
+      try {
+        var nodes = document.querySelectorAll('ytd-playlist-panel-renderer:not([hidden]) ytd-playlist-panel-video-renderer');
+        if (!nodes || !nodes.length) {
+          nodes = document.querySelectorAll('ytd-playlist-panel-video-renderer, ytd-playlist-video-renderer');
+        }
+        for (var i = 0; i < nodes.length && items.length < 120; i++) {
+          var row = nodes[i];
+          var link = row.querySelector('a#wc-endpoint, a#video-title, a[href*="watch?v="]');
+          var href = link ? (link.getAttribute('href') || '') : '';
+          var m = href.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+          if (!m) continue;
+          var vid = m[1];
+          if (seen[vid]) continue;
+          seen[vid] = true;
+          var tEl = row.querySelector('#video-title, span#video-title, a#video-title');
+          var rawTitle = tEl ? ((tEl.getAttribute('title') || tEl.textContent || '').replace(/\s+/g, ' ').trim()) : '';
+          var dEl = row.querySelector('ytd-thumbnail-overlay-time-status-renderer #text, badge-shape .badge-shape-wiz__text, span.ytd-thumbnail-overlay-time-status-renderer');
+          var dur = dEl ? (dEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+          items.push({
+            index: items.length + 1,
+            id: vid,
+            title: rawTitle || ('مقطع ' + (items.length + 1)),
+            url: 'https://www.youtube.com/watch?v=' + vid,
+            duration: dur,
+            thumbnail: 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg',
+            selected: true
+          });
+        }
+      } catch (_) {}
+      return items;
+    }
+
+    function getPlaylistTitle() {
+      var el = document.querySelector('ytd-playlist-panel-renderer:not([hidden]) h3.title a, ytd-playlist-panel-renderer:not([hidden]) h3.title yt-formatted-string, ytd-playlist-panel-renderer:not([hidden]) h3.title, ytd-playlist-panel-renderer #header-description h3, ytd-playlist-header-renderer h1');
+      if (el && el.textContent) {
+        var t = el.textContent.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+        t = t.split(/(?:التالي\s*:|Next\s*:|Up\s+next\s*:|الميكسات\s+عبارة\s+عن|Mixes\s+are\s+playlists)/i)[0].trim();
+        if (t && t.length > 1) return t.slice(0, 60);
+      }
+      return title;
+    }
+
     if (ctx.isPlaylist) {
       if (ctx.isWatch) {
         addSec('هذا الفيديو فقط:');
@@ -558,10 +603,11 @@
         addItem(menu, 'فيديو 720p HD', '720p', function () { sendAction({ action: 'download', url: ctx.singleUrl, quality: '720p', mode: 'single', title: title }); });
         addItem(menu, 'صوت MP3 نقي', 'MP3', function () { sendAction({ action: 'download', url: ctx.singleUrl, quality: 'mp3', mode: 'single', title: title }); });
       }
+      var plTitle = getPlaylistTitle();
       addSec('قائمة التشغيل كاملة:');
-      addItem(menu, 'تحميل كامل القائمة فيديو', 'All Video', function () { sendAction({ action: 'download', url: ctx.fullUrl, quality: 'best', mode: 'playlist_all', title: title }); });
-      addItem(menu, 'تحميل كامل القائمة صوت MP3', 'All MP3', function () { sendAction({ action: 'download', url: ctx.fullUrl, quality: 'mp3', mode: 'playlist_all', title: title }); });
-      addItem(menu, 'تحديد مقاطع معينة في SDN...', 'مخصص', function () { sendAction({ action: 'playlist_select', url: ctx.fullUrl, title: title }); });
+      addItem(menu, 'تحميل كامل القائمة فيديو', 'All Video', function () { sendAction({ action: 'download', url: ctx.fullUrl, quality: 'best', mode: 'playlist_all', title: plTitle, items: getPlaylistDomItems() }); });
+      addItem(menu, 'تحميل كامل القائمة صوت MP3', 'All MP3', function () { sendAction({ action: 'download', url: ctx.fullUrl, quality: 'mp3', mode: 'playlist_all', title: plTitle, items: getPlaylistDomItems() }); });
+      addItem(menu, 'تحديد مقاطع معينة في SDN...', 'مخصص', function () { sendAction({ action: 'playlist_select', url: ctx.fullUrl, title: plTitle, items: getPlaylistDomItems() }); });
     } else {
       addSec('اختر الجودة للتنزيل المباشر:');
       addItem(menu, 'أفضل جودة تلقائياً', 'Best', function () { sendAction({ action: 'download', url: ctx.singleUrl, quality: 'best', mode: 'single', title: title }); });

@@ -616,11 +616,16 @@ class YouTubeBrowserBridge:
         self.main_api = main_api
         _global_downloader_api = main_api
 
-    def download_url(self, url, quality="best", mode="single", force=False, title=None):
-        return self.main_api.quick_download_from_browser(url, quality, mode, force, title)
+    def download_url(self, url, quality="best", mode="single", force=False, title=None, playlist_items=None):
+        return self.main_api.quick_download_from_browser(url, quality, mode, force, title, playlist_items_data=playlist_items)
 
-    def send_to_main(self, url, auto_playlist_select=False):
-        return self.main_api.load_url_in_main(url, auto_playlist_select)
+    def send_to_main(self, url, auto_playlist_select=False, playlist_items=None, playlist_title=None):
+        return self.main_api.load_url_in_main(
+            url,
+            auto_playlist_select,
+            playlist_items_data=playlist_items,
+            playlist_title=playlist_title,
+        )
 
     def check_duplicate(self, url, title=None, target_type=None, is_playlist=False, total_count=None):
         return self.main_api.check_duplicate(url, title, target_type=target_type, is_playlist=is_playlist, total_count=total_count)
@@ -659,12 +664,15 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             params.mode = args[2] || 'single';
             params.force = args[3] ? '1' : '0';
             params.title = args[4] || '';
+            if (Array.isArray(args[5]) && args[5].length) params.items = args[5];
             params.cmd = 'download';
         } else if (funcName === 'cancel_download') {
             params.cmd = 'cancel';
         } else if (funcName === 'send_to_main') {
             params.url = args[0] || '';
             params.auto = args[1] ? '1' : '0';
+            if (Array.isArray(args[2]) && args[2].length) params.items = args[2];
+            if (args[3]) params.title = args[3];
             params.cmd = 'send_to_main';
         } else if (funcName === 'open_folder') {
             params.path = args[0] || '';
@@ -701,7 +709,9 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         //    placeholder below is replaced with _NATIVE_IPC_SECRET before injection.
         try {
             params.token = '__SDN_IPC_TOKEN__';
-            var qStr = Object.keys(params).map(function(k) {
+            var qStr = Object.keys(params).filter(function(k) {
+                return typeof params[k] !== 'object';
+            }).map(function(k) {
                 return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
             }).join('&');
             var ipcUrl = 'https://sdn.internal/action?' + qStr + '&_t=' + Date.now();
@@ -1197,7 +1207,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
     }
 
     function getPlaylistTitle() {
-        var el = document.querySelector('ytd-playlist-panel-renderer h3.title a, ytd-playlist-panel-renderer #header-description h3 a, ytd-playlist-panel-renderer h3.title yt-formatted-string, ytd-playlist-header-renderer h1 yt-formatted-string, ytd-playlist-header-renderer h1');
+        var el = document.querySelector('ytd-playlist-panel-renderer:not([hidden]) h3.title a, ytd-playlist-panel-renderer:not([hidden]) h3.title yt-formatted-string, ytd-playlist-panel-renderer:not([hidden]) h3.title, ytd-playlist-panel-renderer h3.title a, ytd-playlist-panel-renderer #header-description h3 a, ytd-playlist-panel-renderer #header-description h3, ytd-playlist-panel-renderer h3.title yt-formatted-string, ytd-playlist-header-renderer h1 yt-formatted-string, ytd-playlist-header-renderer h1');
         if (el && el.textContent) {
             var t = el.textContent.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
             t = t.split(/(?:التالي\s*:|Next\s*:|Up\s+next\s*:|الميكسات\s+عبارة\s+عن|Mixes\s+are\s+playlists)/i)[0].trim();
@@ -1213,13 +1223,49 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
         return '';
     }
 
-    function triggerDirectDownload(url, quality, mode, label, title) {
+    function getPlaylistDomItems() {
+        var items = [];
+        var seen = {};
+        try {
+            var nodes = document.querySelectorAll('ytd-playlist-panel-renderer:not([hidden]) ytd-playlist-panel-video-renderer');
+            if (!nodes || !nodes.length) {
+                nodes = document.querySelectorAll('ytd-playlist-panel-video-renderer, ytd-playlist-video-renderer');
+            }
+            for (var i = 0; i < nodes.length && items.length < 120; i++) {
+                var row = nodes[i];
+                var link = row.querySelector('a#wc-endpoint, a#video-title, a[href*="watch?v="]');
+                var href = link ? (link.getAttribute('href') || '') : '';
+                var m = href.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+                if (!m) continue;
+                var vid = m[1];
+                if (seen[vid]) continue;
+                seen[vid] = true;
+                var tEl = row.querySelector('#video-title, span#video-title, a#video-title');
+                var rawTitle = tEl ? ((tEl.getAttribute('title') || tEl.textContent || '').replace(/\s+/g, ' ').trim()) : '';
+                var dEl = row.querySelector('ytd-thumbnail-overlay-time-status-renderer #text, badge-shape .badge-shape-wiz__text, span.ytd-thumbnail-overlay-time-status-renderer');
+                var dur = dEl ? (dEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+                items.push({
+                    index: items.length + 1,
+                    id: vid,
+                    title: rawTitle || ('مقطع ' + (items.length + 1)),
+                    url: 'https://www.youtube.com/watch?v=' + vid,
+                    duration: dur,
+                    thumbnail: 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg',
+                    selected: true
+                });
+            }
+        } catch (e) {}
+        return items;
+    }
+
+    function triggerDirectDownload(url, quality, mode, label, title, domItems) {
         var effectiveTitle = title || (mode === 'playlist_all' ? getPlaylistTitle() : '') || getVideoTitle();
         var ctx = getMediaContext();
         var targetUrl = (mode === 'single' && ctx && ctx.singleUrl) ? ctx.singleUrl : url;
+        var itemsPayload = (mode === 'playlist_all') ? (Array.isArray(domItems) && domItems.length ? domItems : getPlaylistDomItems()) : null;
 
         // ALWAYS dispatch IPC FIRST so no DOM/CSP quirk can ever block a real download!
-        sdnCall('download_url', [targetUrl, quality, mode, false, effectiveTitle])
+        sdnCall('download_url', [targetUrl, quality, mode, false, effectiveTitle, itemsPayload])
             .catch(function(err) {
                 console.error('Download bridge error:', err);
             });
@@ -1305,14 +1351,14 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             var plTitle = getPlaylistTitle() || curTitle || 'قائمة تشغيل';
             addSectionHeader('قائمة التشغيل كاملة:');
             addItem('تحميل كامل القائمة فيديو', 'All Video', function() {
-                triggerDirectDownload(ctx.fullUrl, 'best', 'playlist_all', 'كامل قائمة التشغيل', plTitle);
+                triggerDirectDownload(ctx.fullUrl, 'best', 'playlist_all', 'كامل قائمة التشغيل', plTitle, getPlaylistDomItems());
             });
             addItem('تحميل كامل القائمة MP3', 'All MP3', function() {
-                triggerDirectDownload(ctx.fullUrl, 'mp3', 'playlist_all', 'كامل القائمة MP3', plTitle);
+                triggerDirectDownload(ctx.fullUrl, 'mp3', 'playlist_all', 'كامل القائمة MP3', plTitle, getPlaylistDomItems());
             });
             addItem('تحديد عناصر معينة مخصصة...', 'مخصص', function() {
                 showToast('📋 جاري فتح نافذة تحديد عناصر القائمة في SDN...', 'info');
-                sdnCall('send_to_main', [ctx.fullUrl, true]);
+                sdnCall('send_to_main', [ctx.fullUrl, true, getPlaylistDomItems(), plTitle]);
             });
         } else {
             addSectionHeader('اختر الجودة للتنزيل المباشر:');
@@ -2164,10 +2210,15 @@ try:
             dl_mode = str(params.get('mode') or 'single').strip()
             dl_force = str(params.get('force') or '0') in ('1', 'true', 'True')
             dl_title = str(params.get('title') or '').strip()
-            _log.info(f"Native IPC dispatching quick_download: url={dl_url}, quality={dl_quality}, mode={dl_mode}, title={dl_title}")
+            dl_items = params.get('items') if isinstance(params.get('items'), list) else None
+            _log.info(
+                f"Native IPC dispatching quick_download: url={dl_url}, quality={dl_quality}, "
+                f"mode={dl_mode}, title={dl_title}, dom_items={len(dl_items) if dl_items else 0}"
+            )
             threading.Thread(
                 target=api.quick_download_from_browser,
                 args=(dl_url, dl_quality, dl_mode, dl_force, dl_title),
+                kwargs={'playlist_items_data': dl_items},
                 daemon=True,
                 name="SDN-IPC-Download"
             ).start()
@@ -2177,10 +2228,16 @@ try:
         elif cmd == 'send_to_main':
             dl_url = str(params.get('url') or '').strip()
             auto_pl = str(params.get('auto') or '0') in ('1', 'true', 'True')
-            _log.info(f"Native IPC dispatching send_to_main: url={dl_url}, auto={auto_pl}")
+            dl_items = params.get('items') if isinstance(params.get('items'), list) else None
+            dl_title = str(params.get('title') or '').strip() or None
+            _log.info(
+                f"Native IPC dispatching send_to_main: url={dl_url}, auto={auto_pl}, "
+                f"dom_items={len(dl_items) if dl_items else 0}"
+            )
             threading.Thread(
                 target=api.load_url_in_main,
                 args=(dl_url, auto_pl),
+                kwargs={'playlist_items_data': dl_items, 'playlist_title': dl_title},
                 daemon=True,
                 name="SDN-IPC-SendMain"
             ).start()
@@ -2765,7 +2822,7 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
             content_length = int(self.headers.get('Content-Length', 0))
         except (TypeError, ValueError):
             content_length = 0
-        if content_length <= 0 or content_length > 65536:
+        if content_length <= 0 or content_length > 131072:
             return self._reject(413, "Invalid payload size")
 
         post_data = self.rfile.read(content_length)
@@ -2796,15 +2853,35 @@ class ExtensionHTTPHandler(BaseHTTPRequestHandler):
             url = str(payload.get('url') or '').strip()
             parsed = urllib.parse.urlsplit(url)
             if parsed.scheme in ('http', 'https') and parsed.netloc:
+                raw_items = payload.get('items') if isinstance(payload.get('items'), list) and payload.get('items') else None
                 if action == 'download':
                     quality = str(payload.get('quality') or 'best').strip()
                     mode = str(payload.get('mode') or 'single').strip()
                     force = bool(payload.get('force', False))
                     title = str(payload.get('title') or '').strip() or None
-                    res = api.quick_download_from_browser(url, quality=quality, mode=mode, force=force, title=title)
+                    if raw_items:
+                        res = api.quick_download_from_browser(
+                            url,
+                            quality=quality,
+                            mode=mode,
+                            force=force,
+                            title=title,
+                            playlist_items_data=raw_items,
+                        )
+                    else:
+                        res = api.quick_download_from_browser(url, quality=quality, mode=mode, force=force, title=title)
                     resp_body = {'status': 'ok', **(res if isinstance(res, dict) else {})}
                 elif action == 'playlist_select':
-                    api.load_url_in_main(url, auto_playlist_select=True)
+                    title = str(payload.get('title') or '').strip() or None
+                    if raw_items:
+                        api.load_url_in_main(
+                            url,
+                            auto_playlist_select=True,
+                            playlist_items_data=raw_items,
+                            playlist_title=title,
+                        )
+                    else:
+                        api.load_url_in_main(url, auto_playlist_select=True)
                     resp_body = {'status': 'ok', 'mode': 'playlist_select'}
                 else:
                     api.handle_extension_url(url)
@@ -2959,6 +3036,7 @@ class DownloaderBridgeAPI:
         self._tray_lock = threading.Lock()
         self._restore_event_handle = None
         self._restore_event_stop = threading.Event()
+        self._browser_playlist_cache = {}
         self.downloader = None
         self.latest_update_info = None
         self._startup_time = time.time()
@@ -5538,8 +5616,109 @@ class DownloaderBridgeAPI:
             finally:
                 shutil.rmtree(tmp_profile, ignore_errors=True)
 
+    @staticmethod
+    def _sanitize_browser_playlist_items(raw_items):
+        """Normalize and validate playlist items captured from the live YouTube browser DOM."""
+        if not isinstance(raw_items, list):
+            return []
+        cleaned = []
+        seen_urls = set()
+        for pos, item in enumerate(raw_items[:200], 1):
+            if not isinstance(item, dict):
+                continue
+            item_url = str(item.get('url') or '').strip()
+            item_id = str(item.get('id') or '').strip()
+            if not item_url and item_id and re.match(r'^[a-zA-Z0-9_-]{11}$', item_id):
+                item_url = f"https://www.youtube.com/watch?v={item_id}"
+            if not item_url.startswith(('http://', 'https://')):
+                continue
+            if item_url in seen_urls:
+                continue
+            seen_urls.add(item_url)
+            title = str(item.get('title') or '').strip()[:240] or f"مقطع {len(cleaned) + 1}"
+            duration = str(item.get('duration') or '').strip()[:32]
+            thumb = str(item.get('thumbnail') or '').strip()
+            if not thumb and item_id:
+                thumb = f"https://i.ytimg.com/vi/{item_id}/hqdefault.jpg"
+            cleaned.append({
+                'index': len(cleaned) + 1,
+                'id': item_id,
+                'title': title,
+                'url': item_url,
+                'duration': duration,
+                'thumbnail': thumb,
+                'selected': True,
+            })
+        return cleaned
+
+    def _cache_browser_playlist(self, url, items, title=None):
+        sanitized = self._sanitize_browser_playlist_items(items)
+        if len(sanitized) < 2:
+            return sanitized
+        cache = getattr(self, '_browser_playlist_cache', None)
+        if cache is None:
+            cache = {}
+            self._browser_playlist_cache = cache
+        entry = {
+            'items': sanitized,
+            'title': _clean_playlist_title(title or 'قائمة تشغيل', max_len=60) if title else '',
+            'ts': time.time(),
+        }
+        norm_key = str(url or '').strip()
+        if norm_key:
+            cache[norm_key] = entry
+        try:
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(norm_key).query)
+            lid = (qs.get('list') or [''])[0].strip()
+            if lid:
+                cache[f"list:{lid}"] = entry
+        except Exception:
+            pass
+        return sanitized
+
+    def _lookup_browser_playlist(self, url):
+        cache = getattr(self, '_browser_playlist_cache', None) or {}
+        if not cache:
+            return None
+        now = time.time()
+        candidates = [str(url or '').strip()]
+        try:
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(candidates[0]).query)
+            lid = (qs.get('list') or [''])[0].strip()
+            if lid:
+                candidates.append(f"list:{lid}")
+        except Exception:
+            pass
+        for key in candidates:
+            entry = cache.get(key)
+            if entry and (now - float(entry.get('ts') or 0)) <= 180.0 and len(entry.get('items') or []) >= 2:
+                return entry
+        return None
+
     def fetch_info(self, url, browser_cookies='none', proxy=None):
         try:
+            cached_pl = self._lookup_browser_playlist(url)
+            if cached_pl:
+                from downloader import build_download_options, clean_url
+                items = list(cached_pl['items'])
+                video_options, audio_options = build_download_options()
+                pl_title = cached_pl.get('title') or f"قائمة تشغيل ({len(items)} مقطع)"
+                _log.info(f"Serving {len(items)} live browser playlist items immediately for: {pl_title}")
+                return {
+                    'data': {
+                        'is_playlist': True,
+                        'title': pl_title,
+                        'uploader': 'YouTube',
+                        'thumbnail': items[0].get('thumbnail', '') if items else '',
+                        'entry_count': len(items),
+                        'items': items,
+                        'video_options': video_options,
+                        'audio_options': audio_options,
+                        'cleaned_url': clean_url(url, keep_mix_playlist=True),
+                    },
+                    'error': None,
+                }
+
             self._ensure_downloader()
             
             clean_proxy = (proxy or '').strip() or None
@@ -6476,7 +6655,7 @@ class DownloaderBridgeAPI:
             except Exception as e:
                 _log.debug(f"Could not notify browser toast: {e}")
 
-    def quick_download_from_browser(self, url, quality="best", mode="single", force=False, title=None):
+    def quick_download_from_browser(self, url, quality="best", mode="single", force=False, title=None, playlist_items_data=None):
         """Called from the in-app YouTube Browser to download directly in background without switching windows."""
         now = time.time()
         if hasattr(self, '_last_quick_download_time') and (now - self._last_quick_download_time < 0.8):
@@ -6485,10 +6664,13 @@ class DownloaderBridgeAPI:
         self._last_quick_download_time = now
         self._cancel_requested = False
 
-        _log.info(f"Direct browser quick download: {url} (quality: {quality}, mode: {mode}, force: {force})")
+        _log.info(
+            f"Direct browser quick download: {url} (quality: {quality}, mode: {mode}, "
+            f"force: {force}, dom_items: {len(playlist_items_data) if isinstance(playlist_items_data, list) else 0})"
+        )
 
         if mode == "playlist_select":
-            self.load_url_in_main(url, auto_playlist_select=True)
+            self.load_url_in_main(url, auto_playlist_select=True, playlist_items_data=playlist_items_data, playlist_title=title)
             return {'success': True, 'mode': 'playlist_select'}
 
         # Guard against concurrent download conflicts across main & browser flows
@@ -6573,6 +6755,11 @@ class DownloaderBridgeAPI:
 
             option['is_playlist'] = True
             option['playlist_mode'] = 'all'
+            sanitized_dom_items = self._cache_browser_playlist(url, playlist_items_data, title=title)
+            if sanitized_dom_items and len(sanitized_dom_items) >= 2:
+                option['playlist_item_details'] = sanitized_dom_items
+                option['playlist_count'] = len(sanitized_dom_items)
+                _log.info(f"Attached {len(sanitized_dom_items)} exact browser DOM playlist items for direct download")
             clean_display_pl = _clean_playlist_title(title or 'قائمة تشغيل', max_len=48)
             option['playlist_title'] = clean_display_pl
             option['media_title'] = clean_display_pl
@@ -6950,8 +7137,10 @@ class DownloaderBridgeAPI:
             direct_thread.start()
         return {'success': True}
 
-    def load_url_in_main(self, url, auto_playlist_select=False):
+    def load_url_in_main(self, url, auto_playlist_select=False, playlist_items_data=None, playlist_title=None):
         """Send URL to main window input bar, restore/unhide, bring to foreground, and fetch info."""
+        if playlist_items_data:
+            self._cache_browser_playlist(url, playlist_items_data, title=playlist_title)
         if self._window:
             self.restore_from_tray()
             import json
@@ -7142,11 +7331,15 @@ class DownloaderBridgeAPI:
                 downloaded_files = []
                 last_result = {}
 
+                all_item_details = list(option.get('playlist_item_details') or [])
                 if video_indices:
+                    v_set = set(video_indices)
                     v_opt = dict(option)
                     v_opt['type'] = 'video'
                     v_opt['playlist_items'] = video_indices
                     v_opt['playlist_count'] = len(video_indices)
+                    if all_item_details:
+                        v_opt['playlist_item_details'] = [d for d in all_item_details if isinstance(d, dict) and d.get('index') in v_set]
                     v_opt['mixed_playlist'] = False
                     status_callback(f"🎬 جاري تنزيل {len(video_indices)} مقطع فيديو محدد من القائمة...")
                     res_v = self.downloader.download(
@@ -7160,6 +7353,7 @@ class DownloaderBridgeAPI:
                     last_result = res_v
 
                 if audio_indices:
+                    a_set = set(audio_indices)
                     a_opt = dict(option)
                     a_opt['type'] = 'audio'
                     a_opt['ext'] = 'mp3'
@@ -7168,6 +7362,8 @@ class DownloaderBridgeAPI:
                     a_opt['label'] = 'صوت MP3'
                     a_opt['playlist_items'] = audio_indices
                     a_opt['playlist_count'] = len(audio_indices)
+                    if all_item_details:
+                        a_opt['playlist_item_details'] = [d for d in all_item_details if isinstance(d, dict) and d.get('index') in a_set]
                     a_opt['mixed_playlist'] = False
                     status_callback(f"🎵 جاري تنزيل {len(audio_indices)} مقطع صوتي MP3 محدد من القائمة...")
                     res_a = self.downloader.download(

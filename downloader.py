@@ -465,7 +465,7 @@ def extract_youtube_mix(
     playlist_id: str,
     proxy: str | None = None,
 ) -> list[dict[str, Any]] | None:
-    """Extract tracks from YouTube mixes (RD...), radios, and playlist panels via Innertube next endpoint."""
+    """Extract tracks from YouTube mixes (RD/RDMM/RDAMVM...), radios, and playlist panels via Innertube next endpoint."""
     v_id = (video_id or "").strip()
     p_id = (playlist_id or "").strip()
     if not v_id and p_id:
@@ -473,43 +473,21 @@ def extract_youtube_mix(
     if not v_id and not p_id:
         return None
 
-    api_url = "https://www.youtube.com/youtubei/v1/next"
-    payload: dict[str, Any] = {
-        "context": {
-            "client": {
-                "clientName": "WEB",
-                "clientVersion": "2.20260301.00.00",
-                "hl": "ar",
-                "gl": "US",
-            }
-        },
-    }
-    if v_id:
-        payload["videoId"] = v_id
+    # Personalized mixes like RDMM<vid> / RDAMVM<vid> / RDEM... often return empty
+    # to unauthenticated Innertube calls. Try the exact playlist_id first, then
+    # fall back to the public Radio Mix `RD<video_id>` seeded by the same video.
+    candidate_pids: list[str] = []
     if p_id:
-        payload["playlistId"] = p_id
+        candidate_pids.append(p_id)
+    if v_id:
+        upper_pid = p_id.upper()
+        public_rd = f"RD{v_id}"
+        if upper_pid.startswith(("RDMM", "RDAMVM", "RDEM", "RDQM", "RDCM")) and public_rd not in candidate_pids:
+            candidate_pids.append(public_rd)
+        elif not p_id:
+            candidate_pids.append(public_rd)
 
-    req = urllib.request.Request(
-        api_url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/122.0.0.0 Safari/537.36"
-            ),
-        },
-    )
-
-    try:
-        opener = urllib.request.build_opener()
-        if proxy and proxy.strip():
-            opener.add_handler(urllib.request.ProxyHandler({"http": proxy.strip(), "https": proxy.strip()}))
-        with opener.open(req, timeout=12) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except Exception:
-        return None
+    api_url = "https://www.youtube.com/youtubei/v1/next"
 
     def find_all(obj: Any, key: str) -> list[Any]:
         results: list[Any] = []
@@ -523,43 +501,87 @@ def extract_youtube_mix(
                 results.extend(find_all(it, key))
         return results
 
-    panels = find_all(data, "playlistPanelVideoRenderer")
-    if not panels:
-        return None
+    def _query_innertube(target_pid: str) -> list[dict[str, Any]] | None:
+        payload: dict[str, Any] = {
+            "context": {
+                "client": {
+                    "clientName": "WEB",
+                    "clientVersion": "2.20260301.00.00",
+                    "hl": "ar",
+                    "gl": "US",
+                }
+            },
+        }
+        if v_id:
+            payload["videoId"] = v_id
+        if target_pid:
+            payload["playlistId"] = target_pid
 
-    items: list[dict[str, Any]] = []
-    seen_ids: set[str] = set()
-    for idx, p in enumerate(panels, 1):
-        vid = p.get("videoId") or ""
-        if not vid or vid in seen_ids:
-            continue
-        seen_ids.add(vid)
-
-        title = p.get("title", {}).get("simpleText")
-        if not title:
-            runs = p.get("title", {}).get("runs") or []
-            title = "".join(r.get("text", "") for r in runs) or f"مقطع {idx}"
-
-        length = p.get("lengthText", {}).get("simpleText")
-        if not length:
-            runs = p.get("lengthText", {}).get("runs") or []
-            length = "".join(r.get("text", "") for r in runs) or ""
-
-        thumbs = p.get("thumbnail", {}).get("thumbnails") or []
-        thumb_url = thumbs[-1].get("url") if thumbs else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-
-        items.append(
-            {
-                "index": len(items) + 1,
-                "title": title,
-                "url": f"https://www.youtube.com/watch?v={vid}",
-                "duration": length,
-                "thumbnail": thumb_url,
-                "selected": True,
-            }
+        req = urllib.request.Request(
+            api_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/122.0.0.0 Safari/537.36"
+                ),
+            },
         )
 
-    return items if items else None
+        try:
+            opener = urllib.request.build_opener()
+            if proxy and proxy.strip():
+                opener.add_handler(urllib.request.ProxyHandler({"http": proxy.strip(), "https": proxy.strip()}))
+            with opener.open(req, timeout=12) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            return None
+
+        panels = find_all(data, "playlistPanelVideoRenderer")
+        if not panels:
+            return None
+
+        items: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for idx, p in enumerate(panels, 1):
+            vid = p.get("videoId") or ""
+            if not vid or vid in seen_ids:
+                continue
+            seen_ids.add(vid)
+
+            title = p.get("title", {}).get("simpleText")
+            if not title:
+                runs = p.get("title", {}).get("runs") or []
+                title = "".join(r.get("text", "") for r in runs) or f"مقطع {idx}"
+
+            length = p.get("lengthText", {}).get("simpleText")
+            if not length:
+                runs = p.get("lengthText", {}).get("runs") or []
+                length = "".join(r.get("text", "") for r in runs) or ""
+
+            thumbs = p.get("thumbnail", {}).get("thumbnails") or []
+            thumb_url = thumbs[-1].get("url") if thumbs else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+
+            items.append(
+                {
+                    "index": len(items) + 1,
+                    "title": title,
+                    "url": f"https://www.youtube.com/watch?v={vid}",
+                    "duration": length,
+                    "thumbnail": thumb_url,
+                    "selected": True,
+                }
+            )
+        return items if items else None
+
+    for cand_pid in candidate_pids:
+        found = _query_innertube(cand_pid)
+        if found and len(found) >= 2:
+            return found
+
+    return None
 
 
 def _find_youtube_video_fallback(url: str) -> str | None:
@@ -3595,78 +3617,160 @@ class MediaDownloader:
                 status_callback=status_callback,
             )
 
-        # Fast Parallel Playlist Accelerator: flat-enumerate & download up to 4 items concurrently
+        # Fast Parallel Playlist Accelerator: enumerate & download items concurrently
+        # Also resolves explicit browser DOM items (for personalized RDMM Mixes / private
+        # playlists) and Innertube Mix fallback whenever yt-dlp cannot view the list.
         parallel_used = False
         info: Any = None
         is_real_ytdlp = getattr(yt_dlp.YoutubeDL, "__module__", "").startswith("yt_dlp")
-        if (
+
+        def _extract_yt_vid(raw_u: str) -> str:
+            try:
+                pu = urllib.parse.urlsplit(raw_u)
+                q = urllib.parse.parse_qs(pu.query)
+                vid_q = (q.get("v") or [""])[0].strip()
+                if vid_q:
+                    return vid_q
+                if (pu.hostname or "").lower().endswith("youtu.be"):
+                    return pu.path.strip("/").split("/", 1)[0]
+                if "/shorts/" in pu.path:
+                    return pu.path.split("/shorts/", 1)[1].split("/", 1)[0]
+            except Exception:
+                pass
+            return ""
+
+        explicit_flat_entries: list[tuple[int, str, str, str]] = []
+        raw_explicit_details = option.get("playlist_item_details")
+        if is_playlist and isinstance(raw_explicit_details, list) and raw_explicit_details:
+            selected_set = set(selected_indices) if selected_indices else None
+            seen_exp_urls: set[str] = set()
+            for pos_i, det in enumerate(raw_explicit_details, 1):
+                if not isinstance(det, dict):
+                    continue
+                det_url = str(det.get("url") or det.get("webpage_url") or "").strip()
+                det_id = str(det.get("id") or "").strip() or _extract_yt_vid(det_url)
+                if not det_url and det_id:
+                    det_url = f"https://www.youtube.com/watch?v={det_id}"
+                if not det_url.startswith(("http://", "https://")):
+                    continue
+                try:
+                    det_idx = int(det.get("index") or pos_i)
+                except (TypeError, ValueError):
+                    det_idx = pos_i
+                if selected_set is not None and det_idx not in selected_set:
+                    continue
+                if det_url in seen_exp_urls:
+                    continue
+                seen_exp_urls.add(det_url)
+                det_title = str(det.get("title") or "").strip()
+                explicit_flat_entries.append((det_idx, det_url, det_id, det_title))
+
+        parsed_active = urllib.parse.urlsplit(active_url)
+        active_qs = urllib.parse.parse_qs(parsed_active.query)
+        active_list_id = (active_qs.get("list") or [""])[0].strip()
+        active_vid = (active_qs.get("v") or [""])[0].strip() or extract_video_id_from_mix(active_list_id) or ""
+        is_personalized_mix = active_list_id.upper().startswith(("RDMM", "RDAMVM", "RDEM", "RDQM", "RDCM"))
+
+        can_run_item_loop = (
             is_playlist
-            and turbo_active
             and not option.get("disable_parallel_playlist")
-            and (is_real_ytdlp or option.get("_force_parallel_for_test"))
-        ):
+            and (
+                (turbo_active and (is_real_ytdlp or option.get("_force_parallel_for_test")))
+                or bool(explicit_flat_entries)
+                or (is_personalized_mix and is_real_ytdlp)
+            )
+        )
+        if can_run_item_loop:
             try:
-                p_workers = int(option.get("parallel_playlist_workers") or 4)
+                p_workers = int(option.get("parallel_playlist_workers") or (4 if turbo_active else 1))
             except (TypeError, ValueError):
-                p_workers = 4
-            p_workers = max(2, min(6, p_workers))
+                p_workers = 4 if turbo_active else 1
+            p_workers = max(1, min(6, p_workers))
 
-            flat_opts = _common_ydl_options(option.get("proxy"))
-            flat_opts.update({
-                "extract_flat": "in_playlist",
-                "skip_download": True,
-                "ignoreerrors": True,
-                "noplaylist": False,
-                "quiet": True,
-                "no_warnings": True,
-                "logger": ydl_logger,
-            })
-            if ydl_options.get("playlist_items"):
-                flat_opts["playlist_items"] = ydl_options["playlist_items"]
-            elif ydl_options.get("playlistend"):
-                flat_opts["playlistend"] = ydl_options["playlistend"]
-            if ydl_options.get("cookiefile"):
-                flat_opts["cookiefile"] = ydl_options["cookiefile"]
-            elif ydl_options.get("cookiesfrombrowser"):
-                flat_opts["cookiesfrombrowser"] = ydl_options["cookiesfrombrowser"]
-            if ydl_options.get("http_headers"):
-                flat_opts["http_headers"] = dict(ydl_options["http_headers"])
+            flat_entries: list[tuple[int, str, str, str]] = list(explicit_flat_entries)
 
-            flat_entries: list[tuple[int, str, str, str]] = []
-            try:
-                with yt_dlp.YoutubeDL(flat_opts) as ydl_flat:
-                    flat_info = ydl_flat.extract_info(active_url, download=False)
-                raw_entries = list((flat_info or {}).get("entries") or []) if isinstance(flat_info, dict) else []
-                for idx_pos, ent in enumerate(raw_entries):
-                    if self._cancel_event.is_set():
-                        raise DownloadCancelled("Download cancelled by user")
-                    if not isinstance(ent, dict):
-                        continue
-                    ent_id = str(ent.get("id") or "").strip()
-                    ent_title = str(ent.get("title") or "").strip()
-                    raw_u = str(ent.get("webpage_url") or ent.get("url") or "").strip()
-                    if raw_u.startswith(("http://", "https://")):
-                        ent_url = raw_u
-                    elif ent_id and _is_youtube_url(active_url):
-                        ent_url = f"https://www.youtube.com/watch?v={ent_id}"
-                    else:
-                        continue
-                    if selected_indices and len(selected_indices) == len(raw_entries):
-                        orig_idx = selected_indices[idx_pos]
-                    else:
-                        try:
-                            orig_idx = int(ent.get("playlist_index") or (idx_pos + 1))
-                        except (TypeError, ValueError):
-                            orig_idx = idx_pos + 1
-                    flat_entries.append((orig_idx, ent_url, ent_id, ent_title))
-            except DownloadCancelled:
-                _cleanup_partial_files()
-                raise
-            except Exception as _flat_ex:
-                _log.debug(f"Parallel playlist flat-extract fallback to sequential: {_flat_ex}")
-                flat_entries = []
+            if not flat_entries:
+                flat_opts = _common_ydl_options(option.get("proxy"))
+                flat_opts.update({
+                    "extract_flat": "in_playlist",
+                    "skip_download": True,
+                    "ignoreerrors": True,
+                    "noplaylist": False,
+                    "quiet": True,
+                    "no_warnings": True,
+                    "logger": ydl_logger,
+                })
+                if ydl_options.get("playlist_items"):
+                    flat_opts["playlist_items"] = ydl_options["playlist_items"]
+                elif ydl_options.get("playlistend"):
+                    flat_opts["playlistend"] = ydl_options["playlistend"]
+                if ydl_options.get("cookiefile"):
+                    flat_opts["cookiefile"] = ydl_options["cookiefile"]
+                elif ydl_options.get("cookiesfrombrowser"):
+                    flat_opts["cookiesfrombrowser"] = ydl_options["cookiesfrombrowser"]
+                if ydl_options.get("http_headers"):
+                    flat_opts["http_headers"] = dict(ydl_options["http_headers"])
 
-            if len(flat_entries) >= 2:
+                try:
+                    with yt_dlp.YoutubeDL(flat_opts) as ydl_flat:
+                        flat_info = ydl_flat.extract_info(active_url, download=False)
+                    raw_entries = list((flat_info or {}).get("entries") or []) if isinstance(flat_info, dict) else []
+                    for idx_pos, ent in enumerate(raw_entries):
+                        if self._cancel_event.is_set():
+                            raise DownloadCancelled("Download cancelled by user")
+                        if not isinstance(ent, dict):
+                            continue
+                        ent_id = str(ent.get("id") or "").strip()
+                        ent_title = str(ent.get("title") or "").strip()
+                        raw_u = str(ent.get("webpage_url") or ent.get("url") or "").strip()
+                        if raw_u.startswith(("http://", "https://")):
+                            ent_url = raw_u
+                        elif ent_id and _is_youtube_url(active_url):
+                            ent_url = f"https://www.youtube.com/watch?v={ent_id}"
+                        else:
+                            continue
+                        if selected_indices and len(selected_indices) == len(raw_entries):
+                            orig_idx = selected_indices[idx_pos]
+                        else:
+                            try:
+                                orig_idx = int(ent.get("playlist_index") or (idx_pos + 1))
+                            except (TypeError, ValueError):
+                                orig_idx = idx_pos + 1
+                        flat_entries.append((orig_idx, ent_url, ent_id, ent_title))
+                except DownloadCancelled:
+                    _cleanup_partial_files()
+                    raise
+                except Exception as _flat_ex:
+                    _log.debug(f"Parallel playlist flat-extract fallback to sequential: {_flat_ex}")
+                    flat_entries = []
+
+                # If yt-dlp returned < 2 entries for a YouTube Mix/Radio (e.g. RDMM My Mix),
+                # resolve the full Mix via Innertube before falling back to single-video download!
+                if len(flat_entries) < 2 and active_list_id and _is_youtube_url(active_url):
+                    try:
+                        mix_items = extract_youtube_mix(active_vid, active_list_id, proxy=option.get("proxy"))
+                        if mix_items and len(mix_items) >= 2:
+                            limit_n = int(ydl_options.get("playlistend") or 0)
+                            if limit_n > 0:
+                                mix_items = mix_items[:limit_n]
+                            sel_set = set(selected_indices) if selected_indices else None
+                            resolved_mix: list[tuple[int, str, str, str]] = []
+                            for m_pos, m_item in enumerate(mix_items, 1):
+                                m_idx = int(m_item.get("index") or m_pos)
+                                if sel_set is not None and m_idx not in sel_set:
+                                    continue
+                                m_url = str(m_item.get("url") or "").strip()
+                                m_id = _extract_yt_vid(m_url)
+                                m_title = str(m_item.get("title") or "").strip()
+                                if m_url:
+                                    resolved_mix.append((m_idx, m_url, m_id, m_title))
+                            if resolved_mix:
+                                _log.info(f"Resolved {len(resolved_mix)} YouTube Mix items via Innertube fallback for list={active_list_id}")
+                                flat_entries = resolved_mix
+                    except Exception as _mix_ex:
+                        _log.debug(f"Innertube Mix fallback note: {_mix_ex}")
+
+            if len(flat_entries) >= 2 or (bool(explicit_flat_entries) and len(flat_entries) >= 1):
                 parallel_used = True
                 total_pl_items = len(flat_entries)
                 cur_pl_total[0] = total_pl_items
