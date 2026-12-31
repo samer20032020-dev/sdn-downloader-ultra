@@ -3754,6 +3754,277 @@ body.light-theme .mixtape-row.selected { background: #EFF6FF; border-color: rgba
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ── Audio Duplicate Finder & Cleaner Modal ── */
+.dup-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  color: #FBBF24;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+body.light-theme .dup-count-pill {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.30);
+  color: #B45309;
+}
+.dup-modal-box {
+  max-width: 620px;
+  width: 95%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dup-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 0.77rem;
+  color: var(--text-sub);
+}
+body.light-theme .dup-summary-bar {
+  background: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+.dup-summary-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.dup-stat-chip {
+  font-family: 'Outfit', 'Tajawal', sans-serif;
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(59, 130, 246, 0.11);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  color: #93C5FD;
+  font-variant-numeric: tabular-nums;
+}
+.dup-stat-chip.warn {
+  background: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.26);
+  color: #FCD34D;
+}
+body.light-theme .dup-stat-chip { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+body.light-theme .dup-stat-chip.warn { background: #FFFBEB; border-color: #FDE68A; color: #B45309; }
+.dup-list-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 46vh;
+  padding-left: 2px;
+}
+.dup-group-card {
+  border-radius: 13px;
+  background: rgba(15, 21, 34, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  overflow: hidden;
+}
+body.light-theme .dup-group-card {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.09);
+}
+.dup-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+}
+body.light-theme .dup-group-head {
+  background: #F8FAFC;
+  border-bottom-color: rgba(15, 23, 42, 0.07);
+}
+.dup-group-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-main);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dup-reason-pill {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+.dup-reason-pill.exact {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #34D399;
+}
+.dup-reason-pill.source_id {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.28);
+  color: #60A5FA;
+}
+.dup-reason-pill.title {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #FBBF24;
+}
+body.light-theme .dup-reason-pill.exact { color: #047857; }
+body.light-theme .dup-reason-pill.source_id { color: #1D4ED8; }
+body.light-theme .dup-reason-pill.title { color: #B45309; }
+.dup-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+  transition: background 0.14s ease;
+}
+.dup-item-row:last-child { border-bottom: none; }
+.dup-item-row.is-selected { background: rgba(239, 68, 68, 0.075); }
+.dup-item-row.is-original { background: rgba(16, 185, 129, 0.035); }
+body.light-theme .dup-item-row.is-selected { background: #FEF2F2; }
+body.light-theme .dup-item-row.is-original { background: #F0FDF4; }
+.dup-item-chk {
+  width: 16px;
+  height: 16px;
+  accent-color: #EF4444;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dup-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dup-item-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dup-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  color: var(--text-sub);
+}
+.dup-role-tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+.dup-role-tag.keep {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34D399;
+}
+.dup-role-tag.extra {
+  background: rgba(245, 158, 11, 0.14);
+  color: #FBBF24;
+}
+body.light-theme .dup-role-tag.keep { color: #047857; }
+body.light-theme .dup-role-tag.extra { color: #B45309; }
+.dup-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.dup-mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.dup-mini-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-main); }
+.dup-mini-btn.danger:hover { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.36); color: #F87171; }
+body.light-theme .dup-mini-btn:hover { background: rgba(15, 23, 42, 0.06); }
+.dup-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-sub);
+}
+.dup-empty-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #34D399;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+.dup-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.dup-danger-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: filter 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+.dup-danger-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.dup-danger-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .mixtape-fade-pills {
   display: inline-flex;
   gap: 4px;
@@ -4961,7 +5232,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.167</span>
+          <span id="updateHeaderTxt">v1.0.168</span>
         </button>
       </div>
     </header>
@@ -5377,7 +5648,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث AuraMedia</div>
-                      <div class="row-desc" id="settingsVersionTxt">AuraMedia v1.0.167</div>
+                      <div class="row-desc" id="settingsVersionTxt">AuraMedia v1.0.168</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5636,6 +5907,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 </button>
                 <button type="button" class="pl-ghost-btn" onclick="openLyricRadarModal()" title="ابحث بسطر من أغنية ونزّلها مع كلماتها"><i class="fas fa-microphone-lines"></i><span>بالكلمات</span></button>
                 <button type="button" class="pl-ghost-btn" onclick="openMixtapeModal()" title="دمج أغانيك بانتقالات DJ ناعمة في ملف واحد للسيارة"><i class="fas fa-compact-disc"></i><span>ميكس DJ</span></button>
+                <button id="findDuplicatesBtn" type="button" class="pl-ghost-btn" onclick="openDuplicatesModal()" title="كشف الأغاني المكررة ومراجعتها أو حذفها"><i class="fas fa-clone"></i><span>المكرر</span><span id="dupCountPill" class="dup-count-pill" style="display:none;">0</span></button>
                 <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة</span></button>
                 <button id="scanMusicBtn" type="button" class="pl-ghost-btn icon-only" onclick="onScanMusicFolder()" title="تحديث مجلد الصوتيات" aria-label="تحديث"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i></button>
                 <button type="button" class="pl-ghost-btn icon-only danger" onclick="onClearAllMusic()" title="حذف القائمة (دون حذف الملفات)" aria-label="حذف القائمة"><i class="fas fa-trash-alt"></i></button>
@@ -5758,6 +6030,41 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <button type="button" id="mixtapeBuildBtn" class="radar-act-btn primary" style="height:38px; padding:0 18px;" onclick="runBuildMixtape()">
         <i class="fas fa-sliders"></i><span>دمج وإنشاء الميكس (MP3)</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- Audio Duplicate Finder & Cleaner Modal -->
+<div class="modal-overlay" id="duplicatesModal" onclick="if(event.target===this)closeDuplicatesModal()">
+  <div class="modal-box dup-modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title">
+        <span class="modal-head-ico"><i class="fas fa-clone"></i></span>
+        <span>كشف وإدارة الأغاني المكررة</span>
+      </div>
+      <button type="button" class="drawer-close-btn" onclick="closeDuplicatesModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <div class="dup-summary-bar" id="dupSummaryBar">
+      <div class="dup-summary-stats" id="dupSummaryStats">جاري فحص المكتبة الصوتية...</div>
+      <div style="display:flex; gap:6px;" id="dupSelectControls">
+        <button type="button" class="radar-act-btn" style="height:26px; padding:0 9px; font-size:0.71rem;" onclick="selectDuplicateStrategy('auto')">تحديد المكرر تلقائياً</button>
+        <button type="button" class="radar-act-btn" style="height:26px; padding:0 9px; font-size:0.71rem;" onclick="selectDuplicateStrategy('none')">إلغاء التحديد</button>
+      </div>
+    </div>
+
+    <div id="duplicatesList" class="dup-list-box"></div>
+
+    <div class="dup-footer-bar" id="dupFooterBar">
+      <button type="button" class="radar-act-btn" style="height:38px; padding:0 14px;" onclick="closeDuplicatesModal()">إغلاق</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" id="dupActionBtns">
+        <button type="button" id="dupRemoveListBtn" class="radar-act-btn" style="height:38px; padding:0 14px;" onclick="runDeleteSelectedDuplicates('list')">
+          <i class="fas fa-list-check"></i><span>إزالة من القائمة فقط</span>
+        </button>
+        <button type="button" id="dupDeleteDiskBtn" class="dup-danger-btn" onclick="runDeleteSelectedDuplicates('disk')">
+          <i class="fas fa-trash-can"></i><span id="dupDeleteDiskTxt">حذف المحدد من الجهاز (0)</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -7245,6 +7552,7 @@ function renderPlaylistUI() {
   const emptyEl = document.getElementById('emptyMusicPlaylist');
   if (!container) return;
   if (countEl) countEl.innerText = gPlaylist.length;
+  updateDuplicateBadgeCount();
   // Sync gCurrentTrackIndex if audio is playing and index drifted during background refresh
   if ((gCurrentTrackIndex < 0 || gCurrentTrackIndex >= gPlaylist.length) && gAudio?.getAttribute('src') && gPlaylist.length > 0) {
     const activeSrc = gAudio.getAttribute('src') || '';
@@ -9457,7 +9765,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.167';
+let CURRENT_VERSION = '1.0.168';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -10001,12 +10309,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (document.getElementById('lyricRadarModal')?.classList.contains('active')) {
         closeLyricRadarModal();
       }
+      if (document.getElementById('duplicatesModal')?.classList.contains('active')) {
+        closeDuplicatesModal();
+      }
       const resumeModal = document.getElementById('resumePlaylistModal');
       if (resumeModal && (resumeModal.classList.contains('active') || resumeModal.style.display === 'flex')) {
         closeResumePlaylistModal();
       }
       document.querySelectorAll('.modal-overlay.active, .folder-modal-overlay.active').forEach(m => {
-        if (m.id !== 'deleteTrackModal' && m.id !== 'resumePlaylistModal' && m.id !== 'airbeamModal' && m.id !== 'lyricRadarModal') {
+        if (m.id !== 'deleteTrackModal' && m.id !== 'resumePlaylistModal' && m.id !== 'airbeamModal' && m.id !== 'lyricRadarModal' && m.id !== 'duplicatesModal') {
           m.classList.remove('active');
         }
       });
@@ -11597,6 +11908,408 @@ async function runBuildMixtape() {
   }
 }
 window.runBuildMixtape = runBuildMixtape;
+
+/* ── Audio Duplicate Finder & Cleaner Modal ── */
+let gDupGroups = [];
+let gDupBusy = false;
+
+function normalizeDupTitleClient(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/\.(?:mp3|m4a|aac|flac|ogg|wav|opus|wma)$/i, '');
+  s = s.replace(/\[[^\]]{1,40}\]/g, ' ');
+  s = s.replace(/(?:\s*\(\s*\d{1,3}\s*\)|\s*[-–—]\s*(?:copy|نسخة)(?:\s*\d+)?|\s+copy(?:\s*\d+)?)+$/i, '');
+  s = s.replace(/^\s*\d{1,3}\s*[-–—.)]\s*/, '');
+  s = s.replace(/\b(?:320k|256k|192k|128k|mp3|hq|hd|official\s+audio|official\s+video|lyrics|audio)\b/gi, ' ');
+  s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640]/g, '');
+  s = s.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  s = s.toLowerCase().replace(/[^\w\u0600-\u06FF]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function extractDupSourceIdClient(raw) {
+  const txt = String(raw || '');
+  const mYt = txt.match(/\[([A-Za-z0-9_-]{11})\]/);
+  if (mYt && !/^\d{8}-\d{2}$/.test(mYt[1])) return 'id:' + mYt[1];
+  const mNum = txt.match(/\[(\d{15,22})\]/);
+  if (mNum) return 'id:' + mNum[1];
+  return '';
+}
+
+function detectDuplicatesClientSide(tracks) {
+  const list = Array.isArray(tracks) ? tracks : [];
+  if (list.length < 2) return { ok: true, groups: [], total_groups: 0, total_duplicates: 0, reclaimable_bytes: 0 };
+  const map = new Map();
+  list.forEach(t => {
+    if (!t) return;
+    const sid = extractDupSourceIdClient(t.title) || extractDupSourceIdClient(t.filepath);
+    const nTitle = normalizeDupTitleClient(t.title || '');
+    const key = sid || (nTitle.length >= 3 ? 't:' + nTitle : '');
+    if (!key) return;
+    if (!map.has(key)) map.set(key, { reason: sid ? 'source_id' : 'title', items: [] });
+    map.get(key).items.push(t);
+  });
+  const fmtRank = { FLAC: 60, WAV: 55, MP3: 45, M4A: 40, OPUS: 35, OGG: 30, AAC: 25, WMA: 15 };
+  const groups = [];
+  let totalDup = 0;
+  let reclaim = 0;
+  map.forEach(entry => {
+    if (entry.items.length < 2) return;
+    const sorted = [...entry.items].sort((a, b) => {
+      const fa = fmtRank[String(a.format || '').toUpperCase()] || 10;
+      const fb = fmtRank[String(b.format || '').toUpperCase()] || 10;
+      if (fb !== fa) return fb - fa;
+      const sa = Number(a.size || 0), sb = Number(b.size || 0);
+      if (sb !== sa) return sb - sa;
+      return String(a.title || '').length - String(b.title || '').length;
+    });
+    const items = sorted.map((m, idx) => {
+      const isKeep = idx === 0;
+      if (!isKeep) { totalDup++; reclaim += Number(m.size || 0); }
+      return {
+        title: m.title || 'مقطع صوتي',
+        filepath: m.filepath || '',
+        uploader: m.uploader || '',
+        format: String(m.format || '').toUpperCase(),
+        size: Number(m.size || 0),
+        is_original: isKeep,
+        selected: !isKeep,
+      };
+    });
+    groups.push({
+      display_title: items[0].title,
+      reason: entry.reason,
+      reason_label: entry.reason === 'source_id' ? 'نفس المصدر' : 'نفس الاسم',
+      count: items.length,
+      items,
+    });
+  });
+  return { ok: true, groups, total_groups: groups.length, total_duplicates: totalDup, reclaimable_bytes: reclaim };
+}
+
+function formatDupBytes(bytes) {
+  const b = Number(bytes || 0);
+  if (!Number.isFinite(b) || b <= 0) return '0 B';
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function updateDuplicateBadgeCount() {
+  const pill = document.getElementById('dupCountPill');
+  if (!pill) return;
+  const quick = detectDuplicatesClientSide(gPlaylist);
+  const count = quick.total_duplicates || 0;
+  if (count > 0) {
+    pill.textContent = String(count);
+    pill.style.display = 'inline-flex';
+  } else {
+    pill.style.display = 'none';
+  }
+}
+
+function getSelectedDuplicateItems() {
+  const chosen = [];
+  gDupGroups.forEach((grp, gIdx) => {
+    (grp.items || []).forEach((it, iIdx) => {
+      if (it.selected) chosen.push({ gIdx, iIdx, item: it });
+    });
+  });
+  return chosen;
+}
+
+function syncDuplicateActionButtons() {
+  const chosen = getSelectedDuplicateItems();
+  const count = chosen.length;
+  const totalBytes = chosen.reduce((acc, x) => acc + Number(x.item.size || 0), 0);
+  const diskBtn = document.getElementById('dupDeleteDiskBtn');
+  const diskTxt = document.getElementById('dupDeleteDiskTxt');
+  const listBtn = document.getElementById('dupRemoveListBtn');
+  const hasDiskApi = Boolean(window.pywebview?.api?.delete_music_tracks_batch || window.pywebview?.api?.delete_music_track || window.androidInterface?.deleteFile);
+  if (diskTxt) {
+    diskTxt.textContent = count > 0
+      ? `حذف المحدد من الجهاز (${count} · ${formatDupBytes(totalBytes)})`
+      : 'حذف المحدد من الجهاز (0)';
+  }
+  if (diskBtn) {
+    diskBtn.disabled = gDupBusy || count === 0;
+    diskBtn.style.display = hasDiskApi ? 'inline-flex' : 'none';
+  }
+  if (listBtn) listBtn.disabled = gDupBusy || count === 0;
+}
+
+function renderDuplicatesModalList() {
+  const listEl = document.getElementById('duplicatesList');
+  const statsEl = document.getElementById('dupSummaryStats');
+  const selCtrls = document.getElementById('dupSelectControls');
+  const actionBtns = document.getElementById('dupActionBtns');
+  if (!listEl) return;
+
+  if (!gDupGroups.length) {
+    if (statsEl) statsEl.innerHTML = '<span>مكتبتك منظّمة بدون تكرار</span>';
+    if (selCtrls) selCtrls.style.display = 'none';
+    if (actionBtns) actionBtns.style.display = 'none';
+    listEl.innerHTML = `
+      <div class="dup-empty-state">
+        <div class="dup-empty-ico"><i class="fas fa-check"></i></div>
+        <div style="font-size:0.95rem; font-weight:800; color:var(--text-main);">لا توجد أغاني مكررة</div>
+        <div style="font-size:0.78rem; max-width:340px; line-height:1.6;">تم فحص جميع المقاطع في قائمتك بالبصمة الرقمية والمصدر والاسم، وكل مقطع فريد.</div>
+      </div>`;
+    return;
+  }
+
+  const totalCopies = gDupGroups.reduce((a, g) => a + Math.max(0, (g.items?.length || 0) - 1), 0);
+  const reclaim = gDupGroups.reduce((a, g) => a + (g.items || []).reduce((s, it) => s + (it.is_original ? 0 : Number(it.size || 0)), 0), 0);
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <span class="dup-stat-chip">${gDupGroups.length} مجموعة</span>
+      <span class="dup-stat-chip warn">${totalCopies} نسخة مكررة</span>
+      ${reclaim > 0 ? `<span class="dup-stat-chip" dir="ltr">${formatDupBytes(reclaim)}</span>` : ''}
+    `;
+  }
+  if (selCtrls) selCtrls.style.display = 'flex';
+  if (actionBtns) actionBtns.style.display = 'flex';
+
+  listEl.innerHTML = gDupGroups.map((grp, gIdx) => {
+    const cleanGroupTitle = formatCleanTrackTitle(grp.display_title || 'مقطع صوتي');
+    const reasonCls = ['exact', 'source_id', 'title'].includes(grp.reason) ? grp.reason : 'title';
+    const rowsHtml = (grp.items || []).map((it, iIdx) => {
+      const roleCls = it.is_original ? 'keep' : 'extra';
+      const roleTxt = it.is_original ? 'الأصل (يُحتفظ به)' : 'نسخة مكررة';
+      const rowCls = it.selected ? 'is-selected' : (it.is_original ? 'is-original' : '');
+      const folderTxt = it.uploader ? escapeHtml(it.uploader) : 'مجلد التنزيلات';
+      const sizeTxt = it.size > 0 ? formatDupBytes(it.size) : '';
+      const fmtTxt = it.format && /^[A-Z0-9]+$/.test(it.format) ? it.format : '';
+      return `
+        <div class="dup-item-row ${rowCls}">
+          <input type="checkbox" class="dup-item-chk" ${it.selected ? 'checked' : ''} onchange="toggleDuplicateItemSelect(${gIdx}, ${iIdx}, this.checked)" aria-label="تحديد للحذف">
+          <div class="dup-item-info" onclick="toggleDuplicateItemSelect(${gIdx}, ${iIdx}, ${!it.selected})" style="cursor:pointer;">
+            <div class="dup-item-name" title="${escapeHtml(it.filepath || it.title)}">${escapeHtml(it.title)}</div>
+            <div class="dup-item-meta">
+              <span class="dup-role-tag ${roleCls}">${roleTxt}</span>
+              <span>${folderTxt}</span>
+              ${fmtTxt ? `<span class="track-fmt-pill">${escapeHtml(fmtTxt)}</span>` : ''}
+              ${sizeTxt ? `<span dir="ltr" style="font-family:'Outfit',sans-serif;">${escapeHtml(sizeTxt)}</span>` : ''}
+            </div>
+          </div>
+          <div class="dup-row-actions">
+            <button type="button" class="dup-mini-btn" onclick="previewDuplicateTrack(${gIdx}, ${iIdx})" title="تشغيل لمعاينة النسخة" aria-label="تشغيل"><i class="fas fa-play"></i></button>
+            <button type="button" class="dup-mini-btn danger" onclick="deleteSingleDuplicateItem(${gIdx}, ${iIdx})" title="حذف هذه النسخة الآن" aria-label="حذف"><i class="fas fa-trash-can"></i></button>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="dup-group-card">
+        <div class="dup-group-head">
+          <span class="dup-group-title" title="${escapeHtml(cleanGroupTitle)}">${escapeHtml(cleanGroupTitle)}</span>
+          <span class="dup-reason-pill ${reasonCls}">${escapeHtml(grp.reason_label || 'مكرر')} · ${grp.items.length}</span>
+        </div>
+        ${rowsHtml}
+      </div>`;
+  }).join('');
+
+  syncDuplicateActionButtons();
+}
+
+async function openDuplicatesModal() {
+  if (gPlaylist.length < 2) {
+    toast('القائمة تحتوي على أقل من مقطعين — لا يوجد تكرار', 'info');
+    return;
+  }
+  const modal = document.getElementById('duplicatesModal');
+  const listEl = document.getElementById('duplicatesList');
+  const statsEl = document.getElementById('dupSummaryStats');
+  if (modal) modal.classList.add('active');
+  if (statsEl) statsEl.textContent = 'جاري فحص التكرار بالبصمة الرقمية والاسم...';
+  if (listEl) {
+    listEl.innerHTML = '<div class="dup-empty-state"><i class="fas fa-spinner fa-spin" style="font-size:1.4rem; color:var(--primary);"></i><span>جاري تحليل الملفات الصوتية...</span></div>';
+  }
+  gDupGroups = [];
+  syncDuplicateActionButtons();
+
+  try {
+    let res = null;
+    if (window.pywebview?.api?.find_duplicate_music_tracks) {
+      const payload = gPlaylist.map(t => ({
+        title: t.title || '',
+        filepath: t.filepath || '',
+        uploader: t.uploader || '',
+        format: t.format || '',
+        size: Number(t.size || 0),
+      }));
+      res = await window.pywebview.api.find_duplicate_music_tracks(payload);
+    } else {
+      res = detectDuplicatesClientSide(gPlaylist);
+    }
+    gDupGroups = Array.isArray(res?.groups) ? res.groups : [];
+    renderDuplicatesModalList();
+  } catch (_) {
+    gDupGroups = detectDuplicatesClientSide(gPlaylist).groups || [];
+    renderDuplicatesModalList();
+  }
+}
+window.openDuplicatesModal = openDuplicatesModal;
+
+function closeDuplicatesModal() {
+  if (gDupBusy) return;
+  document.getElementById('duplicatesModal')?.classList.remove('active');
+}
+window.closeDuplicatesModal = closeDuplicatesModal;
+
+function toggleDuplicateItemSelect(gIdx, iIdx, checked) {
+  const item = gDupGroups[gIdx]?.items?.[iIdx];
+  if (!item) return;
+  item.selected = Boolean(checked);
+  renderDuplicatesModalList();
+}
+window.toggleDuplicateItemSelect = toggleDuplicateItemSelect;
+
+function selectDuplicateStrategy(mode) {
+  gDupGroups.forEach(grp => {
+    (grp.items || []).forEach(it => {
+      it.selected = (mode === 'auto') ? !it.is_original : false;
+    });
+  });
+  renderDuplicatesModalList();
+}
+window.selectDuplicateStrategy = selectDuplicateStrategy;
+
+function previewDuplicateTrack(gIdx, iIdx) {
+  const item = gDupGroups[gIdx]?.items?.[iIdx];
+  if (!item) return;
+  const targetKey = normAudioKey(item);
+  const plIdx = gPlaylist.findIndex(t => (item.filepath && t.filepath === item.filepath) || (targetKey && normAudioKey(t) === targetKey));
+  if (plIdx >= 0) {
+    playTrackAtIndex(plIdx);
+    toast(`معاينة: ${formatCleanTrackTitle(item.title)}`, 'info');
+  } else {
+    toast('تعذر إيجاد المقطع في القائمة الحالية', 'warn');
+  }
+}
+window.previewDuplicateTrack = previewDuplicateTrack;
+
+function removeDuplicateItemsFromPlaylist(targetItems) {
+  const removedKeys = new Set();
+  const removedPaths = new Set();
+  targetItems.forEach(it => {
+    if (it.filepath) removedPaths.add(it.filepath);
+    const k = normAudioKey(it);
+    if (k) removedKeys.add(k);
+  });
+  const hiddenSet = getHiddenAudioSet();
+  removedKeys.forEach(k => hiddenSet.add(k));
+  saveHiddenAudioSet(hiddenSet);
+
+  let removedCount = 0;
+  for (let i = gPlaylist.length - 1; i >= 0; i--) {
+    const tr = gPlaylist[i];
+    const match = (tr.filepath && removedPaths.has(tr.filepath)) || (removedKeys.has(normAudioKey(tr)));
+    if (match) {
+      if (gCurrentTrackIndex === i) {
+        gAudio.pause();
+        gAudio.removeAttribute('src');
+        gAudio.load();
+        resetAudioProgressUI();
+        document.getElementById('playerTrackTitle').innerText = 'اختر مقطعاً صوتياً للاستماع';
+        document.getElementById('playerArtistTitle').innerText = 'AuraMedia Audio';
+        document.getElementById('playerCoverImg').src = DEFAULT_AUDIO_COVER_SVG;
+        document.getElementById('vinylDisc')?.classList.add('is-default-art');
+        document.getElementById('playerFormatBadge').style.display = 'none';
+        document.getElementById('larkMiniPlayer').classList.remove('active');
+        gCurrentTrackIndex = -1;
+      } else if (gCurrentTrackIndex > i) {
+        gCurrentTrackIndex--;
+      }
+      gPlaylist.splice(i, 1);
+      removedCount++;
+    }
+  }
+  persistAudioLibraryState();
+  renderPlaylistUI();
+  return removedCount;
+}
+
+function pruneResolvedDupGroups(removedItems) {
+  const gone = new Set(removedItems.map(it => it.filepath || normAudioKey(it)));
+  gDupGroups = gDupGroups
+    .map(grp => {
+      const remaining = (grp.items || []).filter(it => !gone.has(it.filepath || normAudioKey(it)));
+      if (remaining.length > 0 && !remaining.some(it => it.is_original)) {
+        remaining[0].is_original = true;
+        remaining[0].selected = false;
+      }
+      return { ...grp, count: remaining.length, items: remaining };
+    })
+    .filter(grp => grp.items.length >= 2);
+  renderDuplicatesModalList();
+}
+
+async function deleteSingleDuplicateItem(gIdx, iIdx) {
+  if (gDupBusy) return;
+  const item = gDupGroups[gIdx]?.items?.[iIdx];
+  if (!item) return;
+  gDupBusy = true;
+  syncDuplicateActionButtons();
+  try {
+    let diskDeleted = false;
+    if (item.filepath && window.pywebview?.api?.delete_music_track) {
+      const res = await window.pywebview.api.delete_music_track(item.filepath);
+      diskDeleted = Boolean(res?.ok);
+    } else if (item.filepath && window.androidInterface?.deleteFile) {
+      try { diskDeleted = Boolean(window.androidInterface.deleteFile(item.filepath)); } catch (_) {}
+    }
+    removeDuplicateItemsFromPlaylist([item]);
+    pruneResolvedDupGroups([item]);
+    toast(diskDeleted ? `تم حذف النسخة المكررة من الجهاز (${formatDupBytes(item.size)})` : 'تمت إزالة النسخة من القائمة', diskDeleted ? 'success' : 'info');
+  } finally {
+    gDupBusy = false;
+    syncDuplicateActionButtons();
+  }
+}
+window.deleteSingleDuplicateItem = deleteSingleDuplicateItem;
+
+async function runDeleteSelectedDuplicates(mode) {
+  if (gDupBusy) return;
+  const chosen = getSelectedDuplicateItems().map(x => x.item);
+  if (!chosen.length) {
+    toast('اختر نسخة واحدة على الأقل أولاً', 'warn');
+    return;
+  }
+  gDupBusy = true;
+  syncDuplicateActionButtons();
+  try {
+    if (mode === 'disk') {
+      const paths = chosen.map(it => it.filepath).filter(Boolean);
+      let deletedCount = 0;
+      let freedBytes = 0;
+      if (paths.length && window.pywebview?.api?.delete_music_tracks_batch) {
+        const res = await window.pywebview.api.delete_music_tracks_batch(paths);
+        deletedCount = Number(res?.deleted_count || 0);
+        freedBytes = Number(res?.freed_bytes || 0);
+      } else if (paths.length && window.pywebview?.api?.delete_music_track) {
+        for (const fp of paths) {
+          const r = await window.pywebview.api.delete_music_track(fp);
+          if (r?.ok) deletedCount++;
+        }
+      }
+      removeDuplicateItemsFromPlaylist(chosen);
+      pruneResolvedDupGroups(chosen);
+      const freedTxt = freedBytes > 0 ? ` — تم توفير ${formatDupBytes(freedBytes)}` : '';
+      toast(deletedCount > 0 ? `تم حذف ${deletedCount} ملف مكرر من الجهاز${freedTxt}` : `تمت إزالة ${chosen.length} نسخة من القائمة`, deletedCount > 0 ? 'success' : 'info');
+    } else {
+      removeDuplicateItemsFromPlaylist(chosen);
+      pruneResolvedDupGroups(chosen);
+      toast(`تمت إزالة ${chosen.length} نسخة مكررة من القائمة (مع بقاء الملفات على الجهاز)`, 'info');
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء حذف التكرارات', 'error');
+  } finally {
+    gDupBusy = false;
+    syncDuplicateActionButtons();
+  }
+}
+window.runDeleteSelectedDuplicates = runDeleteSelectedDuplicates;
 
 /* ── Lyric-to-Track Radar Modal (Search by Lyric Line + 30s Preview + 1-Click MP3+LRC Download) ── */
 let gLyricPreviewAudio = null;

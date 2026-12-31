@@ -5409,6 +5409,268 @@ class DownloaderBridgeAPI:
             _log.warning(f"Delete music error: {e}")
             return {'ok': False, 'error': str(e)}
 
+    _AUDIO_DUP_EXTS = frozenset({'.mp3', '.m4a', '.aac', '.flac', '.ogg', '.wav', '.opus', '.wma'})
+    _AUDIO_FORMAT_PRIORITY = {
+        'FLAC': 60, 'WAV': 55, 'MP3': 45, 'M4A': 40, 'OPUS': 35, 'OGG': 30, 'AAC': 25, 'WMA': 15
+    }
+
+    @staticmethod
+    def _extract_audio_source_id(raw_text):
+        """Extract canonical YouTube (11-char) or TikTok/IG (15-22 digit) bracketed media ID if present."""
+        text = str(raw_text or '')
+        m_yt = re.search(r'\[([A-Za-z0-9_-]{11})\]', text)
+        if m_yt:
+            cand = m_yt.group(1)
+            # Exclude quality/date tags that happen to be 11 chars
+            if not re.fullmatch(r'\d{8}-\d{2}', cand):
+                return f"id:{cand}"
+        m_num = re.search(r'\[(\d{15,22})\]', text)
+        if m_num:
+            return f"id:{m_num.group(1)}"
+        return ''
+
+    @staticmethod
+    def _normalize_audio_dup_title(raw_title):
+        """Normalize a track filename/title for duplicate matching across Arabic & Latin variants."""
+        s = str(raw_title or '').strip()
+        if not s:
+            return ''
+        # Strip file extension if accidentally included
+        s = re.sub(r'\.(?:mp3|m4a|aac|flac|ogg|wav|opus|wma)$', '', s, flags=re.IGNORECASE)
+        # Strip bracketed IDs, quality tags, and AuraMedia timestamp suffixes
+        s = re.sub(r'\[[^\]]{1,40}\]', ' ', s)
+        # Strip trailing copy counters like (1), (2), - Copy, نسخة
+        s = re.sub(r'(?:\s*\(\s*\d{1,3}\s*\)|\s*[-–—]\s*(?:copy|نسخة)(?:\s*\d+)?|\s+copy(?:\s*\d+)?)+$', '', s, flags=re.IGNORECASE)
+        # Strip leading playlist numbering (e.g. "01 - ", "12. ")
+        s = re.sub(r'^\s*\d{1,3}\s*[-–—.)]\s*', '', s)
+        # Strip trailing bitrate/quality descriptors
+        s = re.sub(r'\b(?:320k|256k|192k|128k|mp3|hq|hd|official\s+audio|official\s+video|lyrics|audio)\b', ' ', s, flags=re.IGNORECASE)
+        # Normalize Arabic diacritics, tatweel, and letter variants
+        s = re.sub(r'[\u0610-\u061A\u064B-\u065F\u0670\u0640]', '', s)
+        s = s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
+        # Keep only Arabic/Latin letters and digits
+        s = re.sub(r'[^\w\u0600-\u06FF]+', ' ', s.lower())
+        s = re.sub(r'\s+', ' ', s).strip()
+        return s
+
+    @staticmethod
+    def _file_sha256(filepath):
+        h = hashlib.sha256()
+        with open(filepath, 'rb') as fh:
+            while True:
+                chunk = fh.read(262144)
+                if not chunk:
+                    break
+                h.update(chunk)
+        return h.hexdigest()
+
+    def _score_track_keep_priority(self, item):
+        """Higher score = better original copy to keep (quality > size > cleaner filename > older)."""
+        fmt_score = self._AUDIO_FORMAT_PRIORITY.get(str(item.get('format') or '').upper(), 10)
+        size = int(item.get('size') or 0)
+        raw_name = os.path.basename(str(item.get('filepath') or item.get('title') or ''))
+        # Penalize obvious duplicate suffixes like "(1)", "copy", or timestamped AuraMedia duplicates
+        is_copy_name = bool(re.search(r'\(\s*\d{1,3}\s*\)|copy|نسخة|\[\d{8}-\d{6}', raw_name, flags=re.IGNORECASE))
+        clean_penalty = 0 if not is_copy_name else -1
+        return (fmt_score, size, clean_penalty, -len(raw_name))
+
+    def find_duplicate_music_tracks(self, tracks=None):
+        """Detect duplicate audio tracks by exact file hash, source media ID, or normalized title."""
+        if tracks is None:
+            scanned = self.scan_music_folder()
+            raw_list = list(scanned.get('tracks') or [])
+        else:
+            raw_list = list(tracks or [])
+
+        # Deduplicate exact identical filepath references first so the same file isn't listed twice
+        seen_paths = set()
+        items = []
+        for idx, t in enumerate(raw_list):
+            if not isinstance(t, dict):
+                continue
+            fp = str(t.get('filepath') or '').strip()
+            norm_fp = os.path.normcase(os.path.abspath(fp)) if fp else f"mem:{idx}:{t.get('title') or ''}"
+            if norm_fp in seen_paths:
+                continue
+            seen_paths.add(norm_fp)
+
+            size = int(t.get('size') or 0)
+            exists = bool(fp and os.path.isfile(fp))
+            if exists and size <= 0:
+                try:
+                    size = os.path.getsize(fp)
+                except OSError:
+                    size = 0
+            title_raw = str(t.get('title') or (Path(fp).stem if fp else 'مقطع صوتي'))
+            fmt = str(t.get('format') or (Path(fp).suffix.lstrip('.').upper() if fp else '')).upper()
+            items.append({
+                'idx': idx,
+                'title': title_raw,
+                'filepath': fp,
+                'uploader': str(t.get('uploader') or ''),
+                'format': fmt,
+                'size': size,
+                'exists': exists,
+                'source_id': self._extract_audio_source_id(title_raw) or self._extract_audio_source_id(fp),
+                'norm_title': self._normalize_audio_dup_title(title_raw),
+            })
+
+        n = len(items)
+        if n < 2:
+            return {'ok': True, 'groups': [], 'total_groups': 0, 'total_duplicates': 0, 'reclaimable_bytes': 0}
+
+        # Union-Find to cleanly merge overlapping duplicate relationships with strongest reason
+        parent = list(range(n))
+        reason_rank = {}  # pair/root -> (rank: 3=exact, 2=source_id, 1=title)
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def union(a, b, rank):
+            ra, rb = find(a), find(b)
+            if ra == rb:
+                reason_rank[ra] = max(reason_rank.get(ra, 0), rank)
+                return
+            parent[rb] = ra
+            reason_rank[ra] = max(reason_rank.get(ra, 0), reason_rank.get(rb, 0), rank)
+
+        # Tier 1: Exact file content match (only hash files that share an identical non-zero byte size)
+        by_size = {}
+        for i, it in enumerate(items):
+            if it['exists'] and it['size'] > 0:
+                by_size.setdefault(it['size'], []).append(i)
+        for sz, idxs in by_size.items():
+            if len(idxs) < 2:
+                continue
+            by_hash = {}
+            for i in idxs:
+                try:
+                    h = self._file_sha256(items[i]['filepath'])
+                    by_hash.setdefault(h, []).append(i)
+                except OSError:
+                    continue
+            for h_idxs in by_hash.values():
+                if len(h_idxs) >= 2:
+                    first = h_idxs[0]
+                    for other in h_idxs[1:]:
+                        union(first, other, 3)
+
+        # Tier 2: Same canonical media source ID ([videoId])
+        by_src_id = {}
+        for i, it in enumerate(items):
+            if it['source_id']:
+                by_src_id.setdefault(it['source_id'], []).append(i)
+        for idxs in by_src_id.values():
+            if len(idxs) >= 2:
+                first = idxs[0]
+                for other in idxs[1:]:
+                    union(first, other, 2)
+
+        # Tier 3: Same normalized title (at least 3 chars so short tokens don't false-positive)
+        by_title = {}
+        for i, it in enumerate(items):
+            if len(it['norm_title']) >= 3:
+                by_title.setdefault(it['norm_title'], []).append(i)
+        for idxs in by_title.values():
+            if len(idxs) >= 2:
+                first = idxs[0]
+                for other in idxs[1:]:
+                    union(first, other, 1)
+
+        # Collect multi-item clusters
+        clusters = {}
+        for i in range(n):
+            r = find(i)
+            clusters.setdefault(r, []).append(i)
+
+        reason_map = {
+            3: ('exact', 'ملف مطابق 100%'),
+            2: ('source_id', 'نفس المصدر'),
+            1: ('title', 'نفس الاسم'),
+        }
+
+        groups = []
+        total_duplicates = 0
+        reclaimable_bytes = 0
+        for root_idx, idxs in clusters.items():
+            if len(idxs) < 2:
+                continue
+            members = [items[i] for i in idxs]
+            members.sort(key=self._score_track_keep_priority, reverse=True)
+            rank = reason_rank.get(root_idx, 1)
+            r_code, r_label = reason_map.get(rank, ('title', 'نفس الاسم'))
+
+            group_items = []
+            for pos, m in enumerate(members):
+                is_keep = (pos == 0)
+                if not is_keep:
+                    total_duplicates += 1
+                    reclaimable_bytes += int(m['size'] or 0)
+                group_items.append({
+                    'title': m['title'],
+                    'filepath': m['filepath'],
+                    'uploader': m['uploader'],
+                    'format': m['format'],
+                    'size': m['size'],
+                    'is_original': is_keep,
+                    'selected': not is_keep,
+                })
+
+            groups.append({
+                'display_title': members[0]['title'],
+                'reason': r_code,
+                'reason_label': r_label,
+                'count': len(group_items),
+                'items': group_items,
+            })
+
+        # Sort groups: exact matches first, then most copies, then largest size
+        rank_order = {'exact': 3, 'source_id': 2, 'title': 1}
+        groups.sort(
+            key=lambda g: (rank_order.get(g['reason'], 0), g['count'], sum(x['size'] for x in g['items'])),
+            reverse=True,
+        )
+        return {
+            'ok': True,
+            'groups': groups,
+            'total_groups': len(groups),
+            'total_duplicates': total_duplicates,
+            'reclaimable_bytes': reclaimable_bytes,
+        }
+
+    def delete_music_tracks_batch(self, filepaths):
+        """Safely delete multiple duplicate audio files from disk in one call."""
+        deleted = []
+        failed = []
+        freed_bytes = 0
+        for raw_fp in (filepaths or []):
+            fp = str(raw_fp or '').strip()
+            if not fp:
+                continue
+            try:
+                p = Path(fp)
+                if p.is_file() and p.suffix.lower() in self._AUDIO_DUP_EXTS:
+                    sz = p.stat().st_size
+                    os.remove(fp)
+                    deleted.append(fp)
+                    freed_bytes += sz
+                    _log.info(f"Batch-deleted duplicate music file: {fp}")
+                else:
+                    failed.append({'filepath': fp, 'error': 'الملف غير موجود أو غير مدعوم'})
+            except Exception as e:
+                _log.warning(f"Batch delete music error ({fp}): {e}")
+                failed.append({'filepath': fp, 'error': str(e)})
+        return {
+            'ok': len(deleted) > 0 or len(failed) == 0,
+            'deleted': deleted,
+            'failed': failed,
+            'deleted_count': len(deleted),
+            'freed_bytes': freed_bytes,
+        }
+
     # ================================================================
     # Download & Media methods with Ultra error handling
     # ================================================================
