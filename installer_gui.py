@@ -744,9 +744,9 @@ class InstallerAPI:
 
             # 9. Version and installation metadata (version.json)
             version_info = {
-                "name": "SDN Downloader Ultra",
+                "name": "AuraMedia",
                 "version": APP_VERSION,
-                "publisher": "SDN Software",
+                "publisher": "AuraMedia",
                 "engine": "yt-dlp + FFmpeg",
                 "platform": "Windows x64",
                 "installed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -771,7 +771,7 @@ class InstallerAPI:
 
             short_msg = 'جاري تحديث الاختصارات وتسجيل النظام...' if self.is_update else 'جاري إنشاء الاختصارات وتسجيل النظام...'
             self._update_progress(82, short_msg, step=3, elapsed=time.perf_counter() - started_at)
-            app_name = "SDN Downloader Ultra"
+            app_name = "AuraMedia"
 
             # Batch all shortcut requests into ONE fast call (~40ms total!)
             shortcuts_to_create = []
@@ -794,9 +794,10 @@ class InstallerAPI:
 
             if self.is_update:
                 if existing_shortcuts:
-                    primary_shortcut = existing_shortcuts[0]
+                    primary_dir = os.path.dirname(existing_shortcuts[0]) or desktop_folder
+                    primary_shortcut = os.path.join(primary_dir, f"{app_name}.lnk")
                     shortcuts_to_create.append((dest_exe, primary_shortcut, icon_path_for_lnk, ""))
-                    for dup in existing_shortcuts[1:]:
+                    for dup in existing_shortcuts:
                         try:
                             if os.path.abspath(dup) != os.path.abspath(primary_shortcut):
                                 os.remove(dup)
@@ -814,6 +815,13 @@ class InstallerAPI:
                             pass
 
             start_menu = get_real_start_menu()
+            for legacy_sm in ("SDN Downloader Ultra.lnk", "SDN.lnk", "إلغاء تثبيت SDN Downloader Ultra.lnk"):
+                legacy_sm_path = os.path.join(start_menu, legacy_sm)
+                if os.path.isfile(legacy_sm_path):
+                    try:
+                        os.remove(legacy_sm_path)
+                    except Exception:
+                        pass
             start_shortcut = os.path.join(start_menu, f"{app_name}.lnk")
             shortcuts_to_create.append((dest_exe, start_shortcut, icon_path_for_lnk, ""))
 
@@ -827,6 +835,10 @@ class InstallerAPI:
                     shortcuts_to_create.append(("wscript.exe", uninst_shortcut, icon_path_for_lnk, f'//nologo "{uninstaller_cmd}"'))
 
             self._create_shortcuts_batch(shortcuts_to_create)
+            try:
+                ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)
+            except Exception:
+                pass
             self._register_uninstall(dest_exe, dest_uninst if has_uninst_exe else None)
             if getattr(self, '_install_ext', False):
                 register_external_store_extensions()
@@ -892,8 +904,12 @@ class InstallerAPI:
             'userProfile = env("USERPROFILE")\n'
             'appData = env("APPDATA")\n'
             '\n'
+            'fso.DeleteFile userProfile & "\\Desktop\\AuraMedia.lnk", True\n'
+            'fso.DeleteFile userProfile & "\\OneDrive\\Desktop\\AuraMedia.lnk", True\n'
             'fso.DeleteFile userProfile & "\\Desktop\\SDN Downloader Ultra.lnk", True\n'
             'fso.DeleteFile userProfile & "\\OneDrive\\Desktop\\SDN Downloader Ultra.lnk", True\n'
+            'fso.DeleteFile appData & "\\Microsoft\\Windows\\Start Menu\\Programs\\AuraMedia.lnk", True\n'
+            'fso.DeleteFile appData & "\\Microsoft\\Windows\\Start Menu\\Programs\\\u0625\u0644\u063a\u0627\u0621 \u062a\u062b\u0628\u064a\u062a AuraMedia.lnk", True\n'
             'fso.DeleteFile appData & "\\Microsoft\\Windows\\Start Menu\\Programs\\SDN Downloader Ultra.lnk", True\n'
             'fso.DeleteFile appData & "\\Microsoft\\Windows\\Start Menu\\Programs\\\u0625\u0644\u063a\u0627\u0621 \u062a\u062b\u0628\u064a\u062a SDN Downloader Ultra.lnk", True\n'
             '\n'
@@ -1013,9 +1029,9 @@ class InstallerAPI:
 
             key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra"
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-                winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "SDN Downloader Ultra")
+                winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "AuraMedia")
                 winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, APP_VERSION)
-                winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "SDN Software")
+                winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "AuraMedia")
                 winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, install_folder)
                 winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, uninst_icon)
                 winreg.SetValueEx(key, "UninstallString", 0, winreg.REG_SZ, uninst_string)
@@ -1106,7 +1122,7 @@ def main():
     bundle_dir = get_bundle_dir()
     html_file = os.path.join(bundle_dir, 'ui', 'installer.html')
 
-    window_title = f"تحديث SDN ({APP_VERSION})" if api.is_update else f"تثبيت SDN ({APP_VERSION})"
+    window_title = f"تحديث AuraMedia ({APP_VERSION})" if api.is_update else f"تثبيت AuraMedia ({APP_VERSION})"
     window = webview.create_window(
         title=window_title,
         url=html_file,

@@ -1,7 +1,7 @@
-; Script generated for Inno Setup - SDN Downloader Setup
-#define MyAppName "SDN Downloader Ultra"
-#define MyAppVersion "1.0.162"
-#define MyAppPublisher "SDN"
+; Script generated for Inno Setup - AuraMedia Setup
+#define MyAppName "AuraMedia"
+#define MyAppVersion "1.0.163"
+#define MyAppPublisher "AuraMedia"
 #define MyAppExeName "SDN_Downloader_Standalone.exe"
 
 [Setup]
@@ -37,6 +37,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [InstallDelete]
 Type: files; Name: "{autodesktop}\SDN.lnk"
+Type: files; Name: "{autodesktop}\SDN Downloader Ultra.lnk"
 Type: files; Name: "{app}\python3*.dll"
 Type: files; Name: "{app}\vcruntime140*.dll"
 Type: files; Name: "{app}\msvcp140*.dll"

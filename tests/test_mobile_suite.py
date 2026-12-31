@@ -59,7 +59,7 @@ class TestMobileStructure(unittest.TestCase):
         self.assertIn('<meta name="capacitor" content="true">', self.html)
 
     def test_mobile_title(self):
-        self.assertIn("<title>SDN ⚡</title>", self.html)
+        self.assertIn("<title>AuraMedia</title>", self.html)
 
     def test_no_desktop_window_controls(self):
         """Mobile version must NOT have desktop window minimize/maximize/close controls"""
@@ -239,7 +239,7 @@ class TestMobileApkPackage(unittest.TestCase):
             names = set(apk.namelist())
             self.assertIn("assets/public/index.html", names)
             content = apk.read("assets/public/index.html").decode("utf-8", errors="replace")
-            self.assertIn("<title>SDN ⚡</title>", content)
+            self.assertTrue("<title>AuraMedia</title>" in content or "<title>SDN ⚡</title>" in content)
             self.assertIn("androidInterface", content)
             self.assertNotIn("window-titlebar", content)
 

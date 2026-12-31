@@ -1,6 +1,6 @@
 {
-  "name": "SDN Downloader Ultra ⚡",
-  "short_name": "SDN Ultra",
+  "name": "AuraMedia",
+  "short_name": "AuraMedia",
   "description": "تطبيق ومُنزّل الفيديوهات والصوتيات الفائق بدقة 4K لهواتف الأندرويد والكمبيوتر.",
   "start_url": "./index.html",
   "display": "standalone",

@@ -1,5 +1,5 @@
-/* SDN Downloader Ultra — Smart Floating Capture Widget for Chrome & Edge
- * Connects seamlessly to the local SDN Downloader Ultra desktop companion app.
+/* AuraMedia — Smart Floating Capture Widget for Chrome & Edge
+ * Connects seamlessly to the local AuraMedia desktop companion app.
  */
 (function () {
   'use strict';
@@ -448,7 +448,7 @@
       showToast(saved > 1 ? ('✅ تم تنزيل ' + saved + ' ملفات عبر Chrome VPN!') : '✅ بدأ التنزيل عبر متصفح Chrome!');
       return { ok: true, count: saved };
     }
-    showToast('⚠️ تعذر تنزيل الملف عبر المتصفح — جرّب تنزيله عبر تطبيق SDN');
+    showToast('⚠️ تعذر تنزيل الملف عبر المتصفح — جرّب تنزيله عبر تطبيق AuraMedia');
     return { ok: false, error: 'تعذر حفظ الملف عبر المتصفح.' };
   }
 
@@ -468,21 +468,21 @@
           return;
         }
         if (res && res.ok) {
-          if (payload.action === 'cancel') showToast('🛑 تم إيقاف التنزيل في SDN');
+          if (payload.action === 'cancel') showToast('🛑 تم إيقاف التنزيل في AuraMedia');
           else if (payload.action === 'open_folder') showToast('📁 تم فتح مجلد التنزيلات');
-          else if (payload.action === 'playlist_select') showToast('📋 تم فتح القائمة في SDN لتحديد المقاطع');
-          else if (payload.action === 'fetch') showToast('↗ تم إرسال الرابط إلى تطبيق SDN');
-          else showToast(payload.mode === 'playlist_all' ? '🚀 بدأ تنزيل كامل القائمة في SDN!' : '🚀 بدأ التنزيل الفوري في SDN!');
+          else if (payload.action === 'playlist_select') showToast('📋 تم فتح القائمة في AuraMedia لتحديد المقاطع');
+          else if (payload.action === 'fetch') showToast('↗ تم إرسال الرابط إلى تطبيق AuraMedia');
+          else showToast(payload.mode === 'playlist_all' ? '🚀 بدأ تنزيل كامل القائمة في AuraMedia!' : '🚀 بدأ التنزيل الفوري في AuraMedia!');
         } else if (res && res.duplicate) {
           showToast('⚠️ هذا المقطع محمّل مسبقاً في جهازك', payload);
         } else if (res && res.busy) {
-          showToast('⚠️ يوجد تنزيل نشط حالياً في SDN — انتظر أو أوقفه');
+          showToast('⚠️ يوجد تنزيل نشط حالياً في AuraMedia — انتظر أو أوقفه');
         } else {
-          showToast('⚠️ ' + ((res && res.error) || 'افتح برنامج SDN Downloader على جهازك أولاً'));
+          showToast('⚠️ ' + ((res && res.error) || 'افتح برنامج AuraMedia على جهازك أولاً'));
         }
       });
     } catch (_) {
-      showToast('⚠️ تعذر الاتصال بتطبيق SDN');
+      showToast('⚠️ تعذر الاتصال بتطبيق AuraMedia');
     }
   }
 
@@ -534,7 +534,7 @@
     var hdr = document.createElement('div');
     hdr.className = 'sdn-ext-hdr';
     var hSpan = document.createElement('span');
-    hSpan.textContent = ctx.isPlaylist ? '⚡ تنزيل القائمة عبر SDN' : '⚡ تنزيل فوري عبر SDN';
+    hSpan.textContent = ctx.isPlaylist ? '⚡ تنزيل القائمة عبر AuraMedia' : '⚡ تنزيل فوري عبر AuraMedia';
     var hX = document.createElement('span');
     hX.textContent = '✕';
     hX.style.cursor = 'pointer';
@@ -607,7 +607,7 @@
       addSec('قائمة التشغيل كاملة:');
       addItem(menu, 'تحميل كامل القائمة فيديو', 'All Video', function () { sendAction({ action: 'download', url: ctx.fullUrl, quality: 'best', mode: 'playlist_all', title: plTitle, items: getPlaylistDomItems() }); });
       addItem(menu, 'تحميل كامل القائمة صوت MP3', 'All MP3', function () { sendAction({ action: 'download', url: ctx.fullUrl, quality: 'mp3', mode: 'playlist_all', title: plTitle, items: getPlaylistDomItems() }); });
-      addItem(menu, 'تحديد مقاطع معينة في SDN...', 'مخصص', function () { sendAction({ action: 'playlist_select', url: ctx.fullUrl, title: plTitle, items: getPlaylistDomItems() }); });
+      addItem(menu, 'تحديد مقاطع معينة في AuraMedia...', 'مخصص', function () { sendAction({ action: 'playlist_select', url: ctx.fullUrl, title: plTitle, items: getPlaylistDomItems() }); });
     } else {
       addSec('اختر الجودة للتنزيل المباشر:');
       addItem(menu, 'أفضل جودة تلقائياً', 'Best', function () { sendAction({ action: 'download', url: ctx.singleUrl, quality: 'best', mode: 'single', title: title }); });
@@ -631,7 +631,7 @@
 
     addItem(menu, '🛑 إيقاف التنزيل الحالي', 'إيقاف', function () { sendAction({ action: 'cancel' }); });
     addItem(menu, '📁 فتح مجلد التنزيلات', 'مجلد', function () { sendAction({ action: 'open_folder' }); });
-    addItem(menu, 'فتح الرابط في تطبيق SDN', '↗', function () { sendAction({ action: 'fetch', url: ctx.fullUrl }); });
+    addItem(menu, 'فتح الرابط في تطبيق AuraMedia', '↗', function () { sendAction({ action: 'fetch', url: ctx.fullUrl }); });
 
     menu.style.display = 'flex';
     var rect = barEl.getBoundingClientRect();
@@ -716,7 +716,7 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'sdn-ext-idm-bar';
-      bar.title = 'اسحب لتغيير المكان أو اضغط لتحميل الفيديو عبر SDN';
+      bar.title = 'اسحب لتغيير المكان أو اضغط لتحميل الفيديو عبر AuraMedia';
 
       var drag = document.createElement('span');
       drag.className = 'sdn-ext-drag';
@@ -751,7 +751,7 @@
 
     var lblEl = document.getElementById('sdn-ext-bar-lbl');
     if (lblEl) {
-      lblEl.textContent = ctx.isPlaylist ? 'تنزيل القائمة (SDN) ▾' : 'تنزيل عبر SDN ▾';
+      lblEl.textContent = ctx.isPlaylist ? 'تنزيل القائمة (AuraMedia) ▾' : 'تنزيل عبر AuraMedia ▾';
     }
     bar.style.display = 'inline-flex';
   }

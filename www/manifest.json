@@ -1,6 +1,6 @@
 {
-  "name": "SDN Downloader Ultra Mobile",
-  "short_name": "SDN Mobile",
+  "name": "AuraMedia",
+  "short_name": "AuraMedia",
   "description": "منصة تنزيل الفيديوهات والصوتيات السريعة للهواتف",
   "start_url": "./index.html",
   "display": "standalone",

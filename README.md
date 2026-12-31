@@ -1,4 +1,4 @@
-# ⚡ SDN Downloader Ultra
+# ⚡ AuraMedia
 
 تطبيق عربي متكامل لتنزيل الفيديو والصوت وقوائم التشغيل على Windows وAndroid، مبني على `yt-dlp` و`FFmpeg`.
 

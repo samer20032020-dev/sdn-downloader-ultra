@@ -559,18 +559,32 @@ try {
         } catch {}
     }
 
-    # Prevent duplicate desktop shortcuts after update
+    # Migrate legacy desktop shortcuts to AuraMedia.lnk with fresh icon and remove duplicates
     try {
         $desktopLocations = @(
             [System.IO.Path]::Combine($env:USERPROFILE, 'Desktop'),
             [System.IO.Path]::Combine($env:USERPROFILE, 'OneDrive', 'Desktop'),
             'C:\Users\Public\Desktop'
         )
+        $wsh = New-Object -ComObject WScript.Shell
+        $icoPath = Join-Path $parentDir 'app_icon.ico'
+        $iconLoc = if (Test-Path -LiteralPath $icoPath) { "$icoPath,0" } else { "$TargetPath,0" }
         foreach ($loc in $desktopLocations) {
-            $oldShortcut = Join-Path $loc 'SDN.lnk'
-            $mainShortcut = Join-Path $loc 'SDN Downloader Ultra.lnk'
-            if ((Test-Path -LiteralPath $oldShortcut) -and (Test-Path -LiteralPath $mainShortcut)) {
-                Remove-Item -LiteralPath $oldShortcut -Force -ErrorAction SilentlyContinue
+            $auraLnk = Join-Path $loc 'AuraMedia.lnk'
+            $hadLegacy = $false
+            foreach ($oldName in @('SDN.lnk', 'SDN Downloader.lnk', 'SDN Downloader Ultra.lnk')) {
+                $oldPath = Join-Path $loc $oldName
+                if (Test-Path -LiteralPath $oldPath) {
+                    $hadLegacy = $true
+                    Remove-Item -LiteralPath $oldPath -Force -ErrorAction SilentlyContinue
+                }
+            }
+            if ($hadLegacy -or (Test-Path -LiteralPath $auraLnk)) {
+                $sc = $wsh.CreateShortcut($auraLnk)
+                $sc.TargetPath = $TargetPath
+                $sc.WorkingDirectory = $parentDir
+                $sc.IconLocation = $iconLoc
+                $sc.Save()
             }
         }
     } catch {}
@@ -1295,7 +1309,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
 
         var curTitle = getVideoTitle();
         var header = createEl('div', '', 'display:flex; align-items:center; justify-content:space-between; padding:4px 8px 8px 8px; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:4px;');
-        var hTitle = createEl('span', '', 'font-size:12.5px; font-weight:600; color:#ffffff;', ctx.isPlaylist ? 'خيارات تحميل القائمة (SDN)' : 'خيارات تنزيل الفيديو (SDN)');
+        var hTitle = createEl('span', '', 'font-size:12.5px; font-weight:600; color:#ffffff;', ctx.isPlaylist ? 'خيارات تحميل القائمة (AuraMedia)' : 'خيارات تنزيل الفيديو (AuraMedia)');
         var hClose = createEl('span', '', 'cursor:pointer; color:rgba(255,255,255,0.45); font-size:13px; padding:2px 6px; border-radius:6px; transition:all 0.15s;', '✕');
         hClose.onmouseenter = function() { hClose.style.color = '#ffffff'; hClose.style.background = 'rgba(255,255,255,0.1)'; };
         hClose.onmouseleave = function() { hClose.style.color = 'rgba(255,255,255,0.45)'; hClose.style.background = 'transparent'; };
@@ -1357,7 +1371,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
                 triggerDirectDownload(ctx.fullUrl, 'mp3', 'playlist_all', 'كامل القائمة MP3', plTitle, getPlaylistDomItems());
             });
             addItem('تحديد عناصر معينة مخصصة...', 'مخصص', function() {
-                showToast('📋 جاري فتح نافذة تحديد عناصر القائمة في SDN...', 'info');
+                showToast('📋 جاري فتح نافذة تحديد عناصر القائمة في AuraMedia...', 'info');
                 sdnCall('send_to_main', [ctx.fullUrl, true, getPlaylistDomItems(), plTitle]);
             });
         } else {
@@ -1395,10 +1409,10 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             sdnCall('open_folder', []);
         });
 
-        addItem('فتح وتعديل الرابط في محرك SDN', '↗', function() {
+        addItem('فتح وتعديل الرابط في محرك AuraMedia', '↗', function() {
             var targetUrl = (ctx.isWatch && !ctx.isPlaylistPage) ? (ctx.singleUrl || ctx.fullUrl) : ctx.fullUrl;
             sdnCall('send_to_main', [targetUrl, false]);
-            showToast('✅ تم فتح الرابط في شاشة SDN الرئيسية', 'success');
+            showToast('✅ تم فتح الرابط في شاشة AuraMedia الرئيسية', 'success');
         });
     }
 
@@ -1843,7 +1857,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
                     fillEl.style.width = '100%';
                     fillEl.style.background = '#f59e0b';
                 }
-                if (counterEl) counterEl.textContent = 'تنبيه من محرك SDN.';
+                if (counterEl) counterEl.textContent = 'تنبيه من محرك AuraMedia.';
                 window.__sdn_bar_timer = setTimeout(function() {
                     if (bar) bar.style.display = 'none';
                     var t = document.getElementById('sdn-toast');
@@ -1878,7 +1892,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
                 txt.textContent = doneMsg.length > 26 ? doneMsg.slice(0, 26) + '...' : doneMsg;
             } else {
                 var ctxEarly = getMediaContext();
-                txt.textContent = ctxEarly.isPlaylist ? 'تنزيل SDN (قائمة) ▾' : 'تنزيل SDN ▾';
+                txt.textContent = ctxEarly.isPlaylist ? 'تنزيل AuraMedia (قائمة) ▾' : 'تنزيل AuraMedia ▾';
             }
         }
         if (panel) {
@@ -1901,7 +1915,7 @@ YOUTUBE_IDM_ADBLOCK_SCRIPT = r"""
             }
             if (txt) {
                 var ctx = getMediaContext();
-                txt.textContent = ctx.isPlaylist ? 'تنزيل SDN (قائمة) ▾' : 'تنزيل SDN ▾';
+                txt.textContent = ctx.isPlaylist ? 'تنزيل AuraMedia (قائمة) ▾' : 'تنزيل AuraMedia ▾';
             }
         }, doneMsg ? 3500 : 200);
     };
@@ -2536,7 +2550,7 @@ def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: 
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>تثبيت إضافة SDN للمتصفح</title>
+<title>تثبيت إضافة AuraMedia للمتصفح</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }}
   body {{
@@ -2607,7 +2621,7 @@ def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: 
     <div class="head">
       <div class="logo">⚡</div>
       <div>
-        <h1>إضافة SDN لمتصفح {safe_browser}</h1>
+        <h1>إضافة AuraMedia لمتصفح {safe_browser}</h1>
         <div class="sub">الإصدار v{safe_ver} • زر تنزيل ذكي عائم على YouTube وكل مواقع الفيديو</div>
       </div>
     </div>
@@ -2650,7 +2664,7 @@ def _render_extension_setup_html(ext_dir: str, browser_name: str, ext_page_url: 
   function markInstalled() {{
     var pill = document.getElementById('statusPill');
     pill.classList.add('ok');
-    document.getElementById('statusTxt').textContent = 'تم تفعيل إضافة SDN بنجاح! زر التحميل الذكي جاهز الآن على YouTube وكل المواقع';
+    document.getElementById('statusTxt').textContent = 'تم تفعيل إضافة AuraMedia بنجاح! زر التحميل الذكي جاهز الآن على YouTube وكل المواقع';
     document.getElementById('stepsBox').style.display = 'none';
     document.getElementById('openFolderBtn').style.display = 'none';
     document.getElementById('copyUrlBtn').style.display = 'none';
@@ -3823,7 +3837,7 @@ class DownloaderBridgeAPI:
                     if icon_obj is None:
                         icon_obj = drawing.SystemIcons.Application
                     notify.Icon = icon_obj
-                    notify.Text = "SDN Downloader Ultra"
+                    notify.Text = "AuraMedia"
 
                     menu = winforms.ContextMenuStrip()
                     handlers = []
@@ -3847,7 +3861,7 @@ class DownloaderBridgeAPI:
                     def _on_double_click(sender, args):
                         threading.Thread(target=self.restore_from_tray, daemon=True, name="TrayDblRestore").start()
 
-                    item_show = winforms.ToolStripMenuItem("فتح SDN")
+                    item_show = winforms.ToolStripMenuItem("فتح AuraMedia")
                     item_show.Click += _on_show
                     item_folder = winforms.ToolStripMenuItem("فتح مجلد التحميلات")
                     item_folder.Click += _on_open_folder
@@ -3958,7 +3972,7 @@ class DownloaderBridgeAPI:
                             winforms = importlib.import_module("System.Windows.Forms")
                             self._tray_icon.ShowBalloonTip(
                                 2800,
-                                "SDN Downloader Ultra",
+                                "AuraMedia",
                                 "البرنامج يعمل في الخلفية بجانب الساعة — اضغط على الأيقونة لإعادته",
                                 winforms.ToolTipIcon.Info,
                             )
@@ -4039,7 +4053,7 @@ class DownloaderBridgeAPI:
                         except Exception:
                             hwnd = 0
                 if not hwnd:
-                    hwnd = user32.FindWindowW(None, "SDN")
+                    hwnd = user32.FindWindowW(None, "AuraMedia") or user32.FindWindowW(None, "SDN")
                 if hwnd:
                     user32.ShowWindow(hwnd, 9)  # SW_RESTORE
                     user32.ShowWindow(hwnd, 5)  # SW_SHOW
@@ -6411,7 +6425,7 @@ class DownloaderBridgeAPI:
 
             login_url = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F"
             login_win = webview.create_window(
-                title='تسجيل الدخول إلى YouTube - SDN Downloader',
+                title='تسجيل الدخول إلى YouTube - AuraMedia',
                 url=login_url,
                 width=620,
                 height=740,
@@ -6533,7 +6547,7 @@ class DownloaderBridgeAPI:
                             except Exception:
                                 hwnd = 0
                         if not hwnd:
-                            hwnd = user32.FindWindowW(None, 'متصفح YouTube الذكي - SDN Downloader (بدون إعلانات + تحميل فوري)')
+                            hwnd = user32.FindWindowW(None, 'متصفح YouTube الذكي - AuraMedia (بدون إعلانات + تحميل فوري)')
                         if hwnd:
                             user32.ShowWindow(hwnd, 9)  # SW_RESTORE
                             user32.ShowWindow(hwnd, 5)  # SW_SHOW
@@ -6559,7 +6573,7 @@ class DownloaderBridgeAPI:
             bridge = YouTubeBrowserBridge(self)
 
             browser_win = webview.create_window(
-                title='متصفح YouTube الذكي - SDN Downloader (بدون إعلانات + تحميل فوري)',
+                title='متصفح YouTube الذكي - AuraMedia (بدون إعلانات + تحميل فوري)',
                 url=target_url,
                 width=1180,
                 height=780,
@@ -8673,7 +8687,7 @@ def _ensure_single_instance() -> bool:
                 except Exception:
                     pass
                 user32 = ctypes.windll.user32
-                hwnd = user32.FindWindowW(None, "SDN")
+                hwnd = user32.FindWindowW(None, "AuraMedia") or user32.FindWindowW(None, "SDN")
                 if hwnd:
                     user32.ShowWindow(hwnd, 9)  # SW_RESTORE
                     user32.ShowWindow(hwnd, 5)  # SW_SHOW
@@ -8740,7 +8754,7 @@ def main():
     initial_bg = WINDOW_FRAME_THEMES["light" if initial_light else "dark"]["bg"]
 
     window = webview.create_window(
-        title='SDN',
+        title='AuraMedia',
         url=html_file,
         width=1080,
         height=740,

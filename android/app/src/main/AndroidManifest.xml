@@ -19,7 +19,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="SDN Downloader Ultra ⚡"
+        android:label="AuraMedia"
         android:icon="@drawable/app_icon"
         android:usesCleartextTraffic="true"
         android:requestLegacyExternalStorage="true"
@@ -30,7 +30,7 @@
             android:name="com.sdn.downloader.ultra.MainActivity"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode"
             android:exported="true"
-            android:label="SDN Downloader Ultra ⚡"
+            android:label="AuraMedia"
             android:launchMode="singleTask">
 
             <intent-filter>

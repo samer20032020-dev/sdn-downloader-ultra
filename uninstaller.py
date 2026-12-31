@@ -14,10 +14,10 @@ def is_admin():
     except Exception:
         return False
 
-def show_msg(text, title="SDN Downloader Ultra", flags=0x40):
+def show_msg(text, title="AuraMedia", flags=0x40):
     ctypes.windll.user32.MessageBoxW(0, text, title, flags)
 
-def ask_yes_no(text, title="SDN Downloader Ultra"):
+def ask_yes_no(text, title="AuraMedia"):
     # MB_YESNO = 0x04, MB_ICONQUESTION = 0x20
     res = ctypes.windll.user32.MessageBoxW(0, text, title, 0x04 | 0x20)
     return res == 6  # IDYES = 6
@@ -75,7 +75,7 @@ def _shortcut_dirs():
 def run_uninstall(install_dir, parent_pid=None, worker_path=None):
     install_dir = os.path.abspath(install_dir or "")
     if not _is_safe_install_dir(install_dir):
-        show_msg("تعذر إلغاء التثبيت: المجلد المحدد لا يبدو كمجلد تثبيت SDN صالح.", "تنبيه أمني", flags=0x30)
+        show_msg("تعذر إلغاء التثبيت: المجلد المحدد لا يبدو كمجلد تثبيت AuraMedia صالح.", "تنبيه أمني", flags=0x30)
         return
 
     if parent_pid:
@@ -96,6 +96,8 @@ def run_uninstall(install_dir, parent_pid=None, worker_path=None):
 
     # 2. Remove Shortcuts
     shortcut_names = [
+        "AuraMedia.lnk",
+        "إلغاء تثبيت AuraMedia.lnk",
         "SDN Downloader Ultra.lnk",
         "SDN.lnk",
         "إلغاء تثبيت SDN Downloader Ultra.lnk"
@@ -145,7 +147,7 @@ def run_uninstall(install_dir, parent_pid=None, worker_path=None):
         creationflags=0x08000000,
     )
 
-    show_msg("تمت إزالة ملفات SDN Downloader Ultra وجدولة التنظيف النهائي للمجلد.", "اكتمل إلغاء التثبيت")
+    show_msg("تمت إزالة ملفات AuraMedia وجدولة التنظيف النهائي للمجلد.", "اكتمل إلغاء التثبيت")
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
@@ -156,7 +158,7 @@ def main():
         sys.exit(0)
 
     # Normal user launch: confirm uninstall
-    if not ask_yes_no("هل أنت متأكد من رغبتك في إلغاء تثبيت برنامج SDN Downloader Ultra بالكامل؟", "تأكيد إلغاء التثبيت"):
+    if not ask_yes_no("هل أنت متأكد من رغبتك في إلغاء تثبيت برنامج AuraMedia بالكامل؟", "تأكيد إلغاء التثبيت"):
         sys.exit(0)
 
     # Copy self to a unique temp path and launch worker so that install directory files can be removed

@@ -7,11 +7,11 @@
   <meta name="theme-color" content="#07090E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SDN">
+  <meta name="apple-mobile-web-app-title" content="AuraMedia">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <title>SDN ⚡</title>
+  <title>AuraMedia</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1640,11 +1640,11 @@
     <!-- Frameless Native Mobile App Bar -->
     <header class="top-header">
       <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.25V10.75M8 10.75L4.5 7.25M8 10.75L11.5 7.25M3 13.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="brand-mark" aria-hidden="true" style="background:linear-gradient(135deg,#0A1122,#130E2A); border:1px solid rgba(56,189,248,0.45);">
+          <svg width="19" height="19" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="amMob" x1="15%" y1="5%" x2="85%" y2="95%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#A855F7"/></linearGradient></defs><path d="M236 86 L112 318 L174 318 L256 164 L338 318 L400 318 L276 86 Z" fill="url(#amMob)"/><polygon points="232,214 232,286 292,250" fill="url(#amMob)"/><path d="M256 418 L194 346 L232 346 L232 300 L280 300 L280 346 L318 346 Z" fill="url(#amMob)"/></svg>
         </div>
         <div class="brand-title-col">
-          <span class="brand-name">SDN <span class="brand-ver-tag" id="hdrVerTag">v1.0.162</span></span>
+          <span class="brand-name">AuraMedia <span class="brand-ver-tag" id="hdrVerTag">v1.0.163</span></span>
         </div>
       </div>
       <div class="hdr-actions">
@@ -1802,7 +1802,7 @@
             </div>
             <div style="flex:1; min-width:0;">
               <strong id="playerTitle" style="font-size:0.9rem; font-weight:800; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">لم يتم اختيار مقطع</strong>
-              <small id="playerArtist" style="font-size:0.73rem; color:var(--sub); display:block; margin-top:2px;">مكتبة SDN</small>
+              <small id="playerArtist" style="font-size:0.73rem; color:var(--sub); display:block; margin-top:2px;">مكتبة AuraMedia</small>
             </div>
             <div class="audio-eq" aria-hidden="true"><span></span><span></span><span></span></div>
           </div>
@@ -1854,7 +1854,7 @@
               </div>
               <div class="set-item-txt">
                 <strong>تحديث التطبيق</strong>
-                <small id="updateStatusLabel">SDN Ultra v1.0.162</small>
+                <small id="updateStatusLabel">AuraMedia v1.0.163</small>
               </div>
             </div>
             <button class="btn primary" id="btnDirectUpdate" type="button" onclick="onDirectUpdateBtnClick()">فحص التحديث</button>
@@ -1986,7 +1986,7 @@
           <div class="media-ico audio" style="width:34px; height:34px; font-size:0.82rem;"><i class="fas fa-music"></i></div>
           <div class="mini-track-meta">
             <strong id="miniPlayerTitle">مقطع صوتي</strong>
-            <small id="miniPlayerArtist">مكتبة SDN</small>
+            <small id="miniPlayerArtist">مكتبة AuraMedia</small>
           </div>
           <div class="audio-eq" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
@@ -2172,7 +2172,7 @@
 
   <script src="android_bridge.js"></script>
   <script>
-    let CURRENT_VERSION = '1.0.162';
+    let CURRENT_VERSION = '1.0.163';
 
     let gActiveUrl = '';
     let gSheetActiveProbeUrl = '';
@@ -3580,9 +3580,9 @@
       gCurrentTrackKey = '';
       gCurrentTrackMeta = null;
       document.getElementById('playerTitle').textContent = 'لم يتم اختيار مقطع';
-      document.getElementById('playerArtist').textContent = 'مكتبة SDN';
+      document.getElementById('playerArtist').textContent = 'مكتبة AuraMedia';
       document.getElementById('miniPlayerTitle').textContent = 'مقطع صوتي';
-      document.getElementById('miniPlayerArtist').textContent = 'مكتبة SDN';
+      document.getElementById('miniPlayerArtist').textContent = 'مكتبة AuraMedia';
       const seekEl = document.getElementById('audioSeekRange');
       if (seekEl) { seekEl.value = 0; seekEl.style.setProperty('--pct', '0%'); }
       document.getElementById('audioCurrentTime').textContent = '00:00';
@@ -3613,7 +3613,7 @@
       gCurrentTrackMeta = t;
       mFallbackOpenedKey = '';
       const title = t.title || 'صوت';
-      const artist = t.uploader || 'مكتبة SDN';
+      const artist = t.uploader || 'مكتبة AuraMedia';
       document.getElementById('playerTitle').textContent = title;
       document.getElementById('playerArtist').textContent = artist;
       document.getElementById('miniPlayerTitle').textContent = title;
@@ -3783,7 +3783,7 @@
       let normalized = raw;
       if (!/^https?:\/\//i.test(normalized)) normalized = 'http://' + normalized;
       const m = normalized.match(/^(https?:\/\/[^\/]+)\/(?:s|dl|meta)\/([A-Za-z0-9_-]+)/i);
-      if (!m) { toast('تأكد من صحة رابط SDN AirBeam', 'fas fa-triangle-exclamation'); return; }
+      if (!m) { toast('تأكد من صحة رابط AuraMedia AirBeam', 'fas fa-triangle-exclamation'); return; }
       const base = m[1];
       const tok = m[2];
       const probeBtn = document.getElementById('airbeamProbeBtn');
@@ -4096,13 +4096,13 @@
         return true;
       }
       if (fetchFailed) {
-        if (statusLbl) statusLbl.textContent = `SDN Ultra v${CURRENT_VERSION} — تعذر الاتصال`;
+        if (statusLbl) statusLbl.textContent = `AuraMedia v${CURRENT_VERSION} — تعذر الاتصال`;
         if (meBtn) meBtn.textContent = 'إعادة الفحص';
         if (manual) toast('تعذر الاتصال للتحقق من التحديثات', 'fas fa-circle-exclamation');
         return false;
       }
       if (hdrBtn) hdrBtn.style.display = 'none';
-      if (statusLbl) statusLbl.textContent = `SDN Ultra v${CURRENT_VERSION} (أحدث إصدار)`;
+      if (statusLbl) statusLbl.textContent = `AuraMedia v${CURRENT_VERSION} (أحدث إصدار)`;
       if (meBtn) meBtn.textContent = 'فحص التحديث';
       if (manual) toast(`تستخدم أحدث إصدار v${CURRENT_VERSION}`, 'fas fa-circle-check');
       return false;
@@ -4120,7 +4120,7 @@
         setInlineUpdateUI({
           show: true,
           pct: 2,
-          title: `تحديث SDN Ultra v${gUpdateTag}`,
+          title: `تحديث AuraMedia v${gUpdateTag}`,
           msg: 'جاري تنزيل التحديث في الخلفية...',
           isError: false,
           showRetry: false
@@ -4169,7 +4169,7 @@
         setInlineUpdateUI({
           show: true,
           pct: pct,
-          title: gUpdateTag ? `تحديث SDN Ultra v${gUpdateTag}` : 'تحديث التطبيق',
+          title: gUpdateTag ? `تحديث AuraMedia v${gUpdateTag}` : 'تحديث التطبيق',
           msg: `جاري تنزيل التحديث... ${pct}%`,
           isError: false,
           showRetry: false

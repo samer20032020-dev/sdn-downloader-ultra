@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SDN Downloader Ultra — Smart Capture",
-  "version": "1.0.162",
-  "description": "اربط متصفحك بتطبيق SDN Downloader Ultra على جهازك لإرسال روابط الوسائط والملفات وإدارتها بنقرة واحدة.",
+  "name": "AuraMedia — Smart Capture",
+  "version": "1.0.163",
+  "description": "اربط متصفحك بتطبيق AuraMedia على جهازك لإرسال روابط الوسائط والملفات وإدارتها بنقرة واحدة.",
   "minimum_chrome_version": "102",
   "permissions": [
     "contextMenus",
@@ -33,7 +33,7 @@
     }
   ],
   "action": {
-    "default_title": "SDN Downloader Ultra",
+    "default_title": "AuraMedia",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -51,7 +51,7 @@
       "suggested_key": {
         "default": "Alt+Shift+S"
       },
-      "description": "Send the current page to SDN Downloader"
+      "description": "Send the current page to AuraMedia"
     }
   }
 }

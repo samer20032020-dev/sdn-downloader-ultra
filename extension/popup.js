@@ -1,4 +1,4 @@
-/* SDN Downloader Ultra — Smart Bridge Popup Controller */
+/* AuraMedia — Smart Bridge Popup Controller */
 (function () {
   var urlBox = document.getElementById('url');
   var sendBtn = document.getElementById('send');
@@ -35,7 +35,7 @@
     try {
       chrome.runtime.sendMessage({ type: 'SDN_PING' }, function (res) {
         if (res && res.ok) {
-          connPill.textContent = '● متصل بـ SDN';
+          connPill.textContent = '● متصل بـ AuraMedia';
           connPill.className = 'conn online';
         } else {
           connPill.textContent = '● وضع المتصفح فقط';
@@ -76,9 +76,9 @@
     try {
       chrome.runtime.sendMessage({ type: 'SDN_ACTION', payload: payload }, function (reply) {
         if (reply && reply.ok) {
-          setStatus(okMsg || '✅ بدأ التنزيل في SDN', 'ok');
+          setStatus(okMsg || '✅ بدأ التنزيل في AuraMedia', 'ok');
         } else {
-          setStatus('⚠️ ' + ((reply && reply.error) || 'افتح برنامج SDN أولاً'), 'err');
+          setStatus('⚠️ ' + ((reply && reply.error) || 'افتح برنامج AuraMedia أولاً'), 'err');
         }
         setButtonsDisabled(false);
       });
@@ -170,7 +170,7 @@
     dispatch({ action: 'download', url: activeUrl, quality: 'mp3', mode: 'playlist_all', title: activeTitle }, '🎶 بدأ تنزيل القائمة MP3 في SDN');
   });
   sendBtn.addEventListener('click', function () {
-    dispatch({ action: 'fetch', url: activeUrl }, '✅ تم فتح الرابط داخل تطبيق SDN');
+    dispatch({ action: 'fetch', url: activeUrl }, '✅ تم فتح الرابط داخل تطبيق AuraMedia');
   });
 
   checkConnection();

@@ -79,7 +79,7 @@ class TestStudioFeatures(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/s/{tok}", timeout=5) as r:
                     html = r.read().decode("utf-8")
                     self.assertEqual(r.status, 200)
-                    self.assertIn("SDN AirBeam", html)
+                    self.assertIn("AuraMedia AirBeam", html)
                     self.assertIn("شيرين - أغنية اختبار.mp3", html)
 
                 # 2. JSON metadata (/meta/<token>)

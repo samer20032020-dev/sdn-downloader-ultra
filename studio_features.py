@@ -351,7 +351,7 @@ def generate_qr_svg(text: str, fg: str = "#0B1120", bg: str = "#FFFFFF", quiet: 
                 c += 1
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {total}" '
-        f'shape-rendering="crispEdges" role="img" aria-label="SDN AirBeam QR Code">'
+        f'shape-rendering="crispEdges" role="img" aria-label="AuraMedia AirBeam QR Code">'
         f'<rect width="{total}" height="{total}" fill="{bg}"/>'
         f'<g fill="{fg}">{"".join(rects)}</g>'
         f'</svg>'
@@ -459,7 +459,7 @@ class AirBeamManager:
                     fmime = mgr._mime
 
                 if not token or not fp or not fp.is_file():
-                    self._send_bytes(404, b"SDN AirBeam session expired.", "text/plain; charset=utf-8")
+                    self._send_bytes(404, b"AuraMedia AirBeam session expired.", "text/plain; charset=utf-8")
                     return
 
                 # 1. Mobile-friendly Arabic landing page: /s/<token>
@@ -486,7 +486,7 @@ class AirBeamManager:
                     page = f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SDN AirBeam — {safe_name}</title>
+<title>AuraMedia AirBeam — {safe_name}</title>
 <style>
   *{{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;}}
   body{{min-height:100vh;background:#080D18;color:#F1F5F9;display:flex;align-items:center;justify-content:center;padding:20px;}}
@@ -500,7 +500,7 @@ class AirBeamManager:
   .foot{{margin-top:16px;font-size:12px;color:#64748B;}}
 </style></head><body>
 <div class="card">
-  <div class="badge">● SDN AirBeam • نقل محلي فوري</div>
+  <div class="badge">● AuraMedia AirBeam • نقل محلي فوري</div>
   <div class="ico">{icon_svg}</div>
   <div class="name">{safe_name}</div>
   <div class="meta">الحجم: {size_str} • جودة أصلية 100%</div>
@@ -815,7 +815,7 @@ def build_continuous_mixtape(
 
     dest_dir = Path(str(output_dir or valid_paths[0].parent)).resolve()
     dest_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = _sanitize_filename(mixtape_name, "ميكس SDN DJ")
+    safe_name = _sanitize_filename(mixtape_name, "ميكس AuraMedia DJ")
     out_path = dest_dir / f"{safe_name}.mp3"
     idx = 1
     while out_path.exists():

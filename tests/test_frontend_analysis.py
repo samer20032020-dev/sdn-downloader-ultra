@@ -52,7 +52,7 @@ class Test_FE01_HTMLStructure(unittest.TestCase):
 
     def test_title_tag(self):
         html = _read_html()
-        self.assertIn("<title>SDN</title>", html)
+        self.assertIn("<title>AuraMedia</title>", html)
 
     def test_body_closing(self):
         html = _read_html()
@@ -540,7 +540,7 @@ class Test_FE21_AdditionalFiles(unittest.TestCase):
     def test_landing_page_valid(self):
         content = LANDING_HTML.read_text(encoding="utf-8")
         self.assertIn("<!DOCTYPE html>", content.lower().replace("<!doctype", "<!DOCTYPE"))
-        self.assertIn("SDN", content)
+        self.assertIn("AuraMedia", content)
 
 
 if __name__ == "__main__":

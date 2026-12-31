@@ -1,5 +1,5 @@
-/* SDN Downloader Ultra — Smart Browser Bridge
- * Communicates securely with the local SDN Downloader desktop server on 127.0.0.1:4567.
+/* AuraMedia — Smart Browser Bridge
+ * Communicates securely with the local AuraMedia desktop server on 127.0.0.1:4567.
  */
 
 const SDN_ENDPOINT = 'http://127.0.0.1:4567/';
@@ -33,13 +33,13 @@ async function dispatchSdnAction(payload) {
       body: JSON.stringify(payload)
     });
     if (!res.ok) {
-      return { ok: false, error: 'تعذر الاتصال ببرنامج SDN (' + res.status + '). تأكد أنه مفتوح.' };
+      return { ok: false, error: 'تعذر الاتصال ببرنامج AuraMedia (' + res.status + '). تأكد أنه مفتوح.' };
     }
     let data = {};
     try {
       data = await res.json();
     } catch (_) {
-      return { ok: false, error: 'استجابة غير صالحة من SDN Downloader.' };
+      return { ok: false, error: 'استجابة غير صالحة من AuraMedia.' };
     }
     const ok = Boolean(data && data.status === 'ok' && data.success !== false);
     return {
@@ -47,10 +47,10 @@ async function dispatchSdnAction(payload) {
       duplicate: Boolean(data && data.duplicate),
       busy: Boolean(data && data.busy),
       msg: (data && data.msg) || null,
-      error: ok ? null : ((data && data.msg) || 'تعذر بدء العملية في SDN')
+      error: ok ? null : ((data && data.msg) || 'تعذر بدء العملية في AuraMedia')
     };
   } catch (_) {
-    return { ok: false, offline: true, error: 'افتح برنامج SDN Downloader على جهازك أولاً.' };
+    return { ok: false, offline: true, error: 'افتح برنامج AuraMedia على جهازك أولاً.' };
   }
 }
 
@@ -89,12 +89,12 @@ function createMenus() {
     chrome.contextMenus.removeAll(function () {
       chrome.contextMenus.create({
         id: 'sdn-dl-video',
-        title: '⚡ تنزيل فيديو فوري عبر SDN',
+        title: '⚡ تنزيل فيديو فوري عبر AuraMedia',
         contexts: ['link', 'page']
       });
       chrome.contextMenus.create({
         id: 'sdn-dl-mp3',
-        title: '🎵 تنزيل صوت MP3 عبر SDN',
+        title: '🎵 تنزيل صوت MP3 عبر AuraMedia',
         contexts: ['link', 'page']
       });
       chrome.contextMenus.create({
@@ -104,7 +104,7 @@ function createMenus() {
       });
       chrome.contextMenus.create({
         id: 'sdn-send-link',
-        title: '↗ فتح الرابط في تطبيق SDN',
+        title: '↗ فتح الرابط في تطبيق AuraMedia',
         contexts: ['link', 'page']
       });
     });
@@ -351,7 +351,7 @@ async function runBrowserBatchDownload(urls, mode) {
   }
 
   notify(
-    'SDN — تنزيل عبر المتصفح',
+    'AuraMedia — تنزيل عبر المتصفح',
     downloaded > 0
       ? ('بدأ تنزيل ' + downloaded + ' من ' + unique.length + ' رابط عبر متصفح Chrome.')
       : (errors[0] || 'تعذر تنزيل الروابط عبر المتصفح.')
@@ -375,7 +375,7 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
       const directTarget = info.srcUrl || info.linkUrl;
       if (directTarget && isDirectDownloadExtUrl(directTarget)) {
         const dlRes = await downloadUrlViaBrowser(directTarget, 'auto');
-        notify('SDN — تنزيل عبر المتصفح', dlRes.ok ? 'بدأ التنزيل مباشرة عبر Chrome.' : (dlRes.error || 'تعذر التنزيل'));
+        notify('AuraMedia — تنزيل عبر المتصفح', dlRes.ok ? 'بدأ التنزيل مباشرة عبر Chrome.' : (dlRes.error || 'تعذر التنزيل'));
         return;
       }
       if (tab && tab.id) {
@@ -383,14 +383,14 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
           chrome.tabs.sendMessage(tab.id, { type: 'SDN_CAPTURE_TAB_MEDIA', mode: 'auto' }, async function (resp) {
             if (chrome.runtime.lastError || !resp || !resp.ok) {
               const fallbackRes = await downloadUrlViaBrowser(info.linkUrl || info.pageUrl, 'auto');
-              notify('SDN — تنزيل عبر المتصفح', fallbackRes.ok ? 'بدأ التنزيل عبر Chrome.' : (fallbackRes.error || 'تعذر استخراج الوسائط'));
+              notify('AuraMedia — تنزيل عبر المتصفح', fallbackRes.ok ? 'بدأ التنزيل عبر Chrome.' : (fallbackRes.error || 'تعذر استخراج الوسائط'));
             }
           });
           return;
         } catch (_) {}
       }
       const res = await downloadUrlViaBrowser(info.linkUrl || info.pageUrl, 'auto');
-      notify('SDN — تنزيل عبر المتصفح', res.ok ? 'بدأ التنزيل عبر Chrome.' : (res.error || 'تعذر التنزيل'));
+      notify('AuraMedia — تنزيل عبر المتصفح', res.ok ? 'بدأ التنزيل عبر Chrome.' : (res.error || 'تعذر التنزيل'));
       return;
     }
 
@@ -402,7 +402,7 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
       payload = { action: 'download', url: url, quality: 'mp3', mode: 'single' };
     }
     const result = await dispatchSdnAction(payload);
-    notify('SDN Downloader', result.ok ? 'بدأ التنزيل في SDN Downloader.' : (result.error || 'تعذر التنفيذ'));
+    notify('AuraMedia', result.ok ? 'بدأ التنزيل في AuraMedia.' : (result.error || 'تعذر التنفيذ'));
   });
 }
 
@@ -443,7 +443,7 @@ if (chrome.commands && chrome.commands.onCommand) {
     currentTabUrl().then(function (url) {
       return sendToSdn(url);
     }).then(function (result) {
-      notify('SDN Downloader', result.ok ? 'تم إرسال الرابط إلى SDN.' : (result.error || 'تعذر الإرسال'));
+      notify('AuraMedia', result.ok ? 'تم إرسال الرابط إلى AuraMedia.' : (result.error || 'تعذر الإرسال'));
     });
   });
 }
