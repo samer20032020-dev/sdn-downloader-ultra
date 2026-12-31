@@ -1,8 +1,8 @@
 ; Script generated for Inno Setup - AuraMedia Setup
 #define MyAppName "AuraMedia"
-#define MyAppVersion "1.0.165"
+#define MyAppVersion "1.0.166"
 #define MyAppPublisher "AuraMedia"
-#define MyAppExeName "SDN_Downloader_Standalone.exe"
+#define MyAppExeName "AuraMedia_Standalone.exe"
 
 [Setup]
 AppId={{D37E60FA-7128-4691-889E-758B7998D0A1}
@@ -12,7 +12,7 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 OutputDir=dist
-OutputBaseFilename=SDN_Downloader_Setup
+OutputBaseFilename=AuraMedia_Setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Package SDN Downloader Ultra live-updatable assets into a compact SPKG1 hot-patch
-bundle (`dist/sdn-update.spkg`) for instant partial updates (~160 KB).
+Package AuraMedia live-updatable assets into a compact SPKG1 hot-patch
+bundle (`dist/auramedia-update.spkg`) for instant partial updates (~210 KB).
 """
 
 from __future__ import annotations

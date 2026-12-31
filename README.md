@@ -9,9 +9,9 @@
 
 | المنصة | الملف | رابط مباشر لأحدث إصدار |
 |---|---|---|
-| Android | `SDN_Downloader_Ultra.apk` | [تنزيل APK](https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest/download/SDN_Downloader_Ultra.apk) |
-| Windows Setup | `SDN_Downloader_Setup.exe` | [تنزيل المثبت](https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest/download/SDN_Downloader_Setup.exe) |
-| Windows Portable | `SDN_Downloader_Standalone.exe` | [تنزيل النسخة المحمولة](https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest/download/SDN_Downloader_Standalone.exe) |
+| Android | `AuraMedia.apk` | [تنزيل APK](https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest/download/AuraMedia.apk) |
+| Windows Setup | `AuraMedia_Setup.exe` | [تنزيل المثبت](https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest/download/AuraMedia_Setup.exe) |
+| Windows Portable | `AuraMedia_Standalone.exe` | [تنزيل النسخة المحمولة](https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest/download/AuraMedia_Standalone.exe) |
 
 ## أهم الميزات
 

@@ -21,7 +21,7 @@ if hasattr(sys.stdout, 'reconfigure'):
 # ============================================================
 REPO          = "samer20032020-dev/sdn-downloader-ultra"
 BRANCH        = "main"
-RELEASE_NAME  = f"SDN v{APP_VERSION}"
+RELEASE_NAME  = f"AuraMedia v{APP_VERSION}"
 RELEASE_BODY  = (
     f"## ⚡ SDN v{APP_VERSION} — الإصدار المتكامل\n\n"
     f"### ✨ ما تم تفعيله وإصلاحه في هذا الإصدار (v{APP_VERSION}):\n"
@@ -40,9 +40,9 @@ RELEASE_BODY  = (
 
 DIST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dist")
 ASSETS = [
-    ("SDN_Downloader_Setup.exe",      "application/octet-stream"),
-    ("SDN_Downloader_Standalone.exe", "application/octet-stream"),
-    ("SDN_Downloader_Ultra.apk",      "application/vnd.android.package-archive"),
+    ("AuraMedia_Setup.exe",      "application/octet-stream"),
+    ("AuraMedia_Standalone.exe", "application/octet-stream"),
+    ("AuraMedia.apk",            "application/vnd.android.package-archive"),
 ]
 
 # ============================================================

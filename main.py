@@ -66,9 +66,9 @@ try:
 except Exception:
     studio_features = None
 
-WINDOWS_HOTPATCH_ASSET = "sdn-update.spkg"
-WINDOWS_PORTABLE_ASSET = "SDN_Downloader_Standalone.exe"
-WINDOWS_INSTALLER_ASSET = "SDN_Downloader_Setup.exe"
+WINDOWS_HOTPATCH_ASSET = "auramedia-update.spkg"
+WINDOWS_PORTABLE_ASSET = "AuraMedia_Standalone.exe"
+WINDOWS_INSTALLER_ASSET = "AuraMedia_Setup.exe"
 TRUSTED_UPDATE_HOSTS = {
     "github.com",
     "www.github.com",
@@ -546,8 +546,10 @@ try {
     $parentDir = Split-Path -Parent $TargetPath
     $parentLeaf = (Split-Path -Leaf $parentDir).ToLowerInvariant()
     $isDedicatedSdnDir = (
+        $parentLeaf -eq 'auramedia' -or
         $parentLeaf -eq 'sdn downloader ultra' -or
         $parentLeaf -eq 'sdn downloader' -or
+        (Test-Path -LiteralPath (Join-Path $parentDir 'AuraMedia.exe')) -or
         (Test-Path -LiteralPath (Join-Path $parentDir 'SDN_Downloader.exe'))
     )
     if ($isDedicatedSdnDir) {
@@ -7674,7 +7676,7 @@ class DownloaderBridgeAPI:
             or (parent / 'unins000.exe').is_file()
             or (parent / '_internal').is_dir()
             or (parent / 'version.json').is_file()
-            or target.name.lower() == 'sdn_downloader.exe'
+            or target.name.lower() in ('auramedia.exe', 'sdn_downloader.exe')
         ):
             return True
         return False

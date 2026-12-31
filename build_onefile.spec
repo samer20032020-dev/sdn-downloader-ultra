@@ -62,7 +62,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='SDN_Downloader_Standalone',
+    name='AuraMedia_Standalone',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

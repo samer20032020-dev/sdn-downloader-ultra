@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Package the SDN browser extension into clean, store-compliant ZIP archives ready for:
-1. Chrome Web Store, Microsoft Edge Add-ons & Brave (`dist/SDN_Browser_Extension_Store.zip`)
-2. Mozilla Firefox Add-ons / AMO (`dist/SDN_Firefox_Extension_AMO.zip`)
+Package the AuraMedia browser extension into clean, store-compliant ZIP archives ready for:
+1. Chrome Web Store, Microsoft Edge Add-ons & Brave (`dist/AuraMedia_Browser_Extension_Store.zip`)
+2. Mozilla Firefox Add-ons / AMO (`dist/AuraMedia_Firefox_Extension_AMO.zip`)
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ if hasattr(sys.stdout, "reconfigure"):
 ROOT = Path(__file__).resolve().parent
 EXT_DIR = ROOT / "extension"
 DIST_DIR = ROOT / "dist"
-OUT_ZIP = DIST_DIR / "SDN_Browser_Extension_Store.zip"
-OUT_FIREFOX_ZIP = DIST_DIR / "SDN_Firefox_Extension_AMO.zip"
+OUT_ZIP = DIST_DIR / "AuraMedia_Browser_Extension_Store.zip"
+OUT_FIREFOX_ZIP = DIST_DIR / "AuraMedia_Firefox_Extension_AMO.zip"
 
 SHARED_ASSET_FILES = [
     "background.js",

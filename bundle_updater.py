@@ -24,8 +24,8 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
 SPKG_MAGIC = b"SPKG1"
-BUNDLE_ASSET_NAME = "sdn-update.spkg"
-MIN_CORE_VERSION = "1.0.165"
+BUNDLE_ASSET_NAME = "auramedia-update.spkg"
+MIN_CORE_VERSION = "1.0.166"
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024  # 50 MB gzip-bomb cap
 MAX_BOOT_FAILURES = 2
 

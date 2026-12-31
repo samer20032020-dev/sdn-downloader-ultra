@@ -17,7 +17,7 @@ from version import APP_VERSION, GITHUB_REPO, RELEASE_TAG
 ROOT = Path(__file__).resolve().parent
 ANDROID_DIR = ROOT / "android"
 DIST_DIR = ROOT / "dist"
-APK_TARGET = DIST_DIR / "SDN_Downloader_Ultra.apk"
+APK_TARGET = DIST_DIR / "AuraMedia.apk"
 ANDROID_BUILD_ROOT = Path.home() / ".cache" / "sdn-android-build" / APP_VERSION
 SDK_ROOT = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or (
     Path.home() / "AppData" / "Local" / "Android" / "Sdk"
@@ -180,7 +180,7 @@ def upload_apk(apk_path: Path) -> bool:
         raise RuntimeError(f"Unable to create or open GitHub release {RELEASE_TAG}.")
     return upload_asset(
         release,
-        "SDN_Downloader_Ultra.apk",
+        "AuraMedia.apk",
         str(apk_path),
         "application/vnd.android.package-archive",
         token,

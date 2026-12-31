@@ -98,21 +98,21 @@ jobs:
             ./gradlew assembleDebug -Dorg.gradle.java.home="${JAVA_HOME}" --no-daemon --stacktrace
           fi
 
-      - name: Package APK as SDN_Downloader_Ultra.apk
+      - name: Package APK as AuraMedia.apk
         run: |
           mkdir -p dist
           if [ "${{ env.RELEASE_SIGNING }}" = "true" ] && [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk dist/SDN_Downloader_Ultra.apk
+            cp android/app/build/outputs/apk/release/app-release.apk dist/AuraMedia.apk
           else
-            cp android/app/build/outputs/apk/debug/app-debug.apk dist/SDN_Downloader_Ultra.apk
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/AuraMedia.apk
           fi
-          ls -lh dist/SDN_Downloader_Ultra.apk
+          ls -lh dist/AuraMedia.apk
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SDN_Downloader_Ultra_APK
-          path: dist/SDN_Downloader_Ultra.apk
+          name: AuraMedia_APK
+          path: dist/AuraMedia.apk
 
       - name: Cleanup signing materials
         if: always()
@@ -127,7 +127,7 @@ jobs:
           TAG=$(python -c "from version import RELEASE_TAG; print(RELEASE_TAG)")
           echo "Target release tag: $TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/SDN_Downloader_Ultra.apk --clobber
+            gh release upload "$TAG" dist/AuraMedia.apk --clobber
           else
-            gh release create "$TAG" dist/SDN_Downloader_Ultra.apk --title "SDN $TAG" --notes "Automated Android APK build for $TAG"
+            gh release create "$TAG" dist/AuraMedia.apk --title "AuraMedia $TAG" --notes "Automated Android APK build for $TAG"
           fi

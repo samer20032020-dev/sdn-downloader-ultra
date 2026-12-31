@@ -256,7 +256,7 @@ class HotpatchBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             src = self._create_sample_tree(tmp / "src", version="99.1.0")
-            out_spkg = tmp / "sdn-update.spkg"
+            out_spkg = tmp / "auramedia-update.spkg"
 
             summary = bundle_updater.pack_directory_to_spkg(
                 source_root=src,
@@ -342,7 +342,7 @@ class HotpatchBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             base_dir = tmp / "sdn_appdata"
-            spkg = tmp / "sdn-update.spkg"
+            spkg = tmp / "auramedia-update.spkg"
             gz_bytes, _ = bundle_updater.pack_spkg_bytes(
                 version="99.2.0",
                 file_map={"ui/index.html": b"<html>v99.2.0</html>", "version.py": b'APP_VERSION = "99.2.0"\n'},
@@ -375,7 +375,7 @@ class HotpatchBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             base_dir = tmp / "sdn_appdata"
-            spkg = tmp / "sdn-update.spkg"
+            spkg = tmp / "auramedia-update.spkg"
             gz_bytes, _ = bundle_updater.pack_spkg_bytes(
                 version="1.0.120",
                 file_map={"ui/index.html": b"<html>v1.0.120</html>"},
@@ -400,7 +400,7 @@ class HotpatchBundleTests(unittest.TestCase):
             "assets": [
                 {
                     "name": main.WINDOWS_HOTPATCH_ASSET,
-                    "browser_download_url": "https://github.com/example/sdn-update.spkg",
+                    "browser_download_url": "https://github.com/example/auramedia-update.spkg",
                     "digest": "sha256:" + ("c" * 64),
                     "size": 165000,
                 },
@@ -423,14 +423,14 @@ class HotpatchBundleTests(unittest.TestCase):
 
         self.assertTrue(result["has_update"])
         self.assertEqual(result["update_kind"], "hotpatch")
-        self.assertEqual(result["download_url"], "https://github.com/example/sdn-update.spkg")
+        self.assertEqual(result["download_url"], "https://github.com/example/auramedia-update.spkg")
         self.assertEqual(result["hotpatch_sha256"], "c" * 64)
         self.assertEqual(result["portable_url"], "https://github.com/example/portable.exe")
         self.assertEqual(result["installer_url"], "https://github.com/example/setup.exe")
 
     def test_select_update_package_prefers_hotpatch_over_portable_and_installer(self):
         update_info = {
-            "hotpatch_url": "https://github.com/example/sdn-update.spkg",
+            "hotpatch_url": "https://github.com/example/auramedia-update.spkg",
             "hotpatch_sha256": "3" * 64,
             "hotpatch_size": 150000,
             "portable_url": "https://github.com/example/portable.exe",

@@ -19,7 +19,7 @@ from version import APP_VERSION
 
 MOBILE_HTML = ROOT / "www" / "index.html"
 MAIN_ACTIVITY = ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "sdn" / "downloader" / "ultra" / "MainActivity.java"
-APK_PATH = ROOT / "dist" / "SDN_Downloader_Ultra.apk"
+APK_PATH = ROOT / "dist" / "AuraMedia.apk"
 
 
 def read_mobile_html() -> str:

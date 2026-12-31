@@ -4,8 +4,8 @@
 ---
 
 ## 1. الملفات الجاهزة داخل مجلد `dist/`
-1. **حزمة متجر Chrome / Microsoft Edge / Brave:** `dist/SDN_Browser_Extension_Store.zip` (تحتوي على `manifest.json` في الجذر مباشرة مع الأيقونات وكل الملفات اللازمة).
-2. **حزمة متجر Mozilla Firefox (AMO — مجاني 100%):** `dist/SDN_Firefox_Extension_AMO.zip` (تحتوي على `manifest.firefox.json` كـ `manifest.json` في الجذر مع `gecko.id` و`data_collection_permissions: none`).
+1. **حزمة متجر Chrome / Microsoft Edge / Brave:** `dist/AuraMedia_Browser_Extension_Store.zip` (تحتوي على `manifest.json` في الجذر مباشرة مع الأيقونات وكل الملفات اللازمة).
+2. **حزمة متجر Mozilla Firefox (AMO — مجاني 100%):** `dist/AuraMedia_Firefox_Extension_AMO.zip` (تحتوي على `manifest.firefox.json` كـ `manifest.json` في الجذر مع `gecko.id` و`data_collection_permissions: none`).
 3. **صور المتجر الجاهزة:**
    - صورة العرض (`1280×800` PNG): `dist/store_kit/store_screenshot_1280x800.png`
    - صورة البلاطة المصغّرة (`440×280` PNG): `dist/store_kit/store_promo_440x280.png`
@@ -20,7 +20,7 @@
 ## 2. الخطوة الأولى (مجاناً 100%): Microsoft Edge Add-ons
 1. افتح لوحة مطوّري Edge: <https://partner.microsoft.com/en-us/dashboard/microsoftedge/overview>
 2. سجّل الدخول بحساب Microsoft (التسجيل **مجاني تماماً بدون رسوم**).
-3. اضغط **Create new extension** وارفع ملف `dist/SDN_Browser_Extension_Store.zip`.
+3. اضغط **Create new extension** وارفع ملف `dist/AuraMedia_Browser_Extension_Store.zip`.
 4. انسخ النصوص الجاهزة من القسم (5) بالأسفل والصقها في الحقول، ثم ارفع الصورة `store_screenshot_1280x800.png` ورابط الخصوصية أعلاه واضغط **Publish**.
 5. بمجرد الموافقة، انسخ معرّف الإضافة (`EDGE_ADDONS_ID`) من رابط صفحتها في المتجر.
 
@@ -29,7 +29,7 @@
 ## 3. الخطوة الثانية (مجاناً 100%): Mozilla Firefox Add-ons (AMO)
 1. افتح لوحة مطوّري Firefox: <https://addons.mozilla.org/developers/addon/submit/distribution>
 2. سجّل بحساب Mozilla (**مجاني 100% بدون أي رسوم**).
-3. اختر **On this site** (للنشر في متجر Firefox) أو **On your own** (للتوقيع التلقائي الفوري خلال دقيقتين!) وارفع **`dist/SDN_Firefox_Extension_AMO.zip`**.
+3. اختر **On this site** (للنشر في متجر Firefox) أو **On your own** (للتوقيع التلقائي الفوري خلال دقيقتين!) وارفع **`dist/AuraMedia_Firefox_Extension_AMO.zip`**.
 4. أجب على سؤال Source Code بـ **No** (لا يوجد كود مضغوط/obfuscated — الكود مقروء 100%)، والصق النصوص من القسم (5) ورابط سياسة الخصوصية.
 5. بمجرد الموافقة، أرسل لنا رابط الإضافة في Firefox (`FIREFOX_ADDON_URL`) ليقوم مثبّت SDN بفتحها وتثبيتها تلقائياً لكل مستخدم Firefox بنقرة واحدة!
 
@@ -40,7 +40,7 @@
 
 1. افتح لوحة مطوّري Chrome Web Store: <https://chrome.google.com/webstore/devconsole>
 2. فعّل حساب المطوّر (رسوم Google لمرة واحدة فقط بقيمة `$5`).
-3. اضغط **New Item** وارفع ملف `dist/SDN_Browser_Extension_Store.zip`.
+3. اضغط **New Item** وارفع ملف `dist/AuraMedia_Browser_Extension_Store.zip`.
 4. املأ الحقول باستخدام النصوص الجاهزة في القسم (5) بالأسفل (مع الانتباه **لعدم ذكر تنزيل فيديوهات YouTube** في وصف المتجر لأن سياسة Chrome Web Store تمنع تلك العبارة!).
 5. ارفع `store_screenshot_1280x800.png` و`store_promo_440x280.png`، واضغط **Submit for review** (تأخذ المراجعة عادةً 1 إلى 3 أيام).
 6. بمجرد القبول، انسخ **Extension ID** (32 حرفاً، يظهر في أعلى الصفحة).
@@ -51,7 +51,7 @@
 
 ### Title (الاسم)
 ```text
-SDN Downloader Ultra — Smart Capture
+AuraMedia — Smart Capture
 ```
 
 ### Summary (الوصف المختصر)
@@ -61,7 +61,7 @@ Connect your browser to the SDN Downloader Ultra desktop app to send and manage 
 
 ### Detailed Description (الوصف التفصيلي)
 ```text
-SDN Downloader Ultra — Smart Capture is the official local companion extension for the SDN Downloader Ultra desktop download manager on Windows.
+AuraMedia — Smart Capture is the official local companion extension for the SDN Downloader Ultra desktop download manager on Windows.
 
 Key Features:
 • One-click handoff: Send any web page or direct link from the toolbar popup, right-click context menu, or keyboard shortcut (Alt+Shift+S) straight to your local SDN Downloader Ultra desktop app.

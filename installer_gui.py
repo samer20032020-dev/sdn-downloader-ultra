@@ -241,7 +241,7 @@ def _ensure_dir_writable(path):
 
 def get_default_install_dir():
     local_app_data = os.environ.get('LOCALAPPDATA', os.path.expanduser('~\\AppData\\Local'))
-    return os.path.join(local_app_data, 'Programs', 'SDN Downloader Ultra')
+    return os.path.join(local_app_data, 'Programs', 'AuraMedia')
 
 
 def get_real_desktop():
@@ -312,7 +312,10 @@ def check_dir_is_installation(folder):
     """
     if not folder or not os.path.isdir(folder):
         return False, None
-    has_exe = os.path.exists(os.path.join(folder, 'SDN_Downloader.exe')) or os.path.exists(os.path.join(folder, 'SDN_Downloader_Standalone.exe'))
+    has_exe = any(
+        os.path.exists(os.path.join(folder, exe_name))
+        for exe_name in ('AuraMedia.exe', 'AuraMedia_Standalone.exe', 'SDN_Downloader.exe', 'SDN_Downloader_Standalone.exe')
+    )
     has_vjson = os.path.exists(os.path.join(folder, 'version.json'))
     has_uninst = os.path.exists(os.path.join(folder, 'Uninstall.exe'))
     if has_exe or has_uninst:
@@ -333,6 +336,8 @@ def find_existing_installation():
     Returns: (install_dir: str | None, version: str | None)
     """
     subkeys = [
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AuraMedia",
+        r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\AuraMedia",
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra",
         r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra"
     ]
@@ -367,6 +372,9 @@ def find_existing_installation():
     prog_files = os.environ.get('ProgramFiles', '')
     prog_files_x86 = os.environ.get('ProgramFiles(x86)', '')
     default_checks = [
+        os.path.join(local_app_data, 'Programs', 'AuraMedia') if local_app_data else None,
+        os.path.join(prog_files, 'AuraMedia') if prog_files else None,
+        os.path.join(prog_files_x86, 'AuraMedia') if prog_files_x86 else None,
         os.path.join(local_app_data, 'Programs', 'SDN Downloader Ultra') if local_app_data else None,
         os.path.join(prog_files, 'SDN Downloader Ultra') if prog_files else None,
         os.path.join(prog_files_x86, 'SDN Downloader Ultra') if prog_files_x86 else None,
@@ -544,7 +552,7 @@ class InstallerAPI:
         """Fast process termination: zero delay when SDN is not running."""
         CREATE_NO_WINDOW = 0x08000000
         killed_any = False
-        for img in ('SDN_Downloader.exe', 'SDN_Downloader_Standalone.exe'):
+        for img in ('AuraMedia.exe', 'AuraMedia_Standalone.exe', 'SDN_Downloader.exe', 'SDN_Downloader_Standalone.exe'):
             try:
                 res = subprocess.run(
                     ['taskkill', '/f', '/im', img],
@@ -572,17 +580,17 @@ class InstallerAPI:
             self._update_progress(32, copy_msg, step=2, elapsed=time.perf_counter() - started_at)
             bundle_dir = get_bundle_dir()
 
-            # 1. Main Application Executable (SDN_Downloader.exe)
-            src_exe = os.path.join(bundle_dir, 'SDN_Downloader_Standalone.exe')
+            # 1. Main Application Executable (AuraMedia.exe)
+            src_exe = os.path.join(bundle_dir, 'AuraMedia_Standalone.exe')
             if not os.path.exists(src_exe):
-                src_exe = os.path.join(bundle_dir, 'dist', 'SDN_Downloader_Standalone.exe')
+                src_exe = os.path.join(bundle_dir, 'dist', 'AuraMedia_Standalone.exe')
             if not os.path.exists(src_exe):
-                src_exe = os.path.join(os.path.dirname(bundle_dir), 'dist', 'SDN_Downloader_Standalone.exe')
+                src_exe = os.path.join(os.path.dirname(bundle_dir), 'dist', 'AuraMedia_Standalone.exe')
 
-            dest_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe')
+            dest_exe = os.path.join(self.install_dir, 'AuraMedia.exe')
             if os.path.exists(src_exe):
-                backup_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe.old')
-                staged_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe.new')
+                backup_exe = os.path.join(self.install_dir, 'AuraMedia.exe.old')
+                staged_exe = os.path.join(self.install_dir, 'AuraMedia.exe.new')
                 copied = False
                 last_err = None
                 for _ in range(15):
@@ -616,12 +624,19 @@ class InstallerAPI:
                             pass
                     if last_err is not None:
                         raise last_err
-                    raise RuntimeError('فشل تحديث SDN_Downloader.exe')
+                    raise RuntimeError('فشل تحديث AuraMedia.exe')
+                # Clean up legacy SDN_Downloader.exe if upgrading in-place
+                legacy_exe = os.path.join(self.install_dir, 'SDN_Downloader.exe')
+                if os.path.exists(legacy_exe):
+                    try:
+                        os.remove(legacy_exe)
+                    except Exception:
+                        pass
 
-            # 2. Clean up conflicting loose runtime DLLs only inside a dedicated SDN install directory
-            if os.path.normcase(os.path.abspath(self.install_dir)).rstrip("\\/").endswith("sdn downloader ultra"):
+            # 2. Clean up conflicting loose runtime DLLs only inside a dedicated AuraMedia/SDN install directory
+            if os.path.normcase(os.path.abspath(self.install_dir)).rstrip("\\/").endswith(("auramedia", "sdn downloader ultra")):
                 import glob
-                for pattern in ('python3*.dll', 'vcruntime140*.dll', 'msvcp140*.dll', 'WebView2Loader*.dll', 'SDN_Downloader.exe.old'):
+                for pattern in ('python3*.dll', 'vcruntime140*.dll', 'msvcp140*.dll', 'WebView2Loader*.dll', 'AuraMedia.exe.old', 'SDN_Downloader.exe.old'):
                     for loose_f in glob.glob(os.path.join(self.install_dir, pattern)):
                         try:
                             os.remove(loose_f)
@@ -897,6 +912,8 @@ class InstallerAPI:
             'Set WshShell = CreateObject("WScript.Shell")\n'
             'Set fso = CreateObject("Scripting.FileSystemObject")\n'
             '\n'
+            'WshShell.Run "taskkill /f /im AuraMedia.exe", 0, True\n'
+            'WshShell.Run "taskkill /f /im AuraMedia_Standalone.exe", 0, True\n'
             'WshShell.Run "taskkill /f /im SDN_Downloader.exe", 0, True\n'
             'WshShell.Run "taskkill /f /im SDN_Downloader_Standalone.exe", 0, True\n'
             '\n'
@@ -913,10 +930,11 @@ class InstallerAPI:
             'fso.DeleteFile appData & "\\Microsoft\\Windows\\Start Menu\\Programs\\SDN Downloader Ultra.lnk", True\n'
             'fso.DeleteFile appData & "\\Microsoft\\Windows\\Start Menu\\Programs\\\u0625\u0644\u063a\u0627\u0621 \u062a\u062b\u0628\u064a\u062a SDN Downloader Ultra.lnk", True\n'
             '\n'
+            'WshShell.RegDelete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AuraMedia\\"\n'
             'WshShell.RegDelete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SDN_Downloader_Ultra\\"\n'
             '\n'
             'installDir = fso.GetParentFolderName(WScript.ScriptFullName)\n'
-            'targetExeFile = installDir & "\\SDN_Downloader.exe"\n'
+            'targetExeFile = installDir & "\\AuraMedia.exe"\n'
             'internalDir = installDir & "\\_internal"\n'
             'uiDir = installDir & "\\ui"\n'
             '\n'
@@ -1027,7 +1045,7 @@ class InstallerAPI:
                 uninst_string = f'cmd /c rmdir /s /q "{install_folder}"'
                 uninst_icon = f'"{target_exe}",0'
 
-            key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra"
+            key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AuraMedia"
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
                 winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "AuraMedia")
                 winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, APP_VERSION)
@@ -1036,6 +1054,10 @@ class InstallerAPI:
                 winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, uninst_icon)
                 winreg.SetValueEx(key, "UninstallString", 0, winreg.REG_SZ, uninst_string)
                 winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, 145000)
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra")
+            except OSError:
+                pass
         except Exception:
             pass
 

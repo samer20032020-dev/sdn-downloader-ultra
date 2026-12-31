@@ -993,10 +993,10 @@ class Test14_AppUpdate(unittest.TestCase):
 
     def test_release_asset_details(self):
         assets = [
-            {"name": "SDN_Downloader_Setup.exe", "browser_download_url": "https://example.com/setup.exe",
+            {"name": "AuraMedia_Setup.exe", "browser_download_url": "https://example.com/setup.exe",
              "digest": "sha256:abc123", "size": 1000}
         ]
-        result = main._release_asset_details(assets, "SDN_Downloader_Setup.exe")
+        result = main._release_asset_details(assets, "AuraMedia_Setup.exe")
         self.assertIsNotNone(result)
         self.assertEqual(result["sha256"], "abc123")
         self.assertEqual(result["size"], 1000)
@@ -1222,7 +1222,7 @@ class Test21_IntegrationChecks(unittest.TestCase):
     def test_dist_artifacts_exist(self):
         """All required build artifacts must exist in dist/ (skipped on clean checkouts)"""
         dist_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "dist")
-        required = ["SDN_Downloader_Setup.exe", "SDN_Downloader_Standalone.exe", "SDN_Downloader_Ultra.apk"]
+        required = ["AuraMedia_Setup.exe", "AuraMedia_Standalone.exe", "AuraMedia.apk"]
         missing = [name for name in required if not os.path.isfile(os.path.join(dist_dir, name))]
         if missing:
             self.skipTest(f"Build artifacts are not present (release assets): {', '.join(missing)}")

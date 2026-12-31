@@ -41,8 +41,8 @@ def _is_safe_install_dir(install_dir):
             blocked.add(os.path.normcase(os.path.abspath(os.path.join(user_prof, sub))).rstrip("\\/"))
     if norm in blocked:
         return False
-    has_exe = any(os.path.isfile(os.path.join(install_dir, f)) for f in ("SDN_Downloader.exe", "SDN_Downloader_Standalone.exe", "Uninstall.exe"))
-    has_marker = os.path.isfile(os.path.join(install_dir, "version.json")) or norm.endswith("sdn downloader ultra")
+    has_exe = any(os.path.isfile(os.path.join(install_dir, f)) for f in ("AuraMedia.exe", "AuraMedia_Standalone.exe", "SDN_Downloader.exe", "SDN_Downloader_Standalone.exe", "Uninstall.exe"))
+    has_marker = os.path.isfile(os.path.join(install_dir, "version.json")) or norm.endswith(("auramedia", "sdn downloader ultra"))
     return has_exe and has_marker
 
 
@@ -90,8 +90,8 @@ def run_uninstall(install_dir, parent_pid=None, worker_path=None):
             time.sleep(1)
 
     # 1. Kill any running instances
-    subprocess.run(["taskkill", "/f", "/im", "SDN_Downloader.exe"], capture_output=True, creationflags=0x08000000)
-    subprocess.run(["taskkill", "/f", "/im", "SDN_Downloader_Standalone.exe"], capture_output=True, creationflags=0x08000000)
+    for proc_img in ("AuraMedia.exe", "AuraMedia_Standalone.exe", "SDN_Downloader.exe", "SDN_Downloader_Standalone.exe"):
+        subprocess.run(["taskkill", "/f", "/im", proc_img], capture_output=True, creationflags=0x08000000)
     time.sleep(0.5)
 
     # 2. Remove Shortcuts
@@ -114,6 +114,8 @@ def run_uninstall(install_dir, parent_pid=None, worker_path=None):
     # 3. Remove Registry keys (HKCU, HKLM, WOW6432Node)
     for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
         for subkey in (
+            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AuraMedia",
+            r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\AuraMedia",
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra",
             r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\SDN_Downloader_Ultra",
         ):

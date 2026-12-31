@@ -13,11 +13,11 @@ if os.path.exists('assets/_internal'):
     datas.append(('assets/_internal', '_internal'))
 if os.path.exists('app_icon.ico'):
     datas.append(('app_icon.ico', '.'))
-if os.path.exists('dist/SDN_Downloader_Standalone.exe'):
-    datas.append(('dist/SDN_Downloader_Standalone.exe', '.'))
+if os.path.exists('dist/AuraMedia_Standalone.exe'):
+    datas.append(('dist/AuraMedia_Standalone.exe', '.'))
 if os.path.exists('dist/Uninstall.exe'):
     datas.append(('dist/Uninstall.exe', '.'))
-# Note: ffmpeg.exe is already bundled inside SDN_Downloader_Standalone.exe (sys._MEIPASS),
+# Note: ffmpeg.exe is already bundled inside AuraMedia_Standalone.exe (sys._MEIPASS),
 # so skipping a duplicate copy here cuts setup size in half and doubles extraction speed.
 if os.path.exists('docs'):
     datas.append(('docs', 'docs'))
@@ -74,7 +74,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='SDN_Downloader_Setup',
+    name='AuraMedia_Setup',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

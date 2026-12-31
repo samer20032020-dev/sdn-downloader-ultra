@@ -37,7 +37,7 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertIsNone(ver)
 
     def test_check_dir_with_exe(self):
-        exe_path = os.path.join(self.temp_dir.name, "SDN_Downloader.exe")
+        exe_path = os.path.join(self.temp_dir.name, "AuraMedia.exe")
         with open(exe_path, "w") as f:
             f.write("mock_exe")
         is_inst, ver = check_dir_is_installation(self.temp_dir.name)
@@ -45,11 +45,11 @@ class TestInstallerGUI(unittest.TestCase):
         self.assertIsNone(ver)
 
     def test_check_dir_with_version_json(self):
-        with open(os.path.join(self.temp_dir.name, "SDN_Downloader.exe"), "w", encoding="utf-8") as f:
+        with open(os.path.join(self.temp_dir.name, "AuraMedia.exe"), "w", encoding="utf-8") as f:
             f.write("mock_exe")
         vjson_path = os.path.join(self.temp_dir.name, "version.json")
         with open(vjson_path, "w", encoding="utf-8") as f:
-            json.dump({"version": "1.0.6", "name": "SDN Downloader Ultra"}, f)
+            json.dump({"version": "1.0.6", "name": "AuraMedia"}, f)
         is_inst, ver = check_dir_is_installation(self.temp_dir.name)
         self.assertTrue(is_inst)
         self.assertEqual(ver, "1.0.6")
@@ -67,7 +67,7 @@ class TestInstallerGUI(unittest.TestCase):
         api = InstallerAPI()
         existing_path = self.temp_dir.name
         # Create executable + version.json so it's treated as existing install
-        with open(os.path.join(existing_path, "SDN_Downloader.exe"), "w", encoding="utf-8") as f:
+        with open(os.path.join(existing_path, "AuraMedia.exe"), "w", encoding="utf-8") as f:
             f.write("mock_exe")
         with open(os.path.join(existing_path, "version.json"), "w", encoding="utf-8") as f:
             json.dump({"version": "1.0.6"}, f)
