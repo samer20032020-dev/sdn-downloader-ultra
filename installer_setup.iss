@@ -1,6 +1,6 @@
 ; Script generated for Inno Setup - AuraMedia Setup
 #define MyAppName "AuraMedia"
-#define MyAppVersion "1.0.163"
+#define MyAppVersion "1.0.164"
 #define MyAppPublisher "AuraMedia"
 #define MyAppExeName "SDN_Downloader_Standalone.exe"
 

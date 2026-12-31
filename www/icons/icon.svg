@@ -1,17 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0A1122"/>
-      <stop offset="100%" stop-color="#130E2A"/>
-    </linearGradient>
     <linearGradient id="aura" x1="15%" y1="5%" x2="85%" y2="95%">
       <stop offset="0%" stop-color="#38BDF8"/>
       <stop offset="52%" stop-color="#6366F1"/>
       <stop offset="100%" stop-color="#A855F7"/>
     </linearGradient>
   </defs>
-  <rect x="20" y="20" width="472" height="472" rx="110" fill="url(#bg)" stroke="url(#aura)" stroke-width="10" stroke-opacity="0.6"/>
-  <path d="M236 108 L128 312 L182 312 L256 174 L330 312 L384 312 L276 108 Z" fill="url(#aura)"/>
-  <polygon points="234,218 234,282 288,250" fill="url(#aura)"/>
-  <path d="M256 392 L202 332 L236 332 L236 292 L276 292 L276 332 L310 332 Z" fill="url(#aura)"/>
+  <path d="M232 42 L84 328 L156 328 L256 132 L356 328 L428 328 L280 42 Z" fill="url(#aura)"/>
+  <polygon points="228,196 228,284 302,240" fill="url(#aura)"/>
+  <path d="M256 468 L180 378 L226 378 L226 318 L286 318 L286 378 L332 378 Z" fill="url(#aura)"/>
 </svg>
