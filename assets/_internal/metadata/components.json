@@ -1,6 +1,6 @@
 {
   "application": "AuraMedia",
-  "version": "1.0.166",
+  "version": "1.0.167",
   "build_architecture": "win-x64",
   "runtime_components": [
     {
