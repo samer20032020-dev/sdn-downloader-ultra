@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AuraMedia — Smart Capture",
-  "version": "1.0.164",
+  "version": "1.0.165",
   "description": "اربط متصفحك بتطبيق AuraMedia على جهازك لإرسال روابط الوسائط والملفات وإدارتها بنقرة واحدة.",
   "minimum_chrome_version": "102",
   "permissions": [

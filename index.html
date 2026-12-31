@@ -88,13 +88,13 @@
         .logo-icon {
             width: 42px;
             height: 42px;
-            background: linear-gradient(135deg, #38bdf8 0%, #4f46e5 100%);
-            border-radius: 12px;
+            background: transparent;
+            border-radius: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 1.25rem;
-            box-shadow: 0 0 20px var(--primary-glow);
+            box-shadow: none;
         }
 
         .nav-links {
@@ -167,7 +167,7 @@
         }
 
         .gradient-text {
-            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
+            background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 52%, #64748B 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -468,7 +468,7 @@
         <!-- Navigation Bar -->
         <nav>
             <a href="#" class="logo">
-                <div class="logo-icon">⚡</div>
+                <div class="logo-icon"><img src="assets/app-icon-512.png" alt="AuraMedia" style="width:38px;height:38px;object-fit:contain;"></div>
                 <span>Aura<span style="color: var(--primary);">Media</span></span>
             </a>
             <ul class="nav-links">
