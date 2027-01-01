@@ -19,6 +19,7 @@ import urllib.parse
 import ctypes
 import time
 import logging
+import base64
 import hashlib
 import mimetypes
 import re
@@ -80,13 +81,13 @@ TRUSTED_UPDATE_HOSTS = {
 # رمز مصادقة سري لنقطة IPC الداخلية (يمنع الاستدعاء عن بعد غير المصرح به)
 _NATIVE_IPC_SECRET = secrets.token_urlsafe(32)
 
-# Windows DWM Frame Theme Palettes (synced 1:1 with ui/index.html Dark Slate / Porcelain Light)
+# Windows DWM Frame Theme Palettes (synced 1:1 with ui/index.html Smoked Obsidian / Porcelain Light)
 WINDOW_FRAME_THEMES = {
     "dark": {
-        "caption": "#111621",
-        "bg": "#0D1118",
-        "text": "#F1F5F9",
-        "border": "#1C2538",
+        "caption": "#0B0E14",
+        "bg": "#080A0F",
+        "text": "#F8FAFC",
+        "border": "#191E2A",
         "dark_mode": 1,
     },
     "light": {
@@ -3043,6 +3044,11 @@ class DownloaderBridgeAPI:
         self.save_dir = self._load_save_dir()
         self._light_theme = self._load_theme_pref()
         self._minimize_to_tray = self._load_minimize_to_tray_pref()
+        self._clipboard_watcher = self._load_clipboard_watcher_pref()
+        self._clipboard_stop = threading.Event()
+        self._clipboard_thread = None
+        self._last_clipboard_seen = ""
+        self._clipboard_popup_form = None
         self._force_quit = False
         self._hidden_to_tray = False
         self._tray_icon = None
@@ -3520,6 +3526,19 @@ class DownloaderBridgeAPI:
             pass
         return True
 
+    def _load_clipboard_watcher_pref(self):
+        config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
+        try:
+            with self._config_lock:
+                if os.path.exists(config_path):
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    if isinstance(data, dict) and "clipboard_watcher" in data:
+                        return bool(data.get("clipboard_watcher"))
+        except Exception:
+            pass
+        return True
+
     def _save_config(self):
         config_path = os.path.join(os.path.expanduser("~"), ".sdn_config.json")
         try:
@@ -3530,6 +3549,7 @@ class DownloaderBridgeAPI:
                         "save_dir": self.save_dir,
                         "light_theme": bool(getattr(self, "_light_theme", False)),
                         "minimize_to_tray": bool(getattr(self, "_minimize_to_tray", True)),
+                        "clipboard_watcher": bool(getattr(self, "_clipboard_watcher", True)),
                     },
                 )
         except Exception as e:
@@ -3547,6 +3567,22 @@ class DownloaderBridgeAPI:
         if changed:
             self._save_config()
         _log.info(f"Minimize to system tray on close {'enabled' if flag else 'disabled'}")
+        return {"ok": True, "enabled": flag}
+
+    def get_clipboard_watcher(self):
+        """Return whether background Smart Clipboard Popup is enabled."""
+        return bool(getattr(self, "_clipboard_watcher", True))
+
+    def set_clipboard_watcher(self, enabled=True):
+        """Enable or disable background Smart Clipboard Popup monitoring."""
+        flag = bool(enabled)
+        changed = bool(getattr(self, "_clipboard_watcher", True)) != flag
+        self._clipboard_watcher = flag
+        if changed:
+            self._save_config()
+        if flag:
+            self._start_clipboard_watcher()
+        _log.info(f"Smart Clipboard Watcher {'enabled' if flag else 'disabled'}")
         return {"ok": True, "enabled": flag}
 
     def set_window_theme(self, is_light=False):
@@ -4095,8 +4131,279 @@ class DownloaderBridgeAPI:
         except Exception as exc:
             _log.debug(f"Restore event listener skipped: {exc}")
 
+    _CLIPBOARD_MEDIA_HOSTS = (
+        ("youtube.com", "YouTube"),
+        ("youtu.be", "YouTube"),
+        ("tiktok.com", "TikTok"),
+        ("instagram.com", "Instagram"),
+        ("facebook.com", "Facebook"),
+        ("fb.watch", "Facebook"),
+        ("x.com", "X"),
+        ("twitter.com", "X"),
+        ("soundcloud.com", "SoundCloud"),
+        ("vimeo.com", "Vimeo"),
+        ("reddit.com", "Reddit"),
+        ("twitch.tv", "Twitch"),
+        ("dailymotion.com", "Dailymotion"),
+        ("pinterest.com", "Pinterest"),
+        ("pin.it", "Pinterest"),
+    )
+    _CLIPBOARD_DIRECT_MEDIA_RE = re.compile(
+        r"\.(?:mp4|mkv|webm|mov|mp3|m4a|flac|wav|opus|ogg)(?:\?.*)?$",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def _detect_supported_media_url(cls, raw_text):
+        """Return (clean_url, platform_label) if raw_text is a single supported media URL."""
+        text = str(raw_text or "").strip()
+        if not text or len(text) > 1500 or "\n" in text or "\r" in text or " " in text:
+            return None, ""
+        if not re.match(r"^https?://", text, flags=re.IGNORECASE):
+            return None, ""
+        try:
+            parsed = urllib.parse.urlparse(text)
+            host = (parsed.hostname or "").lower().lstrip("www.")
+            if not host:
+                return None, ""
+            for domain, label in cls._CLIPBOARD_MEDIA_HOSTS:
+                if host == domain or host.endswith("." + domain):
+                    # Ignore bare homepages like https://youtube.com/
+                    if not parsed.path or parsed.path.strip("/") == "":
+                        return None, ""
+                    return text, label
+            if cls._CLIPBOARD_DIRECT_MEDIA_RE.search(parsed.path or ""):
+                return text, "رابط مباشر"
+        except Exception:
+            return None, ""
+        return None, ""
+
+    def _is_main_window_foreground(self):
+        if sys.platform != "win32":
+            return False
+        if getattr(self, "_hidden_to_tray", False) or getattr(self, "_main_hidden_by_user", False):
+            return False
+        try:
+            form = getattr(self._window, "native", None) if self._window else None
+            if form is None or getattr(form, "IsDisposed", False):
+                return False
+            hwnd = int(form.Handle.ToInt64())
+            fg = ctypes.windll.user32.GetForegroundWindow()
+            return bool(hwnd and fg and int(fg) == hwnd)
+        except Exception:
+            return False
+
+    def _trigger_clipboard_quick_action(self, url, action):
+        """Execute quick action from the floating Smart Clipboard Popup."""
+        try:
+            if action == "open":
+                self.restore_from_tray()
+                self.handle_extension_url(url, action="load")
+            elif action == "mp3":
+                self.handle_extension_url(url, action="download_mp3")
+            else:
+                self.handle_extension_url(url, action="download_best")
+        except Exception as exc:
+            _log.debug(f"Clipboard popup action failed: {exc}")
+
+    def _show_clipboard_popup(self, url, platform_label):
+        """Display a sleek Smoked Obsidian & Titanium Chrome toast popup above the Windows taskbar."""
+        if sys.platform != "win32":
+            return False
+        form = getattr(self._window, "native", None) if self._window else None
+        if form is None or getattr(form, "IsDisposed", False):
+            return False
+        try:
+            import importlib
+            winforms = importlib.import_module("System.Windows.Forms")
+            drawing = importlib.import_module("System.Drawing")
+            MethodInvoker = getattr(winforms, "MethodInvoker", None)
+            if MethodInvoker is None:
+                return False
+
+            def _create_popup():
+                try:
+                    prev = getattr(self, "_clipboard_popup_form", None)
+                    if prev is not None and not getattr(prev, "IsDisposed", False):
+                        try:
+                            prev.Close()
+                            prev.Dispose()
+                        except Exception:
+                            pass
+
+                    popup = winforms.Form()
+                    popup.FormBorderStyle = getattr(winforms.FormBorderStyle, "None")
+                    popup.StartPosition = winforms.FormStartPosition.Manual
+                    popup.ShowInTaskbar = False
+                    popup.TopMost = True
+                    popup.Size = drawing.Size(356, 118)
+                    popup.BackColor = drawing.Color.FromArgb(11, 14, 20)  # #0B0E14 Smoked Obsidian
+                    popup.RightToLeft = winforms.RightToLeft.Yes
+                    popup.RightToLeftLayout = False
+
+                    wa = winforms.Screen.PrimaryScreen.WorkingArea
+                    popup.Location = drawing.Point(wa.Right - popup.Width - 16, wa.Bottom - popup.Height - 16)
+
+                    # Hairline titanium border panel
+                    border_panel = winforms.Panel()
+                    border_panel.Dock = winforms.DockStyle.Fill
+                    border_panel.BackColor = drawing.Color.FromArgb(30, 36, 48)
+                    border_panel.Padding = winforms.Padding(1)
+                    inner = winforms.Panel()
+                    inner.Dock = winforms.DockStyle.Fill
+                    inner.BackColor = drawing.Color.FromArgb(11, 14, 20)
+                    border_panel.Controls.Add(inner)
+                    popup.Controls.Add(border_panel)
+
+                    # Header title
+                    lbl_title = winforms.Label()
+                    lbl_title.Text = f"AuraMedia  •  رابط {platform_label}"
+                    lbl_title.ForeColor = drawing.Color.FromArgb(248, 250, 252)
+                    lbl_title.Font = drawing.Font("Segoe UI", 9.5, drawing.FontStyle.Bold)
+                    lbl_title.AutoSize = False
+                    lbl_title.TextAlign = drawing.ContentAlignment.MiddleRight
+                    lbl_title.SetBounds(42, 10, 298, 22)
+                    inner.Controls.Add(lbl_title)
+
+                    # Close X button
+                    btn_close = winforms.Button()
+                    btn_close.Text = "✕"
+                    btn_close.FlatStyle = winforms.FlatStyle.Flat
+                    btn_close.FlatAppearance.BorderSize = 0
+                    btn_close.BackColor = drawing.Color.FromArgb(11, 14, 20)
+                    btn_close.ForeColor = drawing.Color.FromArgb(148, 163, 184)
+                    btn_close.Font = drawing.Font("Segoe UI", 9.0, drawing.FontStyle.Regular)
+                    btn_close.SetBounds(10, 8, 26, 24)
+                    inner.Controls.Add(btn_close)
+
+                    # Truncated URL preview
+                    short_url = url if len(url) <= 48 else (url[:45] + "...")
+                    lbl_url = winforms.Label()
+                    lbl_url.Text = short_url
+                    lbl_url.RightToLeft = winforms.RightToLeft.No
+                    lbl_url.ForeColor = drawing.Color.FromArgb(148, 163, 184)
+                    lbl_url.Font = drawing.Font("Consolas", 8.5, drawing.FontStyle.Regular)
+                    lbl_url.AutoSize = False
+                    lbl_url.TextAlign = drawing.ContentAlignment.MiddleLeft
+                    lbl_url.SetBounds(14, 36, 326, 20)
+                    inner.Controls.Add(lbl_url)
+
+                    # Action Buttons: Video (Titanium Chrome), MP3 (Obsidian Slate), Open (Ghost)
+                    btn_video = winforms.Button()
+                    btn_video.Text = "تنزيل فيديو"
+                    btn_video.FlatStyle = winforms.FlatStyle.Flat
+                    btn_video.FlatAppearance.BorderSize = 0
+                    btn_video.BackColor = drawing.Color.FromArgb(241, 245, 249)
+                    btn_video.ForeColor = drawing.Color.FromArgb(8, 10, 15)
+                    btn_video.Font = drawing.Font("Segoe UI", 9.0, drawing.FontStyle.Bold)
+                    btn_video.SetBounds(218, 68, 122, 34)
+                    inner.Controls.Add(btn_video)
+
+                    btn_mp3 = winforms.Button()
+                    btn_mp3.Text = "صوت MP3"
+                    btn_mp3.FlatStyle = winforms.FlatStyle.Flat
+                    btn_mp3.FlatAppearance.BorderSize = 1
+                    btn_mp3.FlatAppearance.BorderColor = drawing.Color.FromArgb(46, 56, 74)
+                    btn_mp3.BackColor = drawing.Color.FromArgb(22, 28, 40)
+                    btn_mp3.ForeColor = drawing.Color.FromArgb(241, 245, 249)
+                    btn_mp3.Font = drawing.Font("Segoe UI", 9.0, drawing.FontStyle.Bold)
+                    btn_mp3.SetBounds(106, 68, 104, 34)
+                    inner.Controls.Add(btn_mp3)
+
+                    btn_open = winforms.Button()
+                    btn_open.Text = "فتح"
+                    btn_open.FlatStyle = winforms.FlatStyle.Flat
+                    btn_open.FlatAppearance.BorderSize = 1
+                    btn_open.FlatAppearance.BorderColor = drawing.Color.FromArgb(35, 43, 58)
+                    btn_open.BackColor = drawing.Color.FromArgb(15, 19, 28)
+                    btn_open.ForeColor = drawing.Color.FromArgb(148, 163, 184)
+                    btn_open.Font = drawing.Font("Segoe UI", 9.0, drawing.FontStyle.Regular)
+                    btn_open.SetBounds(14, 68, 84, 34)
+                    inner.Controls.Add(btn_open)
+
+                    timer = winforms.Timer()
+                    timer.Interval = 9500
+
+                    def _dismiss(_s=None, _e=None):
+                        try:
+                            timer.Stop()
+                            timer.Dispose()
+                        except Exception:
+                            pass
+                        try:
+                            if not getattr(popup, "IsDisposed", False):
+                                popup.Close()
+                                popup.Dispose()
+                        except Exception:
+                            pass
+                        if getattr(self, "_clipboard_popup_form", None) is popup:
+                            self._clipboard_popup_form = None
+
+                    def _on_action(kind):
+                        def _cb(_s, _e):
+                            _dismiss()
+                            threading.Thread(
+                                target=self._trigger_clipboard_quick_action,
+                                args=(url, kind),
+                                daemon=True,
+                                name=f"SDN-ClipAct-{kind}",
+                            ).start()
+                        return _cb
+
+                    btn_close.Click += _dismiss
+                    btn_video.Click += _on_action("video")
+                    btn_mp3.Click += _on_action("mp3")
+                    btn_open.Click += _on_action("open")
+                    timer.Tick += _dismiss
+
+                    self._clipboard_popup_form = popup
+                    popup.Show()
+                    timer.Start()
+                except Exception as inner_exc:
+                    _log.debug(f"Clipboard popup render skipped: {inner_exc}")
+
+            form.BeginInvoke(MethodInvoker(_create_popup))
+            return True
+        except Exception as exc:
+            _log.debug(f"Clipboard popup dispatch skipped: {exc}")
+            return False
+
+    def _start_clipboard_watcher(self):
+        """Start background clipboard monitor thread for Smart Clipboard Popup."""
+        if sys.platform != "win32":
+            return
+        if getattr(self, "_clipboard_thread", None) is not None and self._clipboard_thread.is_alive():
+            return
+        self._clipboard_stop.clear()
+        try:
+            self._last_clipboard_seen = str(get_clipboard_text() or "").strip()
+        except Exception:
+            self._last_clipboard_seen = ""
+
+        def _watch_loop():
+            while not self._clipboard_stop.is_set():
+                try:
+                    if getattr(self, "_clipboard_watcher", True):
+                        raw = str(get_clipboard_text() or "").strip()
+                        if raw and raw != self._last_clipboard_seen:
+                            self._last_clipboard_seen = raw
+                            url, platform = self._detect_supported_media_url(raw)
+                            if url and not self._is_main_window_foreground():
+                                self._show_clipboard_popup(url, platform)
+                except Exception:
+                    pass
+                self._clipboard_stop.wait(1.0)
+
+        t = threading.Thread(target=_watch_loop, daemon=True, name="SDN-ClipboardWatcher")
+        self._clipboard_thread = t
+        t.start()
+
     def _shutdown_background_services(self):
-        """Cleanly tear down tray icon, scheduler, AirBeam, and child windows before exit."""
+        """Cleanly tear down tray icon, clipboard watcher, scheduler, AirBeam, and child windows before exit."""
+        try:
+            self._clipboard_stop.set()
+        except Exception:
+            pass
         try:
             self._restore_event_stop.set()
             if self._restore_event_handle and sys.platform == 'win32':
@@ -5669,6 +5976,323 @@ class DownloaderBridgeAPI:
             'failed': failed,
             'deleted_count': len(deleted),
             'freed_bytes': freed_bytes,
+        }
+
+    def get_audio_tags(self, filepath):
+        """Read ID3/MP4/Vorbis metadata and embedded cover art from an audio file."""
+        fp = str(filepath or '').strip()
+        if not fp or not os.path.isfile(fp) or Path(fp).suffix.lower() not in self._AUDIO_DUP_EXTS:
+            return {'ok': False, 'error': 'الملف الصوتي غير موجود أو غير مدعوم'}
+        p = Path(fp)
+        ext = p.suffix.lower()
+        title = p.stem
+        artist = ''
+        album = ''
+        duration = 0.0
+        cover_data_url = ''
+        try:
+            import mutagen
+            from mutagen.id3 import ID3
+            from mutagen.mp4 import MP4
+            from mutagen.flac import FLAC
+
+            audio = None
+            try:
+                audio = mutagen.File(fp)
+                if audio is not None and getattr(audio, 'info', None) is not None:
+                    duration = float(getattr(audio.info, 'length', 0.0) or 0.0)
+            except Exception:
+                audio = None
+
+            if ext == '.mp3':
+                try:
+                    tags = ID3(fp)
+                    if 'TIT2' in tags and tags['TIT2'].text:
+                        title = str(tags['TIT2'].text[0])
+                    if 'TPE1' in tags and tags['TPE1'].text:
+                        artist = str(tags['TPE1'].text[0])
+                    if 'TALB' in tags and tags['TALB'].text:
+                        album = str(tags['TALB'].text[0])
+                    for k in tags.keys():
+                        if k.startswith('APIC'):
+                            apic = tags[k]
+                            mime = getattr(apic, 'mime', 'image/jpeg') or 'image/jpeg'
+                            cover_data_url = f"data:{mime};base64,{base64.b64encode(apic.data).decode('ascii')}"
+                            break
+                except Exception:
+                    pass
+            elif ext in {'.m4a', '.aac'}:
+                mp4 = MP4(fp)
+                if mp4.tags:
+                    if '\xa9nam' in mp4.tags:
+                        title = str(mp4.tags['\xa9nam'][0])
+                    if '\xa9ART' in mp4.tags:
+                        artist = str(mp4.tags['\xa9ART'][0])
+                    if '\xa9alb' in mp4.tags:
+                        album = str(mp4.tags['\xa9alb'][0])
+                    if 'covr' in mp4.tags and mp4.tags['covr']:
+                        raw_cov = bytes(mp4.tags['covr'][0])
+                        mime = 'image/png' if raw_cov.startswith(b'\x89PNG') else 'image/jpeg'
+                        cover_data_url = f"data:{mime};base64,{base64.b64encode(raw_cov).decode('ascii')}"
+            elif ext == '.flac':
+                fl = FLAC(fp)
+                if 'title' in fl:
+                    title = str(fl['title'][0])
+                if 'artist' in fl:
+                    artist = str(fl['artist'][0])
+                if 'album' in fl:
+                    album = str(fl['album'][0])
+                if fl.pictures:
+                    pic = fl.pictures[0]
+                    mime = getattr(pic, 'mime', 'image/jpeg') or 'image/jpeg'
+                    cover_data_url = f"data:{mime};base64,{base64.b64encode(pic.data).decode('ascii')}"
+            elif audio is not None and getattr(audio, 'tags', None):
+                tmap = audio.tags
+                if 'title' in tmap:
+                    title = str(tmap['title'][0])
+                if 'artist' in tmap:
+                    artist = str(tmap['artist'][0])
+                if 'album' in tmap:
+                    album = str(tmap['album'][0])
+        except Exception as exc:
+            _log.debug(f"get_audio_tags fallback for {fp}: {exc}")
+
+        return {
+            'ok': True,
+            'filepath': fp,
+            'title': title,
+            'artist': artist,
+            'album': album,
+            'format': ext.lstrip('.').upper(),
+            'size': p.stat().st_size,
+            'duration_sec': round(duration, 1),
+            'cover_data_url': cover_data_url,
+        }
+
+    def choose_cover_image(self):
+        """Open file picker to select an album cover image for audio tag editing."""
+        if not self._window:
+            return {'ok': False, 'error': 'النافذة غير جاهزة'}
+        try:
+            result = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=('Image Files (*.jpg;*.jpeg;*.png;*.webp)', 'All files (*.*)'),
+            )
+            if not result:
+                return {'ok': False, 'cancelled': True}
+            img_path = str(result[0])
+            if not os.path.isfile(img_path):
+                return {'ok': False, 'error': 'الصورة غير موجودة'}
+            raw = Path(img_path).read_bytes()
+            if len(raw) > 8 * 1024 * 1024:
+                return {'ok': False, 'error': 'حجم الصورة كبير جداً (الحد الأقصى 8MB)'}
+            ext = Path(img_path).suffix.lower()
+            mime = 'image/png' if ext == '.png' else ('image/webp' if ext == '.webp' else 'image/jpeg')
+            return {
+                'ok': True,
+                'path': img_path,
+                'data_url': f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}",
+            }
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
+
+    def save_audio_tags(self, filepath, title='', artist='', album='', cover_path=''):
+        """Save ID3/MP4/Vorbis title, artist, album, and optional cover image directly into the file."""
+        fp = str(filepath or '').strip()
+        if not fp or not os.path.isfile(fp) or Path(fp).suffix.lower() not in self._AUDIO_DUP_EXTS:
+            return {'ok': False, 'error': 'الملف الصوتي غير موجود أو غير مدعوم'}
+        ext = Path(fp).suffix.lower()
+        clean_title = str(title or '').strip()
+        clean_artist = str(artist or '').strip()
+        clean_album = str(album or '').strip()
+        cov_path = str(cover_path or '').strip()
+        cov_bytes = None
+        cov_mime = 'image/jpeg'
+        if cov_path and os.path.isfile(cov_path):
+            cov_bytes = Path(cov_path).read_bytes()
+            if cov_bytes.startswith(b'\x89PNG'):
+                cov_mime = 'image/png'
+            elif Path(cov_path).suffix.lower() == '.webp':
+                cov_mime = 'image/webp'
+
+        try:
+            if ext == '.mp3':
+                from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TALB, APIC
+                try:
+                    tags = ID3(fp)
+                except ID3NoHeaderError:
+                    tags = ID3()
+                if clean_title:
+                    tags.setall('TIT2', [TIT2(encoding=3, text=clean_title)])
+                if clean_artist:
+                    tags.setall('TPE1', [TPE1(encoding=3, text=clean_artist)])
+                else:
+                    tags.delall('TPE1')
+                if clean_album:
+                    tags.setall('TALB', [TALB(encoding=3, text=clean_album)])
+                else:
+                    tags.delall('TALB')
+                if cov_bytes:
+                    tags.delall('APIC')
+                    tags.add(APIC(encoding=3, mime=cov_mime, type=3, desc='Cover', data=cov_bytes))
+                tags.save(fp, v2_version=3)
+            elif ext in {'.m4a', '.aac'}:
+                from mutagen.mp4 import MP4, MP4Cover
+                mp4 = MP4(fp)
+                if mp4.tags is None:
+                    mp4.add_tags()
+                if clean_title:
+                    mp4.tags['\xa9nam'] = [clean_title]
+                if clean_artist:
+                    mp4.tags['\xa9ART'] = [clean_artist]
+                elif '\xa9ART' in mp4.tags:
+                    del mp4.tags['\xa9ART']
+                if clean_album:
+                    mp4.tags['\xa9alb'] = [clean_album]
+                elif '\xa9alb' in mp4.tags:
+                    del mp4.tags['\xa9alb']
+                if cov_bytes:
+                    fmt = MP4Cover.FORMAT_PNG if cov_mime == 'image/png' else MP4Cover.FORMAT_JPEG
+                    mp4.tags['covr'] = [MP4Cover(cov_bytes, imageformat=fmt)]
+                mp4.save()
+            elif ext == '.flac':
+                from mutagen.flac import FLAC, Picture
+                fl = FLAC(fp)
+                if clean_title:
+                    fl['title'] = clean_title
+                if clean_artist:
+                    fl['artist'] = clean_artist
+                elif 'artist' in fl:
+                    del fl['artist']
+                if clean_album:
+                    fl['album'] = clean_album
+                elif 'album' in fl:
+                    del fl['album']
+                if cov_bytes:
+                    fl.clear_pictures()
+                    pic = Picture()
+                    pic.type = 3
+                    pic.mime = cov_mime
+                    pic.desc = 'Cover'
+                    pic.data = cov_bytes
+                    fl.add_picture(pic)
+                fl.save()
+            else:
+                import mutagen
+                audio = mutagen.File(fp, easy=True)
+                if audio is None:
+                    return {'ok': False, 'error': 'صيغة الملف لا تدعم تعديل الوسوم'}
+                if clean_title:
+                    audio['title'] = clean_title
+                if clean_artist:
+                    audio['artist'] = clean_artist
+                if clean_album:
+                    audio['album'] = clean_album
+                audio.save()
+
+            cover_data_url = ''
+            if cov_bytes:
+                cover_data_url = f"data:{cov_mime};base64,{base64.b64encode(cov_bytes).decode('ascii')}"
+            _log.info(f"Updated audio tags for: {fp}")
+            return {
+                'ok': True,
+                'filepath': fp,
+                'title': clean_title or Path(fp).stem,
+                'artist': clean_artist,
+                'album': clean_album,
+                'cover_data_url': cover_data_url,
+            }
+        except Exception as exc:
+            _log.warning(f"save_audio_tags error ({fp}): {exc}")
+            return {'ok': False, 'error': f"تعذر حفظ بيانات الملف: {exc}"}
+
+    def normalize_music_tracks(self, filepaths, target_lufs=-14.0):
+        """Normalize audio loudness to broadcast-standard LUFS (-14 LUFS) using FFmpeg loudnorm."""
+        paths = [str(p or '').strip() for p in (filepaths or []) if str(p or '').strip()]
+        if not paths:
+            return {'ok': False, 'error': 'لا توجد ملفات محددة للتوحيد'}
+
+        ffmpeg_bin = ''
+        try:
+            dl = self._ensure_downloader()
+            ffmpeg_bin = getattr(dl, 'ffmpeg_path', '') or ''
+        except Exception:
+            pass
+        if not ffmpeg_bin or (not os.path.isfile(ffmpeg_bin) and not shutil.which(ffmpeg_bin)):
+            ffmpeg_bin = shutil.which('ffmpeg') or ''
+        if not ffmpeg_bin:
+            return {'ok': False, 'error': 'محرك FFmpeg غير متوفر لتوحيد مستوى الصوت'}
+
+        lufs = max(-24.0, min(-8.0, float(target_lufs or -14.0)))
+        normalized = []
+        failed = []
+        creationflags = 0x08000000 if sys.platform == 'win32' else 0
+
+        codec_map = {
+            '.mp3': ['-c:a', 'libmp3lame', '-b:a', '320k'],
+            '.m4a': ['-c:a', 'aac', '-b:a', '256k'],
+            '.aac': ['-c:a', 'aac', '-b:a', '256k'],
+            '.flac': ['-c:a', 'flac'],
+            '.wav': ['-c:a', 'pcm_s16le'],
+            '.ogg': ['-c:a', 'libvorbis', '-q:a', '6'],
+            '.opus': ['-c:a', 'libopus', '-b:a', '192k'],
+        }
+
+        for fp in paths:
+            p = Path(fp)
+            ext = p.suffix.lower()
+            if not p.is_file() or ext not in codec_map:
+                failed.append({'filepath': fp, 'error': 'ملف غير موجود أو صيغة غير مدعومة'})
+                continue
+            tmp_out = p.with_name(f".{p.stem}.norm_{int(time.time() * 1000)}{ext}")
+            try:
+                cmd = [
+                    ffmpeg_bin, '-y', '-hide_banner', '-loglevel', 'error',
+                    '-i', str(p),
+                    '-af', f'loudnorm=I={lufs:.1f}:TP=-1.5:LRA=11',
+                    '-map', '0:a:0',
+                    '-map', '0:v?',
+                    '-c:v', 'copy',
+                    '-map_metadata', '0',
+                    *codec_map[ext],
+                    str(tmp_out),
+                ]
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    encoding='utf-8',
+                    errors='replace',
+                    timeout=180,
+                    creationflags=creationflags,
+                )
+                if proc.returncode == 0 and tmp_out.is_file() and tmp_out.stat().st_size > 0:
+                    os.replace(str(tmp_out), str(p))
+                    normalized.append(fp)
+                else:
+                    if tmp_out.exists():
+                        try:
+                            tmp_out.unlink()
+                        except OSError:
+                            pass
+                    failed.append({'filepath': fp, 'error': (proc.stderr or 'فشل FFmpeg').strip()[:160]})
+            except Exception as exc:
+                if tmp_out.exists():
+                    try:
+                        tmp_out.unlink()
+                    except OSError:
+                        pass
+                failed.append({'filepath': fp, 'error': str(exc)})
+
+        _log.info(f"Loudness normalized {len(normalized)}/{len(paths)} track(s) to {lufs} LUFS")
+        return {
+            'ok': len(normalized) > 0,
+            'normalized_count': len(normalized),
+            'failed_count': len(failed),
+            'normalized': normalized,
+            'failed': failed,
+            'target_lufs': lufs,
         }
 
     # ================================================================
@@ -9037,6 +9661,7 @@ def main():
         _sync_main_frame()
         api.init_system_tray()
         api._start_single_instance_restore_listener()
+        api._start_clipboard_watcher()
         # Re-apply briefly after first DWM composition pass so Windows 10/11 dark titlebar locks in cleanly
         def _delayed_repaint():
             time.sleep(0.18)

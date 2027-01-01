@@ -18,41 +18,41 @@
    ========================================================================== */
 :root {
   color-scheme: dark;
-  --bg: #0D1118;
-  --bg-2: #0D1118;
-  --sidebar-bg: #111621;
-  --card-bg: #141A26;
-  --card-bg-hover: #192131;
-  --surface-soft: #182030;
-  --surface-strong: #202B40;
-  --input-bg: #0C1018;
-  --modal-bg: #141B27;
-  --card-border: rgba(148, 163, 184, 0.11);
-  --border-subtle: rgba(148, 163, 184, 0.075);
-  --border-strong: rgba(148, 163, 184, 0.21);
+  --bg: #080A0F;
+  --bg-2: #080A0F;
+  --sidebar-bg: #0B0E14;
+  --card-bg: #0F131C;
+  --card-bg-hover: #141A26;
+  --surface-soft: #131824;
+  --surface-strong: #1B2232;
+  --input-bg: #07090E;
+  --modal-bg: #0D111A;
+  --card-border: rgba(255, 255, 255, 0.068);
+  --border-subtle: rgba(255, 255, 255, 0.045);
+  --border-strong: rgba(255, 255, 255, 0.14);
   --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   --primary: #3B82F6;
-  --primary-bright: #60A5FA;
+  --primary-bright: #E2E8F0;
   --primary-deep: #2563EB;
-  --primary-soft: rgba(59, 130, 246, 0.12);
-  --primary-border: rgba(59, 130, 246, 0.28);
-  --primary-ring: rgba(59, 130, 246, 0.22);
-  --accent: #38BDF8;
-  --green: #22C55E;
-  --green-soft: rgba(34, 197, 94, 0.11);
-  --green-border: rgba(34, 197, 94, 0.25);
+  --primary-soft: rgba(226, 232, 240, 0.08);
+  --primary-border: rgba(226, 232, 240, 0.20);
+  --primary-ring: rgba(226, 232, 240, 0.18);
+  --accent: #CBD5E1;
+  --green: #34D399;
+  --green-soft: rgba(52, 211, 153, 0.09);
+  --green-border: rgba(52, 211, 153, 0.24);
   --amber: #F59E0B;
-  --amber-soft: rgba(245, 158, 11, 0.11);
-  --amber-border: rgba(245, 158, 11, 0.25);
-  --red: #EF4444;
-  --red-soft: rgba(239, 68, 68, 0.11);
-  --red-border: rgba(239, 68, 68, 0.25);
-  --text-main: #F1F5F9;
-  --text-sub: #94A3B8;
-  --muted: #64748B;
+  --amber-soft: rgba(245, 158, 11, 0.10);
+  --amber-border: rgba(245, 158, 11, 0.24);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.10);
+  --red-border: rgba(248, 113, 113, 0.24);
+  --text-main: #F8FAFC;
+  --text-sub: #8E98A8;
+  --muted: #5C6678;
   --radius: 13px;
-  --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.26);
-  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.44);
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.34);
+  --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.52);
   /* Customizable Omnibar Luminous Edge Tokens */
   --bar-edge-rgb: 248, 250, 252;
   --bar-edge-accent: #F8FAFC;
@@ -244,8 +244,9 @@ body.light-theme .top-seg-btn.active i { color: var(--primary); }
   bottom: -1px;
   height: 2px;
   border-radius: 2px 2px 0 0;
-  background: var(--primary);
+  background: #E2E8F0;
 }
+body.light-theme .top-seg-btn.active::after { background: var(--primary); }
 .top-seg-count {
   font-family: 'Outfit', sans-serif;
   font-variant-numeric: tabular-nums;
@@ -1020,14 +1021,14 @@ body.light-theme .master-paste-btn:hover {
 
 .master-fetch-btn {
   height: 36px;
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #2563EB;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-size: 0.81rem;
-  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, #F8FAFC 0%, #DCE4EE 100%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36), inset 0 1px 0 #FFFFFF;
+  color: #080A0F;
+  font-size: 0.82rem;
+  font-weight: 800;
   letter-spacing: 0.1px;
   display: inline-flex;
   align-items: center;
@@ -1038,9 +1039,16 @@ body.light-theme .master-paste-btn:hover {
   transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
 .master-fetch-btn:hover {
-  background: #3B82F6;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, #FFFFFF 0%, #E7EDF5 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.44), inset 0 1px 0 #FFFFFF;
 }
+body.light-theme .master-fetch-btn {
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: var(--primary);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+  color: #FFFFFF;
+}
+body.light-theme .master-fetch-btn:hover { background: var(--primary-deep); }
 .master-fetch-btn:active { transform: translateY(0.5px) scale(0.985); }
 .master-fetch-btn:disabled { opacity: 0.58; cursor: wait; }
 
@@ -1560,9 +1568,10 @@ body.light-theme .q-option-row .q-size { color: var(--primary); }
   min-width: 190px;
   height: 44px;
   border-radius: 10px;
-  border: 1px solid rgba(96, 165, 250, 0.25);
-  background: var(--primary);
-  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, #F8FAFC 0%, #DCE4EE 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.40), inset 0 1px 0 #FFFFFF;
+  color: #080A0F;
   font-size: 0.93rem;
   font-weight: 800;
   display: inline-flex;
@@ -1570,9 +1579,19 @@ body.light-theme .q-option-row .q-size { color: var(--primary); }
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.14s ease;
+  transition: background 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
 }
-.btn-start-download:hover { background: var(--primary-deep); }
+.btn-start-download:hover {
+  background: linear-gradient(180deg, #FFFFFF 0%, #E7EDF5 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), inset 0 1px 0 #FFFFFF;
+}
+body.light-theme .btn-start-download {
+  border-color: rgba(37, 99, 235, 0.25);
+  background: var(--primary);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+  color: #FFFFFF;
+}
+body.light-theme .btn-start-download:hover { background: var(--primary-deep); }
 .btn-start-download:active { transform: scale(0.99); }
 .btn-start-download:disabled { opacity: 0.6; cursor: wait; }
 
@@ -4025,6 +4044,81 @@ body.light-theme .dup-mini-btn:hover { background: rgba(15, 23, 42, 0.06); }
 }
 .dup-danger-btn:hover:not(:disabled) { filter: brightness(1.08); }
 .dup-danger-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── Smart ID3 Tag Editor & Loudness Normalizer Modals ── */
+.tag-editor-grid {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.tag-cover-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.tag-cover-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 1.6rem;
+}
+.tag-cover-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tag-fields-col {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.tag-field-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tag-field-lbl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+.norm-lufs-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.norm-lufs-pill {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--input-bg);
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.norm-lufs-pill.active {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--text-main);
+}
+body.light-theme .norm-lufs-pill.active { color: var(--primary); }
 .mixtape-fade-pills {
   display: inline-flex;
   gap: 4px;
@@ -5232,7 +5326,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
       <div class="topbar-left-grp">
         <button id="headerUpdateBtn" type="button" onclick="onHeaderUpdateClick()" class="update-header-btn topbar-update-pill" title="تحديث البرنامج" style="display:none;">
           <i class="fas fa-arrow-up" id="updateHeaderIcon"></i>
-          <span id="updateHeaderTxt">v1.0.168</span>
+          <span id="updateHeaderTxt">v1.0.169</span>
         </button>
       </div>
     </header>
@@ -5610,6 +5704,17 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                   </div>
                   <div class="settings-control"><label class="toggle-switch"><input type="checkbox" id="minimizeToTrayToggle" checked><span class="slider"></span></label></div>
                 </div>
+
+                <div class="settings-row">
+                  <div class="row-info">
+                    <div class="row-icon" style="color:var(--green);"><i class="fas fa-bolt"></i></div>
+                    <div class="row-texts">
+                      <div class="row-title">مراقب الحافظة الذكي في الخلفية</div>
+                      <div class="row-desc">إظهار بطاقة تحميل فورية بالزاوية عند نسخ أي رابط فيديو أو صوت أثناء عمل البرنامج بالخلفية</div>
+                    </div>
+                  </div>
+                  <div class="settings-control"><label class="toggle-switch"><input type="checkbox" id="clipboardWatcherToggle" checked><span class="slider"></span></label></div>
+                </div>
               </div>
             </div>
           </div>
@@ -5648,7 +5753,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                     <div class="row-icon"><i class="fas fa-arrows-rotate"></i></div>
                     <div class="row-texts">
                       <div class="row-title">تحديث AuraMedia</div>
-                      <div class="row-desc" id="settingsVersionTxt">AuraMedia v1.0.168</div>
+                      <div class="row-desc" id="settingsVersionTxt">AuraMedia v1.0.169</div>
                     </div>
                   </div>
                   <div class="settings-control"><button class="settings-action-btn primary-glow-btn" id="checkUpdatesManualBtn" type="button"><i class="fas fa-arrows-rotate"></i> فحص التحديث</button></div>
@@ -5908,6 +6013,7 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
                 <button type="button" class="pl-ghost-btn" onclick="openLyricRadarModal()" title="ابحث بسطر من أغنية ونزّلها مع كلماتها"><i class="fas fa-microphone-lines"></i><span>بالكلمات</span></button>
                 <button type="button" class="pl-ghost-btn" onclick="openMixtapeModal()" title="دمج أغانيك بانتقالات DJ ناعمة في ملف واحد للسيارة"><i class="fas fa-compact-disc"></i><span>ميكس DJ</span></button>
                 <button id="findDuplicatesBtn" type="button" class="pl-ghost-btn" onclick="openDuplicatesModal()" title="كشف الأغاني المكررة ومراجعتها أو حذفها"><i class="fas fa-clone"></i><span>المكرر</span><span id="dupCountPill" class="dup-count-pill" style="display:none;">0</span></button>
+                <button id="normalizeAudioBtn" type="button" class="pl-ghost-btn" onclick="openNormalizeModal()" title="توحيد مستوى صوت الأغاني (-14 LUFS) لتكون متوازنة بالسيارة والسماعة"><i class="fas fa-wave-square"></i><span>توحيد الصوت</span></button>
                 <button type="button" class="pl-ghost-btn primary" onclick="onAddMusicFiles()"><i class="fas fa-plus"></i><span>إضافة</span></button>
                 <button id="scanMusicBtn" type="button" class="pl-ghost-btn icon-only" onclick="onScanMusicFolder()" title="تحديث مجلد الصوتيات" aria-label="تحديث"><i class="fas fa-arrows-rotate" id="scanMusicIcon"></i></button>
                 <button type="button" class="pl-ghost-btn icon-only danger" onclick="onClearAllMusic()" title="حذف القائمة (دون حذف الملفات)" aria-label="حذف القائمة"><i class="fas fa-trash-alt"></i></button>
@@ -6065,6 +6171,94 @@ body.light-theme .bottom-nav .nav-item.active { color: var(--primary); }
           <i class="fas fa-trash-can"></i><span id="dupDeleteDiskTxt">حذف المحدد من الجهاز (0)</span>
         </button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Smart ID3 Tag & Cover Art Editor Modal -->
+<div class="modal-overlay" id="tagEditorModal" onclick="if(event.target===this)closeTagEditorModal()">
+  <div class="modal-box studio-modal-box" style="max-width:520px;">
+    <div class="modal-head">
+      <div class="modal-head-title">
+        <span class="modal-head-ico"><i class="fas fa-pen-to-square"></i></span>
+        <span>تعديل بيانات وغلاف الأغنية</span>
+      </div>
+      <button type="button" class="drawer-close-btn" onclick="closeTagEditorModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <div class="tag-editor-grid">
+      <div class="tag-cover-col">
+        <div class="tag-cover-preview" id="tagCoverPreview"><i class="fas fa-music"></i></div>
+        <button type="button" class="radar-act-btn" style="height:30px; padding:0 10px; font-size:0.74rem;" onclick="onPickTagCover()">
+          <i class="fas fa-image"></i><span>تغيير الغلاف</span>
+        </button>
+      </div>
+      <div class="tag-fields-col">
+        <div class="tag-field-grp">
+          <label class="tag-field-lbl" for="tagTitleInp">اسم الأغنية</label>
+          <input type="text" id="tagTitleInp" class="modal-input-field" style="margin:0;" placeholder="عنوان الأغنية">
+        </div>
+        <div class="tag-field-grp">
+          <label class="tag-field-lbl" for="tagArtistInp">الفنان</label>
+          <input type="text" id="tagArtistInp" class="modal-input-field" style="margin:0;" placeholder="اسم الفنان">
+        </div>
+        <div class="tag-field-grp">
+          <label class="tag-field-lbl" for="tagAlbumInp">الألبوم</label>
+          <input type="text" id="tagAlbumInp" class="modal-input-field" style="margin:0;" placeholder="اسم الألبوم (اختياري)">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:4px;">
+      <button type="button" id="tagNormalizeSingleBtn" class="radar-act-btn" style="height:36px; padding:0 12px; font-size:0.76rem;" onclick="runNormalizeSingleFromTagModal()">
+        <i class="fas fa-wave-square"></i><span>توحيد صوت هذا المقطع (-14 LUFS)</span>
+      </button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="radar-act-btn" style="height:38px; padding:0 14px;" onclick="closeTagEditorModal()">إلغاء</button>
+        <button type="button" id="tagSaveBtn" class="radar-act-btn primary" style="height:38px; padding:0 18px;" onclick="runSaveAudioTags()">
+          <i class="fas fa-check"></i><span>حفظ البيانات</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Audio Loudness Normalizer Modal (-14 LUFS) -->
+<div class="modal-overlay" id="normalizeModal" onclick="if(event.target===this)closeNormalizeModal()">
+  <div class="modal-box studio-modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title">
+        <span class="modal-head-ico"><i class="fas fa-wave-square"></i></span>
+        <span>توحيد مستوى صوت الأغاني (LUFS)</span>
+      </div>
+      <button type="button" class="drawer-close-btn" onclick="closeNormalizeModal()" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <div style="font-size:0.79rem; color:var(--text-sub); line-height:1.55;">
+      يوحّد علو الصوت بين جميع أغانيك تلقائياً بدون تشويه ومع الحفاظ الكامل على الغلاف والبيانات، لتكون مثالية للسيارة والسماعات.
+    </div>
+
+    <div class="norm-lufs-pills" role="group" aria-label="مستوى الصوت المستهدف">
+      <button type="button" class="norm-lufs-pill active" data-lufs="-14" onclick="setNormalizeLufs(-14)">قياسي (-14 LUFS)</button>
+      <button type="button" class="norm-lufs-pill" data-lufs="-11" onclick="setNormalizeLufs(-11)">عالي للسيارة (-11 LUFS)</button>
+      <button type="button" class="norm-lufs-pill" data-lufs="-16" onclick="setNormalizeLufs(-16)">هادئ (-16 LUFS)</button>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.76rem; color:var(--text-sub);">
+      <span id="normSelectedCount">تم اختيار 0 أغنية</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="radar-act-btn" style="height:26px; padding:0 9px; font-size:0.71rem;" onclick="toggleAllNormalizeItems(true)">تحديد الكل</button>
+        <button type="button" class="radar-act-btn" style="height:26px; padding:0 9px; font-size:0.71rem;" onclick="toggleAllNormalizeItems(false)">إلغاء الكل</button>
+      </div>
+    </div>
+
+    <div id="normalizeTrackList" class="mixtape-list-box"></div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:2px;">
+      <button type="button" class="radar-act-btn" style="height:38px; padding:0 15px;" onclick="closeNormalizeModal()">إلغاء</button>
+      <button type="button" id="normalizeRunBtn" class="radar-act-btn primary" style="height:38px; padding:0 18px;" onclick="runBatchNormalizeTracks()">
+        <i class="fas fa-wave-square"></i><span>توحيد الصوت الآن</span>
+      </button>
     </div>
   </div>
 </div>
@@ -7616,12 +7810,17 @@ function renderPlaylistUI() {
       </div>
       <div class="track-end-group">
         ${ext && /^[A-Z0-9]+$/.test(ext) ? `<span class="track-fmt-pill">${escapeHtml(ext)}</span>` : ''}
+        ${fp ? `<button type="button" class="track-beam-btn edit-tag-btn" title="تعديل بيانات وغلاف الأغنية" aria-label="تعديل البيانات"><i class="fas fa-pen-to-square" style="font-size:0.74rem;"></i></button>` : ''}
         ${fp ? `<button type="button" class="track-beam-btn beam-track-btn" title="إرسال للموبايل عبر AirBeam (QR)" aria-label="إرسال للموبايل"><i class="fas fa-qrcode" style="font-size:0.74rem;"></i></button>` : ''}
         <button type="button" class="track-del-btn delete-track-btn" title="إزالة أو حذف المقطع" aria-label="حذف المقطع">
           <i class="fas fa-trash-alt" style="font-size:0.74rem;"></i>
         </button>
       </div>
     `;
+    item.querySelector('.edit-tag-btn')?.addEventListener('click', event => {
+      event.stopPropagation();
+      openTagEditorModal(idx, fp);
+    });
     item.querySelector('.beam-track-btn')?.addEventListener('click', event => {
       event.stopPropagation();
       openAirBeamModal(fp, cleanName);
@@ -7793,6 +7992,7 @@ function restoreSelect(id, prefKey) {
 
 bindToggle('autoPasteToggle', 'autoPaste', 'تم تفعيل لصق الحافظة التلقائي', 'تم إيقاف لصق الحافظة التلقائي');
 bindToggle('minimizeToTrayToggle', 'minimizeToTray', 'سيبقى AuraMedia يعمل بجانب الساعة عند الضغط على X', 'سيُغلق AuraMedia تماماً عند الضغط على X');
+bindToggle('clipboardWatcherToggle', 'clipboardWatcher', 'تم تفعيل مراقب الحافظة الذكي في الخلفية', 'تم إيقاف مراقب الحافظة الذكي في الخلفية');
 bindToggle('smartLiveDetectToggle', 'allowLive', 'تم السماح بتنزيل البث المباشر', 'تم إيقاف تنزيل البث المباشر');
 bindToggle('turboModeToggle', 'turboMode', 'تم تفعيل وضع التسريع المتوازي', 'تم إيقاف وضع التسريع المتوازي');
 bindToggle('autoUpdateToggle', 'autoUpdate', 'تم تفعيل فحص التحديثات التلقائي', 'تم إيقاف فحص التحديثات التلقائي');
@@ -9765,7 +9965,7 @@ function incrementDlCounter() {
 window.incrementDlCounter = incrementDlCounter;
 
 /* ── App Update System ── */
-let CURRENT_VERSION = '1.0.168';
+let CURRENT_VERSION = '1.0.169';
 let gLatestReleaseUrl = 'https://github.com/samer20032020-dev/sdn-downloader-ultra/releases/latest';
 let gLatestReleasePage = gLatestReleaseUrl;
 let gLatestAssetUrl = '';
@@ -10215,6 +10415,12 @@ document.addEventListener('DOMContentLoaded', () => {
     try { window.pywebview?.api?.set_minimize_to_tray?.(event.target.checked); } catch (_) {}
   });
 
+  const clipboardWatcherEnabled = getPref('clipboardWatcher', true);
+  try { window.pywebview?.api?.set_clipboard_watcher?.(clipboardWatcherEnabled); } catch (_) {}
+  document.getElementById('clipboardWatcherToggle')?.addEventListener('change', event => {
+    try { window.pywebview?.api?.set_clipboard_watcher?.(event.target.checked); } catch (_) {}
+  });
+
   if (getPref('autoPaste', true)) {
     setTimeout(async () => {
       try {
@@ -10312,12 +10518,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (document.getElementById('duplicatesModal')?.classList.contains('active')) {
         closeDuplicatesModal();
       }
+      if (document.getElementById('tagEditorModal')?.classList.contains('active')) {
+        closeTagEditorModal();
+      }
+      if (document.getElementById('normalizeModal')?.classList.contains('active')) {
+        closeNormalizeModal();
+      }
       const resumeModal = document.getElementById('resumePlaylistModal');
       if (resumeModal && (resumeModal.classList.contains('active') || resumeModal.style.display === 'flex')) {
         closeResumePlaylistModal();
       }
       document.querySelectorAll('.modal-overlay.active, .folder-modal-overlay.active').forEach(m => {
-        if (m.id !== 'deleteTrackModal' && m.id !== 'resumePlaylistModal' && m.id !== 'airbeamModal' && m.id !== 'lyricRadarModal' && m.id !== 'duplicatesModal') {
+        if (m.id !== 'deleteTrackModal' && m.id !== 'resumePlaylistModal' && m.id !== 'airbeamModal' && m.id !== 'lyricRadarModal' && m.id !== 'duplicatesModal' && m.id !== 'tagEditorModal' && m.id !== 'normalizeModal') {
           m.classList.remove('active');
         }
       });
@@ -12310,6 +12522,241 @@ async function runDeleteSelectedDuplicates(mode) {
   }
 }
 window.runDeleteSelectedDuplicates = runDeleteSelectedDuplicates;
+
+/* ── Smart ID3 Tag & Cover Art Editor + Loudness Normalizer (-14 LUFS) ── */
+let gTagEditState = { idx: -1, filepath: '', coverPath: '', busy: false };
+let gNormItems = [];
+let gNormLufs = -14;
+let gNormBusy = false;
+
+async function openTagEditorModal(idx, filepath) {
+  const fp = filepath || gPlaylist[idx]?.filepath || '';
+  if (!fp) {
+    toast('تعديل البيانات متاح للملفات المحلية المحفوظة على الجهاز', 'warn');
+    return;
+  }
+  gTagEditState = { idx, filepath: fp, coverPath: '', busy: false };
+  const modal = document.getElementById('tagEditorModal');
+  const prevEl = document.getElementById('tagCoverPreview');
+  const tInp = document.getElementById('tagTitleInp');
+  const aInp = document.getElementById('tagArtistInp');
+  const alInp = document.getElementById('tagAlbumInp');
+  if (tInp) tInp.value = formatCleanTrackTitle(gPlaylist[idx]?.title || '');
+  if (aInp) aInp.value = gPlaylist[idx]?.uploader || '';
+  if (alInp) alInp.value = '';
+  if (prevEl) prevEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  modal?.classList.add('active');
+
+  try {
+    if (window.pywebview?.api?.get_audio_tags) {
+      const res = await window.pywebview.api.get_audio_tags(fp);
+      if (res && res.ok) {
+        if (tInp) tInp.value = res.title || formatCleanTrackTitle(gPlaylist[idx]?.title || '');
+        if (aInp) aInp.value = res.artist || '';
+        if (alInp) alInp.value = res.album || '';
+        if (prevEl) {
+          prevEl.innerHTML = res.cover_data_url
+            ? `<img src="${escapeHtml(res.cover_data_url)}" alt="Cover">`
+            : '<i class="fas fa-music"></i>';
+        }
+        return;
+      }
+    }
+    if (prevEl) prevEl.innerHTML = '<i class="fas fa-music"></i>';
+  } catch (_) {
+    if (prevEl) prevEl.innerHTML = '<i class="fas fa-music"></i>';
+  }
+}
+window.openTagEditorModal = openTagEditorModal;
+
+function closeTagEditorModal() {
+  if (gTagEditState.busy) return;
+  document.getElementById('tagEditorModal')?.classList.remove('active');
+}
+window.closeTagEditorModal = closeTagEditorModal;
+
+async function onPickTagCover() {
+  if (gTagEditState.busy || !window.pywebview?.api?.choose_cover_image) return;
+  try {
+    const res = await window.pywebview.api.choose_cover_image();
+    if (res && res.ok && res.path) {
+      gTagEditState.coverPath = res.path;
+      const prevEl = document.getElementById('tagCoverPreview');
+      if (prevEl && res.data_url) {
+        prevEl.innerHTML = `<img src="${escapeHtml(res.data_url)}" alt="Cover">`;
+      }
+    } else if (res && res.error) {
+      toast(res.error, 'warn');
+    }
+  } catch (_) {
+    toast('تعذر اختيار صورة الغلاف', 'error');
+  }
+}
+window.onPickTagCover = onPickTagCover;
+
+async function runSaveAudioTags() {
+  if (gTagEditState.busy || !gTagEditState.filepath) return;
+  if (!window.pywebview?.api?.save_audio_tags) {
+    toast('حفظ بيانات الملف متاح في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  const title = (document.getElementById('tagTitleInp')?.value || '').trim();
+  const artist = (document.getElementById('tagArtistInp')?.value || '').trim();
+  const album = (document.getElementById('tagAlbumInp')?.value || '').trim();
+  const btn = document.getElementById('tagSaveBtn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  gTagEditState.busy = true;
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>جاري الحفظ...</span>'; }
+  try {
+    const res = await window.pywebview.api.save_audio_tags(gTagEditState.filepath, title, artist, album, gTagEditState.coverPath);
+    if (res && res.ok) {
+      const tr = gPlaylist[gTagEditState.idx];
+      if (tr) {
+        if (res.title) tr.title = res.title;
+        if (artist) tr.uploader = artist;
+        if (res.cover_data_url) tr.thumbnail = res.cover_data_url;
+        if (gCurrentTrackIndex === gTagEditState.idx) {
+          document.getElementById('playerTrackTitle').innerText = formatCleanTrackTitle(tr.title);
+          if (artist) document.getElementById('playerArtistTitle').innerText = artist;
+          if (res.cover_data_url) {
+            document.getElementById('playerCoverImg').src = res.cover_data_url;
+            document.getElementById('vinylDisc')?.classList.remove('is-default-art');
+          }
+        }
+      }
+      persistAudioLibraryState();
+      renderPlaylistUI();
+      toast('تم حفظ بيانات وغلاف الأغنية بنجاح', 'success');
+      document.getElementById('tagEditorModal')?.classList.remove('active');
+    } else {
+      toast(res?.error || 'تعذر حفظ بيانات الملف', 'error');
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء حفظ البيانات', 'error');
+  } finally {
+    gTagEditState.busy = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+  }
+}
+window.runSaveAudioTags = runSaveAudioTags;
+
+async function runNormalizeSingleFromTagModal() {
+  if (gTagEditState.busy || !gTagEditState.filepath) return;
+  if (!window.pywebview?.api?.normalize_music_tracks) {
+    toast('توحيد الصوت متاح في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  const btn = document.getElementById('tagNormalizeSingleBtn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  gTagEditState.busy = true;
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>جاري التوحيد...</span>'; }
+  try {
+    const res = await window.pywebview.api.normalize_music_tracks([gTagEditState.filepath], -14);
+    if (res && res.ok) {
+      toast('تم توحيد مستوى صوت المقطع (-14 LUFS) بنجاح', 'success');
+    } else {
+      toast(res?.error || 'تعذر توحيد صوت المقطع', 'error');
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء توحيد الصوت', 'error');
+  } finally {
+    gTagEditState.busy = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+  }
+}
+window.runNormalizeSingleFromTagModal = runNormalizeSingleFromTagModal;
+
+function renderNormalizeList() {
+  const listEl = document.getElementById('normalizeTrackList');
+  const cntEl = document.getElementById('normSelectedCount');
+  if (!listEl) return;
+  const chosenCount = gNormItems.filter(x => x.selected).length;
+  if (cntEl) cntEl.textContent = `تم اختيار ${chosenCount} من ${gNormItems.length} أغنية`;
+  listEl.innerHTML = gNormItems.map((it, idx) => `
+    <div class="mixtape-row ${it.selected ? 'selected' : ''}" onclick="toggleNormalizeItem(${idx})">
+      <input type="checkbox" ${it.selected ? 'checked' : ''} onclick="event.stopPropagation(); toggleNormalizeItem(${idx});" style="accent-color:var(--primary); width:15px; height:15px;">
+      <span class="mixtape-row-title" title="${escapeHtml(it.title)}">${idx + 1}. ${escapeHtml(it.title)}</span>
+      <span class="track-fmt-pill">${escapeHtml(it.format || 'MP3')}</span>
+    </div>
+  `).join('');
+}
+
+function openNormalizeModal() {
+  const localTracks = gPlaylist.filter(t => t && t.filepath);
+  if (!localTracks.length) {
+    toast('أضف أغاني محلية أولاً لتوحيد مستوى الصوت', 'warn');
+    return;
+  }
+  gNormItems = localTracks.slice(0, 60).map(t => ({
+    filepath: t.filepath,
+    title: formatCleanTrackTitle(t.title || 'مقطع صوتي'),
+    format: String(t.format || 'MP3').toUpperCase(),
+    selected: true,
+  }));
+  renderNormalizeList();
+  document.getElementById('normalizeModal')?.classList.add('active');
+}
+window.openNormalizeModal = openNormalizeModal;
+
+function closeNormalizeModal() {
+  if (gNormBusy) return;
+  document.getElementById('normalizeModal')?.classList.remove('active');
+}
+window.closeNormalizeModal = closeNormalizeModal;
+
+function setNormalizeLufs(val) {
+  gNormLufs = Number(val) || -14;
+  document.querySelectorAll('.norm-lufs-pill').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.lufs) === gNormLufs);
+  });
+}
+window.setNormalizeLufs = setNormalizeLufs;
+
+function toggleNormalizeItem(idx) {
+  if (!gNormItems[idx]) return;
+  gNormItems[idx].selected = !gNormItems[idx].selected;
+  renderNormalizeList();
+}
+window.toggleNormalizeItem = toggleNormalizeItem;
+
+function toggleAllNormalizeItems(flag) {
+  gNormItems.forEach(it => { it.selected = Boolean(flag); });
+  renderNormalizeList();
+}
+window.toggleAllNormalizeItems = toggleAllNormalizeItems;
+
+async function runBatchNormalizeTracks() {
+  if (gNormBusy) return;
+  const chosen = gNormItems.filter(x => x.selected).map(x => x.filepath);
+  if (!chosen.length) {
+    toast('اختر أغنية واحدة على الأقل', 'warn');
+    return;
+  }
+  if (!window.pywebview?.api?.normalize_music_tracks) {
+    toast('توحيد مستوى الصوت متاح في تطبيق سطح المكتب', 'warn');
+    return;
+  }
+  const btn = document.getElementById('normalizeRunBtn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  gNormBusy = true;
+  if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>جاري توحيد ${chosen.length} أغنية...</span>`; }
+  toast(`جاري توحيد مستوى الصوت لـ ${chosen.length} أغنية (${gNormLufs} LUFS)...`, 'info');
+  try {
+    const res = await window.pywebview.api.normalize_music_tracks(chosen, gNormLufs);
+    if (res && res.ok) {
+      toast(`تم توحيد مستوى صوت ${res.normalized_count} أغنية بنجاح (${res.target_lufs} LUFS)`, 'success');
+      document.getElementById('normalizeModal')?.classList.remove('active');
+    } else {
+      toast(res?.error || 'تعذر توحيد مستوى الصوت', 'error');
+    }
+  } catch (_) {
+    toast('حدث خطأ أثناء توحيد الصوت', 'error');
+  } finally {
+    gNormBusy = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+  }
+}
+window.runBatchNormalizeTracks = runBatchNormalizeTracks;
 
 /* ── Lyric-to-Track Radar Modal (Search by Lyric Line + 30s Preview + 1-Click MP3+LRC Download) ── */
 let gLyricPreviewAudio = null;

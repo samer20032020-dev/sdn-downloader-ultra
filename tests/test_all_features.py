@@ -471,8 +471,8 @@ class TestAllSDNFeatures(unittest.TestCase):
         self.assertEqual(main._hex_to_colorref("invalid"), 0x00211611)
 
         # Ensure dark/light frame palettes stay synced with ui/index.html CSS variables
-        self.assertEqual(main.WINDOW_FRAME_THEMES["dark"]["caption"], "#111621")
-        self.assertEqual(main.WINDOW_FRAME_THEMES["dark"]["bg"], "#0D1118")
+        self.assertEqual(main.WINDOW_FRAME_THEMES["dark"]["caption"], "#0B0E14")
+        self.assertEqual(main.WINDOW_FRAME_THEMES["dark"]["bg"], "#080A0F")
         self.assertEqual(main.WINDOW_FRAME_THEMES["light"]["caption"], "#FFFFFF")
         self.assertEqual(main.WINDOW_FRAME_THEMES["light"]["bg"], "#F5F6F8")
 
@@ -507,7 +507,7 @@ class TestAllSDNFeatures(unittest.TestCase):
                 res_dark = api.set_window_theme(False)
                 self.assertTrue(res_dark["ok"])
                 self.assertFalse(res_dark["light"])
-                self.assertEqual(res_dark["caption"], "#111621")
+                self.assertEqual(res_dark["caption"], "#0B0E14")
                 self.assertFalse(api._load_theme_pref())
 
         # Verify UI calls set_window_theme from applyTheme and pywebviewready sync
