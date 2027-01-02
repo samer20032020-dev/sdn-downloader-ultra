@@ -147,8 +147,48 @@ class TestV10169Features(unittest.TestCase):
             "function runSaveAudioTags",
             "function openNormalizeModal",
             "function runBatchNormalizeTracks",
+            '<option value="auto" selected>',
+            "}, 120000);",
         ):
             self.assertIn(token, html, f"ui/index.html missing {token}")
+
+    def test_youtube_bot_check_retries_with_saved_session_even_on_default_no_cookies(self):
+        import downloader
+
+        self.assertFalse(downloader.ensure_fast_js_runtime_async())
+        fake_cookie = Path(self.tmp.name) / "youtube_session_cookies.txt"
+        fake_cookie.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t9999999999\tSID\tabc\n", encoding="utf-8")
+
+        calls = []
+
+        class _FakeYDL:
+            def __init__(self, opts):
+                self.opts = dict(opts)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, url, download=False):
+                calls.append(self.opts.get("cookiefile"))
+                if not self.opts.get("cookiefile"):
+                    raise RuntimeError("ERROR: [youtube] KJcMprzNIFM: Sign in to confirm you're not a bot.")
+                return {
+                    "id": "KJcMprzNIFM",
+                    "title": "Test Video",
+                    "uploader": "Channel",
+                    "duration": 60,
+                    "formats": [{"format_id": "18", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "height": 360}],
+                }
+
+        dl = downloader.MediaDownloader()
+        with mock.patch.object(downloader, "get_youtube_session_cookie_path", return_value=str(fake_cookie)), \
+             mock.patch.object(downloader.yt_dlp, "YoutubeDL", _FakeYDL):
+            info = dl.fetch_info("https://www.youtube.com/watch?v=KJcMprzNIFM", browser_cookies="no_cookies")
+        self.assertEqual(calls, [None, str(fake_cookie)])
+        self.assertEqual(info["title"], "Test Video")
 
 
 if __name__ == "__main__":

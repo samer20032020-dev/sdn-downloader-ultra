@@ -2406,6 +2406,11 @@ def _preload_heavy_modules():
             _log.debug(f"Pre-load skipped {mod_name}: {e}")
     _preload_done.set()
     _log.info("Module pre-loading complete")
+    try:
+        import downloader as _dl_boot
+        _dl_boot.ensure_fast_js_runtime_async()
+    except Exception:
+        pass
 
 threading.Thread(target=_preload_heavy_modules, daemon=True, name="Preloader").start()
 

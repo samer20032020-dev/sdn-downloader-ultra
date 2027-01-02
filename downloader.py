@@ -912,6 +912,62 @@ def _resolve_js_runtimes() -> dict[str, dict[str, str]]:
     return runtimes
 
 
+_DENO_BOOTSTRAP_LOCK = threading.Lock()
+_DENO_BOOTSTRAP_STARTED = False
+_DENO_WIN_ZIP_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+
+
+def ensure_fast_js_runtime_async() -> bool:
+    """Download official Deno (V8 JIT) into %LOCALAPPDATA%\\SDN\\bin\\deno.exe in the background
+    so YouTube JS challenges solve in ~8s instead of ~45s under QuickJS."""
+    global _DENO_BOOTSTRAP_STARTED
+    if os.name != "nt" or os.environ.get("SDN_DISABLE_RUNTIME_DOWNLOAD") or "unittest" in sys.modules:
+        return False
+    runtimes = _resolve_js_runtimes()
+    if "deno" in runtimes or "bun" in runtimes:
+        return False
+    with _DENO_BOOTSTRAP_LOCK:
+        if _DENO_BOOTSTRAP_STARTED:
+            return False
+        _DENO_BOOTSTRAP_STARTED = True
+
+    def _worker() -> None:
+        try:
+            local_app = os.environ.get("LOCALAPPDATA")
+            if not local_app:
+                return
+            bin_dir = Path(local_app) / "SDN" / "bin"
+            bin_dir.mkdir(parents=True, exist_ok=True)
+            target_exe = bin_dir / "deno.exe"
+            if target_exe.is_file() and target_exe.stat().st_size > 10_000_000:
+                return
+            tmp_zip = bin_dir / "deno.zip.tmp"
+            tmp_exe = bin_dir / "deno.exe.tmp"
+            _log.info("Downloading fast JS runtime (Deno) in background for YouTube acceleration...")
+            req = urllib.request.Request(_DENO_WIN_ZIP_URL, headers={"User-Agent": _CHROME_UA})
+            with urllib.request.urlopen(req, timeout=45) as resp, open(tmp_zip, "wb") as out:
+                shutil.copyfileobj(resp, out, length=256 * 1024)
+            import zipfile as _zf
+            with _zf.ZipFile(tmp_zip, "r") as zf:
+                with zf.open("deno.exe") as src, open(tmp_exe, "wb") as dst:
+                    shutil.copyfileobj(src, dst, length=256 * 1024)
+            os.replace(tmp_exe, target_exe)
+            tmp_zip.unlink(missing_ok=True)
+            _log.info(f"Fast JS runtime ready: {target_exe}")
+        except Exception as exc:
+            _log.debug(f"Background Deno bootstrap skipped: {exc}")
+            try:
+                if "tmp_zip" in locals():
+                    tmp_zip.unlink(missing_ok=True)
+                if "tmp_exe" in locals():
+                    tmp_exe.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+    threading.Thread(target=_worker, daemon=True, name="DenoBootstrap").start()
+    return True
+
+
 def _resolve_ytdlp_cache_dir() -> str | bool:
     """Return a writable cache dir for yt-dlp player JS/EJS caching, or False if unavailable."""
     try:
@@ -2706,6 +2762,9 @@ class MediaDownloader:
         if not _is_web_url(normalized):
             raise ValueError("أدخل رابطًا صالحًا يبدأ بـ http:// أو https://")
 
+        if _is_youtube_url(normalized):
+            ensure_fast_js_runtime_async()
+
         is_major = _is_major_platform(normalized)
         ydl_options = _common_ydl_options(proxy)
         ydl_options.update(
@@ -2745,11 +2804,11 @@ class MediaDownloader:
             except Exception as exc:
                 exc_str = str(exc).lower()
                 # If YouTube requested sign-in/bot confirmation and we have saved YouTube session cookies
-                # that were not yet applied (and user did not explicitly disable cookies), retry with them.
+                # that were not yet applied (even if dropdown defaulted to 'none'/'no_cookies'), retry with them.
                 if (
                     not used_cookies
                     and _is_youtube_url(normalized)
-                    and (browser_cookies or "").strip().lower() not in ("no_cookies", "disabled", "off", "without_cookies")
+                    and (browser_cookies or "").strip().lower() not in ("disabled", "off")
                     and any(p in exc_str for p in ("sign in to confirm", "not a bot", "login required"))
                 ):
                     sess_path = get_youtube_session_cookie_path()
