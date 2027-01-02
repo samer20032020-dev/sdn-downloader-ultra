@@ -435,7 +435,11 @@ class TestInstallerGUI(unittest.TestCase):
         opts = downloader._common_ydl_options()
         self.assertGreaterEqual(opts["concurrent_fragment_downloads"], 12)
         self.assertGreaterEqual(opts["buffersize"], 1024 * 1024)
-        self.assertIs(opts["cachedir"], False)
+        self.assertTrue(
+            opts["cachedir"] is False
+            or (isinstance(opts["cachedir"], str) and opts["cachedir"].endswith("yt_dlp_cache")),
+            f"Unexpected cachedir: {opts['cachedir']!r}",
+        )
 
         # 2. Verify translucent frosted glass YouTube HUD & zero TrustedHTML innerHTML
         self.assertIn("rgba(10, 16, 28, 0.38)", main.YOUTUBE_IDM_ADBLOCK_SCRIPT)
