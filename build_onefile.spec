@@ -10,6 +10,8 @@ if os.path.exists('extension'):
 binaries = []
 if os.path.exists('ffmpeg.exe'):
     binaries.append(('ffmpeg.exe', '.'))
+if os.path.exists('qjs.exe'):
+    binaries.append(('qjs.exe', '.'))
 hiddenimports = [
     'requests', 'urllib.parse', 'urllib.request', 'urllib.error',
     'http.server', 'http.cookiejar', 'wsgiref.simple_server',
@@ -21,7 +23,7 @@ hiddenimports = [
     'mutagen', 'mutagen.mp4', 'mutagen.flac', 'mutagen.oggopus', 'mutagen.oggvorbis',
 ]
 
-for pkg in ('webview', 'pythonnet', 'clr_loader', 'yt_dlp', 'mutagen', 'curl_cffi'):
+for pkg in ('webview', 'pythonnet', 'clr_loader', 'yt_dlp', 'yt_dlp_ejs', 'mutagen', 'curl_cffi'):
     try:
         tmp_ret = collect_all(pkg)
         datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]

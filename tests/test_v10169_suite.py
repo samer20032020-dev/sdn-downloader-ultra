@@ -57,16 +57,26 @@ class TestV10169Features(unittest.TestCase):
 
     def test_clipboard_quick_action_dispatch(self):
         with mock.patch.object(self.api, "handle_extension_url") as mock_ext, \
+             mock.patch.object(self.api, "quick_download_from_browser") as mock_qdl, \
              mock.patch.object(self.api, "restore_from_tray") as mock_restore:
             self.api._trigger_clipboard_quick_action("https://youtu.be/dQw4w9WgXcQ", "video")
-            mock_ext.assert_called_with("https://youtu.be/dQw4w9WgXcQ", action="download_best")
+            mock_qdl.assert_called_with("https://youtu.be/dQw4w9WgXcQ", quality="best", mode="single")
 
             self.api._trigger_clipboard_quick_action("https://youtu.be/dQw4w9WgXcQ", "mp3")
-            mock_ext.assert_called_with("https://youtu.be/dQw4w9WgXcQ", action="download_mp3")
+            mock_qdl.assert_called_with("https://youtu.be/dQw4w9WgXcQ", quality="mp3", mode="single")
 
             self.api._trigger_clipboard_quick_action("https://youtu.be/dQw4w9WgXcQ", "open")
             mock_restore.assert_called_once()
-            mock_ext.assert_called_with("https://youtu.be/dQw4w9WgXcQ", action="load")
+            mock_ext.assert_called_with("https://youtu.be/dQw4w9WgXcQ")
+
+    def test_js_runtime_discovery_includes_bundled_quickjs(self):
+        import downloader
+        opts = downloader._common_ydl_options()
+        js_rt = opts.get("js_runtimes") or {}
+        qjs_local = ROOT / "qjs.exe"
+        if qjs_local.is_file():
+            self.assertIn("quickjs", js_rt)
+            self.assertEqual(Path(js_rt["quickjs"]["path"]).name.lower(), "qjs.exe")
 
     def test_mp3_tag_editor_save_and_read_roundtrip_with_cover(self):
         # Minimal valid MPEG1 Layer3 frame so mutagen recognizes the MP3 file

@@ -4198,11 +4198,11 @@ class DownloaderBridgeAPI:
         try:
             if action == "open":
                 self.restore_from_tray()
-                self.handle_extension_url(url, action="load")
+                self.handle_extension_url(url)
             elif action == "mp3":
-                self.handle_extension_url(url, action="download_mp3")
+                self.quick_download_from_browser(url, quality="mp3", mode="single")
             else:
-                self.handle_extension_url(url, action="download_best")
+                self.quick_download_from_browser(url, quality="best", mode="single")
         except Exception as exc:
             _log.debug(f"Clipboard popup action failed: {exc}")
 

@@ -876,6 +876,57 @@ def clean_error_message(err: Exception | str, url: str | None = None) -> str:
     return text.strip() or "حدث خطأ غير متوقع أثناء معالجة الرابط."
 
 
+def _resolve_js_runtimes() -> dict[str, dict[str, str]]:
+    """Locate supported JS runtimes for yt-dlp EJS (Deno/Bun/Node/bundled QuickJS)."""
+    runtimes: dict[str, dict[str, str]] = {}
+    search_dirs: list[str] = []
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", "")
+        if meipass:
+            search_dirs.append(meipass)
+        search_dirs.append(os.path.dirname(sys.executable))
+    search_dirs.append(os.path.dirname(os.path.abspath(__file__)))
+    local_app = os.environ.get("LOCALAPPDATA")
+    if local_app:
+        search_dirs.append(os.path.join(local_app, "SDN", "bin"))
+
+    for name, exe_names in (
+        ("deno", ("deno.exe", "deno")),
+        ("bun", ("bun.exe", "bun")),
+        ("node", ("node.exe", "node")),
+        ("quickjs", ("qjs.exe", "qjs")),
+    ):
+        found = None
+        for d in search_dirs:
+            for en in exe_names:
+                cand = os.path.join(d, en)
+                if os.path.isfile(cand):
+                    found = cand
+                    break
+            if found:
+                break
+        if not found:
+            found = shutil.which(exe_names[0]) or shutil.which(exe_names[-1])
+        if found:
+            runtimes[name] = {"path": found}
+    return runtimes
+
+
+def _resolve_ytdlp_cache_dir() -> str | bool:
+    """Return a writable cache dir for yt-dlp player JS/EJS caching, or False if unavailable."""
+    try:
+        base = os.environ.get("LOCALAPPDATA")
+        root = Path(base) if base else Path.home() / ".cache"
+        cdir = root / "SDN" / "yt_dlp_cache"
+        cdir.mkdir(parents=True, exist_ok=True)
+        probe = cdir / ".probe"
+        probe.write_bytes(b"1")
+        probe.unlink(missing_ok=True)
+        return str(cdir)
+    except OSError:
+        return False
+
+
 def _common_ydl_options(proxy: str | None = None) -> dict[str, Any]:
     options: dict[str, Any] = {
         "quiet": True,
@@ -891,13 +942,13 @@ def _common_ydl_options(proxy: str | None = None) -> dict[str, Any]:
         "windowsfilenames": True,
         "http_chunk_size": 10485760,
         "buffersize": 1024 * 1024,
-        "cachedir": False,
+        "cachedir": _resolve_ytdlp_cache_dir(),
     }
     if proxy and proxy.strip():
         options["proxy"] = proxy.strip()
-    node_path = shutil.which("node")
-    if node_path:
-        options["js_runtimes"] = {"node": {"path": node_path}}
+    js_rt = _resolve_js_runtimes()
+    if js_rt:
+        options["js_runtimes"] = js_rt
     return options
 
 
@@ -2692,10 +2743,28 @@ class MediaDownloader:
                 with yt_dlp.YoutubeDL(ydl_options) as ydl:
                     info = ydl.extract_info(normalized, download=False)
             except Exception as exc:
+                exc_str = str(exc).lower()
+                # If YouTube requested sign-in/bot confirmation and we have saved YouTube session cookies
+                # that were not yet applied (and user did not explicitly disable cookies), retry with them.
+                if (
+                    not used_cookies
+                    and _is_youtube_url(normalized)
+                    and (browser_cookies or "").strip().lower() not in ("no_cookies", "disabled", "off", "without_cookies")
+                    and any(p in exc_str for p in ("sign in to confirm", "not a bot", "login required"))
+                ):
+                    sess_path = get_youtube_session_cookie_path()
+                    if os.path.isfile(sess_path) and os.path.getsize(sess_path) > 20:
+                        try:
+                            sess_opts = dict(ydl_options)
+                            sess_opts["cookiefile"] = sess_path
+                            with yt_dlp.YoutubeDL(sess_opts) as ydl_sess:
+                                info = ydl_sess.extract_info(normalized, download=False)
+                        except Exception:
+                            pass
+
                 # If cookies were used and extraction failed (e.g. YouTube session invalidation/reload),
                 # automatically fallback to retry without cookies
-                if used_cookies:
-                    exc_str = str(exc).lower()
+                if not info and used_cookies:
                     is_cookie_block = any(p in exc_str for p in (
                         "the page needs to be reloaded",
                         "page needs to be reloaded",
